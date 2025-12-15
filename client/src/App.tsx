@@ -14,6 +14,7 @@ import AdminLogin from "@/pages/AdminLogin";
 import AdminDashboard from "@/pages/AdminDashboard";
 import Blog from "@/pages/Blog";
 import BlogPostPage from "@/pages/BlogPost";
+import ClientPortal from "@/pages/ClientPortal";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { ChatProvider } from "@/lib/chatContext";
@@ -29,6 +30,7 @@ function Router() {
       <Route path="/payment-cancelled" component={PaymentCancelled} />
       <Route path="/blog" component={Blog} />
       <Route path="/blog/:slug" component={BlogPostPage} />
+      <Route path="/portal/:tripId" component={ClientPortal} />
       <Route path="/admin/login" component={AdminLogin} />
       <ProtectedRoute path="/admin" component={AdminDashboard} adminOnly />
       <Route component={NotFound} />

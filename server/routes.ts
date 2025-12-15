@@ -844,5 +844,37 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
     }
   });
 
+  // ============ CLIENT PORTAL ROUTES ============
+  
+  // Public: Get trip details with days, activities, and destination video
+  app.get("/api/portal/trips/:tripId", async (req, res) => {
+    try {
+      const trip = await storage.getTripById(req.params.tripId);
+      if (!trip) {
+        return res.status(404).json({ error: "Trip not found" });
+      }
+      
+      const days = await storage.getTripDays(trip.id);
+      const daysWithActivities = await Promise.all(
+        days.map(async (day) => {
+          const activities = await storage.getTripActivities(day.id);
+          return { ...day, activities };
+        })
+      );
+      
+      const client = await storage.getClientById(trip.clientId);
+      const destinationVideo = await storage.getDestinationVideo(trip.destination);
+      
+      res.json({
+        ...trip,
+        days: daysWithActivities,
+        client: client ? { name: client.name } : null,
+        destinationVideo
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch trip" });
+    }
+  });
+
   return httpServer;
 }
