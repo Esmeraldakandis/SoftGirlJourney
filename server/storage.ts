@@ -1,7 +1,7 @@
-import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users } from "@shared/schema";
+import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db, pool } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 
@@ -23,6 +23,19 @@ export interface IStorage {
   updateBookingPaymentStatus(id: string, status: string, stripeSessionId?: string): Promise<Booking | undefined>;
   updateBookingPayment(id: string, data: { stripeSessionId?: string; paymentStatus?: string }): Promise<Booking | undefined>;
   setUserAdmin(id: string, isAdmin: boolean): Promise<User | undefined>;
+  // Survey methods
+  createSurveySession(session: InsertSurveySession): Promise<SurveySession>;
+  getSurveySession(id: string): Promise<SurveySession | undefined>;
+  updateSurveySession(id: string, data: Partial<SurveySession>): Promise<SurveySession | undefined>;
+  addSurveyMessage(message: InsertSurveyMessage): Promise<SurveyMessage>;
+  getSurveyMessages(sessionId: string): Promise<SurveyMessage[]>;
+  // Blog methods
+  createBlogPost(post: InsertBlogPost): Promise<BlogPost>;
+  getBlogPosts(status?: string): Promise<BlogPost[]>;
+  getBlogPostById(id: string): Promise<BlogPost | undefined>;
+  getBlogPostBySlug(slug: string): Promise<BlogPost | undefined>;
+  updateBlogPost(id: string, data: Partial<BlogPost>): Promise<BlogPost | undefined>;
+  deleteBlogPost(id: string): Promise<boolean>;
   sessionStore: session.Store;
 }
 
@@ -532,6 +545,64 @@ export class MemStorage implements IStorage {
   async setUserAdmin(id: string, isAdmin: boolean): Promise<User | undefined> {
     const [user] = await db.update(users).set({ isAdmin }).where(eq(users.id, id)).returning();
     return user || undefined;
+  }
+
+  // Survey methods
+  async createSurveySession(sessionData: InsertSurveySession): Promise<SurveySession> {
+    const [session] = await db.insert(surveySessions).values(sessionData).returning();
+    return session;
+  }
+
+  async getSurveySession(id: string): Promise<SurveySession | undefined> {
+    const [session] = await db.select().from(surveySessions).where(eq(surveySessions.id, id));
+    return session || undefined;
+  }
+
+  async updateSurveySession(id: string, data: Partial<SurveySession>): Promise<SurveySession | undefined> {
+    const [session] = await db.update(surveySessions).set(data).where(eq(surveySessions.id, id)).returning();
+    return session || undefined;
+  }
+
+  async addSurveyMessage(message: InsertSurveyMessage): Promise<SurveyMessage> {
+    const [msg] = await db.insert(surveyMessages).values(message).returning();
+    return msg;
+  }
+
+  async getSurveyMessages(sessionId: string): Promise<SurveyMessage[]> {
+    return await db.select().from(surveyMessages).where(eq(surveyMessages.sessionId, sessionId)).orderBy(surveyMessages.createdAt);
+  }
+
+  // Blog methods
+  async createBlogPost(post: InsertBlogPost): Promise<BlogPost> {
+    const [blogPost] = await db.insert(blogPosts).values(post).returning();
+    return blogPost;
+  }
+
+  async getBlogPosts(status?: string): Promise<BlogPost[]> {
+    if (status) {
+      return await db.select().from(blogPosts).where(eq(blogPosts.status, status)).orderBy(desc(blogPosts.createdAt));
+    }
+    return await db.select().from(blogPosts).orderBy(desc(blogPosts.createdAt));
+  }
+
+  async getBlogPostById(id: string): Promise<BlogPost | undefined> {
+    const [post] = await db.select().from(blogPosts).where(eq(blogPosts.id, id));
+    return post || undefined;
+  }
+
+  async getBlogPostBySlug(slug: string): Promise<BlogPost | undefined> {
+    const [post] = await db.select().from(blogPosts).where(eq(blogPosts.slug, slug));
+    return post || undefined;
+  }
+
+  async updateBlogPost(id: string, data: Partial<BlogPost>): Promise<BlogPost | undefined> {
+    const [post] = await db.update(blogPosts).set({ ...data, updatedAt: new Date() }).where(eq(blogPosts.id, id)).returning();
+    return post || undefined;
+  }
+
+  async deleteBlogPost(id: string): Promise<boolean> {
+    const result = await db.delete(blogPosts).where(eq(blogPosts.id, id));
+    return true;
   }
 }
 

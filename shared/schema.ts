@@ -102,3 +102,82 @@ export const insertBookingSchema = createInsertSchema(bookings).omit({
 
 export type InsertBooking = z.infer<typeof insertBookingSchema>;
 export type Booking = typeof bookings.$inferSelect;
+
+// Survey sessions for AI chat with Yul
+export const surveySessions = pgTable("survey_sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  status: text("status").notNull().default("active"), // active, completed, abandoned
+  leadName: text("lead_name"),
+  leadEmail: text("lead_email"),
+  travelStyle: text("travel_style"),
+  budgetRange: text("budget_range"),
+  groupSize: text("group_size"),
+  preferredDestinations: text("preferred_destinations"),
+  travelTimeline: text("travel_timeline"),
+  summary: text("summary"),
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const surveyMessages = pgTable("survey_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sessionId: varchar("session_id").notNull().references(() => surveySessions.id),
+  role: text("role").notNull(), // user, assistant, system
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const surveySessionsRelations = relations(surveySessions, ({ many }) => ({
+  messages: many(surveyMessages),
+}));
+
+export const surveyMessagesRelations = relations(surveyMessages, ({ one }) => ({
+  session: one(surveySessions, {
+    fields: [surveyMessages.sessionId],
+    references: [surveySessions.id],
+  }),
+}));
+
+export const insertSurveySessionSchema = createInsertSchema(surveySessions).omit({
+  id: true,
+  createdAt: true,
+  completedAt: true,
+});
+
+export const insertSurveyMessageSchema = createInsertSchema(surveyMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertSurveySession = z.infer<typeof insertSurveySessionSchema>;
+export type SurveySession = typeof surveySessions.$inferSelect;
+export type InsertSurveyMessage = z.infer<typeof insertSurveyMessageSchema>;
+export type SurveyMessage = typeof surveyMessages.$inferSelect;
+
+// Blog posts
+export const blogPosts = pgTable("blog_posts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  slug: text("slug").notNull().unique(),
+  excerpt: text("excerpt").notNull(),
+  content: text("content").notNull(),
+  coverImage: text("cover_image"),
+  authorName: text("author_name").default("Soft Girl Travels"),
+  status: text("status").notNull().default("draft"), // draft, published
+  tags: text("tags").array(),
+  publishedAt: timestamp("published_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const blogPostsRelations = relations(blogPosts, ({ }) => ({}));
+
+export const insertBlogPostSchema = createInsertSchema(blogPosts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  publishedAt: true,
+});
+
+export type InsertBlogPost = z.infer<typeof insertBlogPostSchema>;
+export type BlogPost = typeof blogPosts.$inferSelect;
