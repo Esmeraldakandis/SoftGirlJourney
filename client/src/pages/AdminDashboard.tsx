@@ -8,20 +8,42 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart } from "lucide-react";
-import { Booking, Tour, BlogPost } from "@shared/schema";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X } from "lucide-react";
+import { Booking, Tour, BlogPost, Client, ClientTrip, TripDay, TripActivity } from "@shared/schema";
 import { format } from "date-fns";
 import { Link } from "wouter";
 import { useState } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
+type TripWithDetails = ClientTrip & { days?: (TripDay & { activities?: TripActivity[] })[] };
+
+const ACTIVITY_CATEGORIES = [
+  { value: "flight", label: "Flight", icon: Plane },
+  { value: "hotel", label: "Hotel", icon: Hotel },
+  { value: "dining", label: "Dining", icon: Utensils },
+  { value: "activity", label: "Activity", icon: Camera },
+  { value: "transport", label: "Transport", icon: Car },
+  { value: "other", label: "Other", icon: Clock },
+];
+
 export default function AdminDashboard() {
   const { user, logoutMutation } = useAuth();
   const { toast } = useToast();
   const [blogDialogOpen, setBlogDialogOpen] = useState(false);
+  const [clientDialogOpen, setClientDialogOpen] = useState(false);
+  const [tripDialogOpen, setTripDialogOpen] = useState(false);
+  const [dayDialogOpen, setDayDialogOpen] = useState(false);
+  const [activityDialogOpen, setActivityDialogOpen] = useState(false);
+  const [selectedTrip, setSelectedTrip] = useState<TripWithDetails | null>(null);
+  const [selectedDay, setSelectedDay] = useState<TripDay | null>(null);
   const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
+  const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const [editingTrip, setEditingTrip] = useState<ClientTrip | null>(null);
+  
   const [blogForm, setBlogForm] = useState({
     title: "",
     slug: "",
@@ -29,6 +51,47 @@ export default function AdminDashboard() {
     content: "",
     coverImage: "",
     tags: "",
+  });
+
+  const [clientForm, setClientForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    preferredDestination: "",
+    travelStyle: "",
+    budgetRange: "",
+    notes: "",
+    status: "lead",
+  });
+
+  const [tripForm, setTripForm] = useState({
+    clientId: "",
+    name: "",
+    destination: "",
+    startDate: "",
+    endDate: "",
+    totalBudget: "",
+    notes: "",
+    status: "planning",
+  });
+
+  const [dayForm, setDayForm] = useState({
+    dayNumber: 1,
+    title: "",
+    date: "",
+    notes: "",
+  });
+
+  const [activityForm, setActivityForm] = useState({
+    time: "",
+    title: "",
+    description: "",
+    location: "",
+    cost: "",
+    category: "activity",
+    isBooked: false,
+    bookingReference: "",
+    notes: "",
   });
 
   const { data: bookings, isLoading: bookingsLoading } = useQuery<Booking[]>({
@@ -41,6 +104,19 @@ export default function AdminDashboard() {
 
   const { data: blogPosts, isLoading: blogLoading } = useQuery<BlogPost[]>({
     queryKey: ["/api/admin/blog/posts"],
+  });
+
+  const { data: clients, isLoading: clientsLoading } = useQuery<Client[]>({
+    queryKey: ["/api/admin/clients"],
+  });
+
+  const { data: trips, isLoading: tripsLoading } = useQuery<ClientTrip[]>({
+    queryKey: ["/api/admin/trips"],
+  });
+
+  const { data: tripDetails } = useQuery<TripWithDetails>({
+    queryKey: ["/api/admin/trips", selectedTrip?.id],
+    enabled: !!selectedTrip?.id,
   });
 
   const createBlogMutation = useMutation({
@@ -89,8 +165,176 @@ export default function AdminDashboard() {
     },
   });
 
+  const createClientMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("POST", "/api/admin/clients", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/clients"] });
+      setClientDialogOpen(false);
+      resetClientForm();
+      toast({ title: "Client added!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to add client", variant: "destructive" });
+    },
+  });
+
+  const updateClientMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const response = await apiRequest("PATCH", `/api/admin/clients/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/clients"] });
+      setClientDialogOpen(false);
+      setEditingClient(null);
+      resetClientForm();
+      toast({ title: "Client updated!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update client", variant: "destructive" });
+    },
+  });
+
+  const deleteClientMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/clients/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/clients"] });
+      toast({ title: "Client deleted!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete client", variant: "destructive" });
+    },
+  });
+
+  const createTripMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("POST", "/api/admin/trips", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/trips"] });
+      setTripDialogOpen(false);
+      resetTripForm();
+      toast({ title: "Trip created!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to create trip", variant: "destructive" });
+    },
+  });
+
+  const updateTripMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const response = await apiRequest("PATCH", `/api/admin/trips/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/trips"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/trips", selectedTrip?.id] });
+      setTripDialogOpen(false);
+      setEditingTrip(null);
+      resetTripForm();
+      toast({ title: "Trip updated!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update trip", variant: "destructive" });
+    },
+  });
+
+  const deleteTripMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/trips/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/trips"] });
+      setSelectedTrip(null);
+      toast({ title: "Trip deleted!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete trip", variant: "destructive" });
+    },
+  });
+
+  const createDayMutation = useMutation({
+    mutationFn: async ({ tripId, data }: { tripId: string; data: any }) => {
+      const response = await apiRequest("POST", `/api/admin/trips/${tripId}/days`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/trips", selectedTrip?.id] });
+      setDayDialogOpen(false);
+      resetDayForm();
+      toast({ title: "Day added!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to add day", variant: "destructive" });
+    },
+  });
+
+  const deleteDayMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/days/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/trips", selectedTrip?.id] });
+      toast({ title: "Day deleted!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete day", variant: "destructive" });
+    },
+  });
+
+  const createActivityMutation = useMutation({
+    mutationFn: async ({ dayId, data }: { dayId: string; data: any }) => {
+      const response = await apiRequest("POST", `/api/admin/days/${dayId}/activities`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/trips", selectedTrip?.id] });
+      setActivityDialogOpen(false);
+      resetActivityForm();
+      toast({ title: "Activity added!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to add activity", variant: "destructive" });
+    },
+  });
+
+  const deleteActivityMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/activities/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/trips", selectedTrip?.id] });
+      toast({ title: "Activity deleted!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete activity", variant: "destructive" });
+    },
+  });
+
   const resetBlogForm = () => {
     setBlogForm({ title: "", slug: "", excerpt: "", content: "", coverImage: "", tags: "" });
+  };
+
+  const resetClientForm = () => {
+    setClientForm({ name: "", email: "", phone: "", preferredDestination: "", travelStyle: "", budgetRange: "", notes: "", status: "lead" });
+  };
+
+  const resetTripForm = () => {
+    setTripForm({ clientId: "", name: "", destination: "", startDate: "", endDate: "", totalBudget: "", notes: "", status: "planning" });
+  };
+
+  const resetDayForm = () => {
+    setDayForm({ dayNumber: 1, title: "", date: "", notes: "" });
+  };
+
+  const resetActivityForm = () => {
+    setActivityForm({ time: "", title: "", description: "", location: "", cost: "", category: "activity", isBooked: false, bookingReference: "", notes: "" });
   };
 
   const handleEditPost = (post: BlogPost) => {
@@ -106,6 +350,21 @@ export default function AdminDashboard() {
     setBlogDialogOpen(true);
   };
 
+  const handleEditClient = (client: Client) => {
+    setEditingClient(client);
+    setClientForm({
+      name: client.name,
+      email: client.email,
+      phone: client.phone || "",
+      preferredDestination: client.preferredDestination || "",
+      travelStyle: client.travelStyle || "",
+      budgetRange: client.budgetRange || "",
+      notes: client.notes || "",
+      status: client.status,
+    });
+    setClientDialogOpen(true);
+  };
+
   const handleSavePost = (publish: boolean = false) => {
     const postData = {
       ...blogForm,
@@ -118,6 +377,40 @@ export default function AdminDashboard() {
     } else {
       createBlogMutation.mutate(postData);
     }
+  };
+
+  const handleSaveClient = () => {
+    if (editingClient) {
+      updateClientMutation.mutate({ id: editingClient.id, data: clientForm });
+    } else {
+      createClientMutation.mutate(clientForm);
+    }
+  };
+
+  const handleSaveTrip = () => {
+    const tripData = {
+      ...tripForm,
+      totalBudget: tripForm.totalBudget ? parseInt(tripForm.totalBudget) : null,
+    };
+    if (editingTrip) {
+      updateTripMutation.mutate({ id: editingTrip.id, data: tripData });
+    } else {
+      createTripMutation.mutate(tripData);
+    }
+  };
+
+  const handleSaveDay = () => {
+    if (!selectedTrip) return;
+    createDayMutation.mutate({ tripId: selectedTrip.id, data: dayForm });
+  };
+
+  const handleSaveActivity = () => {
+    if (!selectedDay) return;
+    const activityData = {
+      ...activityForm,
+      cost: activityForm.cost ? parseInt(activityForm.cost) : null,
+    };
+    createActivityMutation.mutate({ dayId: selectedDay.id, data: activityData });
   };
 
   const generateSlug = (title: string) => {
@@ -143,6 +436,41 @@ export default function AdminDashboard() {
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
+  };
+
+  const getClientStatusBadge = (status: string) => {
+    switch (status) {
+      case "lead":
+        return <Badge variant="secondary">Lead</Badge>;
+      case "qualified":
+        return <Badge className="bg-blue-500 text-white">Qualified</Badge>;
+      case "booked":
+        return <Badge className="bg-green-500 text-white">Booked</Badge>;
+      case "vip":
+        return <Badge className="bg-primary text-primary-foreground">VIP</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  const getTripStatusBadge = (status: string) => {
+    switch (status) {
+      case "planning":
+        return <Badge variant="secondary">Planning</Badge>;
+      case "confirmed":
+        return <Badge className="bg-green-500 text-white">Confirmed</Badge>;
+      case "completed":
+        return <Badge className="bg-blue-500 text-white">Completed</Badge>;
+      case "cancelled":
+        return <Badge variant="destructive">Cancelled</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  const getActivityIcon = (category: string) => {
+    const cat = ACTIVITY_CATEGORIES.find(c => c.value === category);
+    return cat ? cat.icon : Clock;
   };
 
   const totalRevenue = bookings
@@ -192,7 +520,7 @@ export default function AdminDashboard() {
       </header>
 
       <main className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-4 pb-2">
               <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
@@ -221,22 +549,43 @@ export default function AdminDashboard() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-4 pb-2">
-              <CardTitle className="text-sm font-medium">Active Tours</CardTitle>
+              <CardTitle className="text-sm font-medium">Active Clients</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold" data-testid="text-total-clients">
+                {clients?.length || 0}
+              </div>
+              <p className="text-xs text-muted-foreground">Managing relationships</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-4 pb-2">
+              <CardTitle className="text-sm font-medium">Active Trips</CardTitle>
               <MapPin className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold" data-testid="text-total-tours">
-                {tours?.length || 0}
+              <div className="text-2xl font-bold" data-testid="text-total-trips">
+                {trips?.filter(t => t.status === "planning" || t.status === "confirmed").length || 0}
               </div>
-              <p className="text-xs text-muted-foreground">Destinations available</p>
+              <p className="text-xs text-muted-foreground">In planning or confirmed</p>
             </CardContent>
           </Card>
         </div>
 
-        <Tabs defaultValue="bookings" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="bookings" data-testid="tab-bookings">
+        <Tabs defaultValue="trips" className="space-y-4">
+          <TabsList className="flex-wrap">
+            <TabsTrigger value="trips" data-testid="tab-trips">
+              <Plane className="w-4 h-4 mr-2" />
+              Trip Planner
+            </TabsTrigger>
+            <TabsTrigger value="clients" data-testid="tab-clients">
               <Users className="w-4 h-4 mr-2" />
+              Clients
+            </TabsTrigger>
+            <TabsTrigger value="bookings" data-testid="tab-bookings">
+              <Calendar className="w-4 h-4 mr-2" />
               Bookings
             </TabsTrigger>
             <TabsTrigger value="tours" data-testid="tab-tours">
@@ -249,13 +598,473 @@ export default function AdminDashboard() {
             </TabsTrigger>
           </TabsList>
 
+          <TabsContent value="trips">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card className="lg:col-span-1">
+                <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap">
+                  <div>
+                    <CardTitle>Trip Plans</CardTitle>
+                    <CardDescription>Funliday-style itinerary planning</CardDescription>
+                  </div>
+                  <Dialog open={tripDialogOpen} onOpenChange={(open) => {
+                    setTripDialogOpen(open);
+                    if (!open) {
+                      setEditingTrip(null);
+                      resetTripForm();
+                    }
+                  }}>
+                    <DialogTrigger asChild>
+                      <Button size="sm" data-testid="button-new-trip">
+                        <Plus className="w-4 h-4 mr-2" />
+                        New Trip
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                          <Heart className="h-5 w-5 text-primary" />
+                          {editingTrip ? "Edit Trip" : "Create New Trip"}
+                        </DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label>Client</Label>
+                          <Select value={tripForm.clientId} onValueChange={(v) => setTripForm({ ...tripForm, clientId: v })}>
+                            <SelectTrigger data-testid="select-trip-client">
+                              <SelectValue placeholder="Select a client" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {clients?.map((client) => (
+                                <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Trip Name</Label>
+                          <Input value={tripForm.name} onChange={(e) => setTripForm({ ...tripForm, name: e.target.value })} placeholder="e.g., Ibiza Summer Getaway" data-testid="input-trip-name" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Destination</Label>
+                          <Input value={tripForm.destination} onChange={(e) => setTripForm({ ...tripForm, destination: e.target.value })} placeholder="e.g., Ibiza, Spain" data-testid="input-trip-destination" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label>Start Date</Label>
+                            <Input type="date" value={tripForm.startDate} onChange={(e) => setTripForm({ ...tripForm, startDate: e.target.value })} data-testid="input-trip-start" />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>End Date</Label>
+                            <Input type="date" value={tripForm.endDate} onChange={(e) => setTripForm({ ...tripForm, endDate: e.target.value })} data-testid="input-trip-end" />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label>Budget ($)</Label>
+                            <Input type="number" value={tripForm.totalBudget} onChange={(e) => setTripForm({ ...tripForm, totalBudget: e.target.value })} placeholder="5000" data-testid="input-trip-budget" />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Status</Label>
+                            <Select value={tripForm.status} onValueChange={(v) => setTripForm({ ...tripForm, status: v })}>
+                              <SelectTrigger data-testid="select-trip-status">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="planning">Planning</SelectItem>
+                                <SelectItem value="confirmed">Confirmed</SelectItem>
+                                <SelectItem value="completed">Completed</SelectItem>
+                                <SelectItem value="cancelled">Cancelled</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Notes</Label>
+                          <Textarea value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} placeholder="Special requests, preferences..." className="resize-none" rows={3} data-testid="input-trip-notes" />
+                        </div>
+                        <Button onClick={handleSaveTrip} disabled={createTripMutation.isPending || updateTripMutation.isPending || !tripForm.clientId || !tripForm.name || !tripForm.destination} className="w-full" data-testid="button-save-trip">
+                          {(createTripMutation.isPending || updateTripMutation.isPending) && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                          Save Trip
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </CardHeader>
+                <CardContent>
+                  <ScrollArea className="h-[400px]">
+                    {tripsLoading ? (
+                      <div className="flex justify-center py-8">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                      </div>
+                    ) : trips && trips.length > 0 ? (
+                      <div className="space-y-2">
+                        {trips.map((trip) => (
+                          <div
+                            key={trip.id}
+                            onClick={() => setSelectedTrip(trip)}
+                            className={`p-3 rounded-md cursor-pointer border transition-colors ${selectedTrip?.id === trip.id ? "bg-primary/10 border-primary" : "hover:bg-muted"}`}
+                            data-testid={`trip-item-${trip.id}`}
+                          >
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <h4 className="font-medium">{trip.name}</h4>
+                              {getTripStatusBadge(trip.status)}
+                            </div>
+                            <p className="text-sm text-muted-foreground">{trip.destination}</p>
+                            {trip.startDate && (
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {format(new Date(trip.startDate), "MMM d")}
+                                {trip.endDate && ` - ${format(new Date(trip.endDate), "MMM d, yyyy")}`}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 text-muted-foreground">
+                        <Plane className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <p>No trips yet</p>
+                        <p className="text-sm">Create a trip to start planning!</p>
+                      </div>
+                    )}
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-2">
+                <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap">
+                  <div>
+                    <CardTitle>{selectedTrip ? tripDetails?.name || selectedTrip.name : "Select a Trip"}</CardTitle>
+                    <CardDescription>
+                      {selectedTrip ? `${tripDetails?.destination || selectedTrip.destination} - Day-by-day itinerary` : "Choose a trip from the list to view and edit the itinerary"}
+                    </CardDescription>
+                  </div>
+                  {selectedTrip && (
+                    <div className="flex gap-2 flex-wrap">
+                      <Dialog open={dayDialogOpen} onOpenChange={setDayDialogOpen}>
+                        <DialogTrigger asChild>
+                          <Button size="sm" data-testid="button-add-day">
+                            <Plus className="w-4 h-4 mr-2" />
+                            Add Day
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Add Day to Itinerary</DialogTitle>
+                          </DialogHeader>
+                          <div className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                              <div className="space-y-2">
+                                <Label>Day Number</Label>
+                                <Input type="number" min="1" value={dayForm.dayNumber} onChange={(e) => setDayForm({ ...dayForm, dayNumber: parseInt(e.target.value) || 1 })} data-testid="input-day-number" />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Date (optional)</Label>
+                                <Input type="date" value={dayForm.date} onChange={(e) => setDayForm({ ...dayForm, date: e.target.value })} data-testid="input-day-date" />
+                              </div>
+                            </div>
+                            <div className="space-y-2">
+                              <Label>Day Title</Label>
+                              <Input value={dayForm.title} onChange={(e) => setDayForm({ ...dayForm, title: e.target.value })} placeholder="e.g., Arrival & Beach Day" data-testid="input-day-title" />
+                            </div>
+                            <div className="space-y-2">
+                              <Label>Notes</Label>
+                              <Textarea value={dayForm.notes} onChange={(e) => setDayForm({ ...dayForm, notes: e.target.value })} placeholder="Day overview, tips..." className="resize-none" rows={2} data-testid="input-day-notes" />
+                            </div>
+                            <Button onClick={handleSaveDay} disabled={createDayMutation.isPending || !dayForm.title} className="w-full" data-testid="button-save-day">
+                              {createDayMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                              Add Day
+                            </Button>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                      <Button size="sm" variant="destructive" onClick={() => deleteTripMutation.mutate(selectedTrip.id)} disabled={deleteTripMutation.isPending} data-testid="button-delete-trip">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  )}
+                </CardHeader>
+                <CardContent>
+                  {selectedTrip ? (
+                    <ScrollArea className="h-[400px]">
+                      {tripDetails?.days && tripDetails.days.length > 0 ? (
+                        <div className="space-y-4">
+                          {tripDetails.days.map((day) => (
+                            <div key={day.id} className="border rounded-md p-4" data-testid={`day-item-${day.id}`}>
+                              <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                                <div>
+                                  <h4 className="font-semibold flex items-center gap-2">
+                                    <Badge variant="outline">Day {day.dayNumber}</Badge>
+                                    {day.title}
+                                  </h4>
+                                  {day.date && <p className="text-xs text-muted-foreground">{format(new Date(day.date), "EEEE, MMM d, yyyy")}</p>}
+                                </div>
+                                <div className="flex gap-1">
+                                  <Dialog open={activityDialogOpen && selectedDay?.id === day.id} onOpenChange={(open) => {
+                                    setActivityDialogOpen(open);
+                                    if (open) setSelectedDay(day);
+                                    else setSelectedDay(null);
+                                  }}>
+                                    <DialogTrigger asChild>
+                                      <Button size="sm" variant="outline" onClick={() => setSelectedDay(day)} data-testid={`button-add-activity-${day.id}`}>
+                                        <Plus className="w-4 h-4" />
+                                      </Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                      <DialogHeader>
+                                        <DialogTitle>Add Activity</DialogTitle>
+                                      </DialogHeader>
+                                      <div className="space-y-4">
+                                        <div className="grid grid-cols-2 gap-4">
+                                          <div className="space-y-2">
+                                            <Label>Time</Label>
+                                            <Input type="time" value={activityForm.time} onChange={(e) => setActivityForm({ ...activityForm, time: e.target.value })} data-testid="input-activity-time" />
+                                          </div>
+                                          <div className="space-y-2">
+                                            <Label>Category</Label>
+                                            <Select value={activityForm.category} onValueChange={(v) => setActivityForm({ ...activityForm, category: v })}>
+                                              <SelectTrigger data-testid="select-activity-category">
+                                                <SelectValue />
+                                              </SelectTrigger>
+                                              <SelectContent>
+                                                {ACTIVITY_CATEGORIES.map((cat) => (
+                                                  <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
+                                                ))}
+                                              </SelectContent>
+                                            </Select>
+                                          </div>
+                                        </div>
+                                        <div className="space-y-2">
+                                          <Label>Title</Label>
+                                          <Input value={activityForm.title} onChange={(e) => setActivityForm({ ...activityForm, title: e.target.value })} placeholder="e.g., Check-in at Hotel" data-testid="input-activity-title" />
+                                        </div>
+                                        <div className="space-y-2">
+                                          <Label>Location</Label>
+                                          <Input value={activityForm.location} onChange={(e) => setActivityForm({ ...activityForm, location: e.target.value })} placeholder="e.g., Ushuaia Beach Hotel" data-testid="input-activity-location" />
+                                        </div>
+                                        <div className="space-y-2">
+                                          <Label>Description</Label>
+                                          <Textarea value={activityForm.description} onChange={(e) => setActivityForm({ ...activityForm, description: e.target.value })} placeholder="Activity details..." className="resize-none" rows={2} data-testid="input-activity-description" />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                          <div className="space-y-2">
+                                            <Label>Cost ($)</Label>
+                                            <Input type="number" value={activityForm.cost} onChange={(e) => setActivityForm({ ...activityForm, cost: e.target.value })} placeholder="0" data-testid="input-activity-cost" />
+                                          </div>
+                                          <div className="space-y-2">
+                                            <Label>Booking Reference</Label>
+                                            <Input value={activityForm.bookingReference} onChange={(e) => setActivityForm({ ...activityForm, bookingReference: e.target.value })} placeholder="ABC123" data-testid="input-activity-ref" />
+                                          </div>
+                                        </div>
+                                        <Button onClick={handleSaveActivity} disabled={createActivityMutation.isPending || !activityForm.title} className="w-full" data-testid="button-save-activity">
+                                          {createActivityMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                                          Add Activity
+                                        </Button>
+                                      </div>
+                                    </DialogContent>
+                                  </Dialog>
+                                  <Button size="sm" variant="ghost" onClick={() => deleteDayMutation.mutate(day.id)} disabled={deleteDayMutation.isPending} data-testid={`button-delete-day-${day.id}`}>
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                              </div>
+                              {day.notes && <p className="text-sm text-muted-foreground mb-3">{day.notes}</p>}
+                              {day.activities && day.activities.length > 0 ? (
+                                <div className="space-y-2">
+                                  {day.activities.map((activity) => {
+                                    const ActivityIcon = getActivityIcon(activity.category || "other");
+                                    return (
+                                      <div key={activity.id} className="flex items-start gap-3 p-2 rounded bg-muted/50" data-testid={`activity-item-${activity.id}`}>
+                                        <div className="p-2 rounded bg-primary/10">
+                                          <ActivityIcon className="w-4 h-4 text-primary" />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                          <div className="flex items-center gap-2 flex-wrap">
+                                            {activity.time && <span className="text-xs text-muted-foreground">{activity.time}</span>}
+                                            <span className="font-medium">{activity.title}</span>
+                                            {activity.isBooked && <Check className="w-4 h-4 text-green-500" />}
+                                          </div>
+                                          {activity.location && <p className="text-sm text-muted-foreground">{activity.location}</p>}
+                                          {activity.cost && <p className="text-sm text-primary">${activity.cost}</p>}
+                                        </div>
+                                        <Button size="sm" variant="ghost" onClick={() => deleteActivityMutation.mutate(activity.id)} data-testid={`button-delete-activity-${activity.id}`}>
+                                          <X className="w-4 h-4" />
+                                        </Button>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              ) : (
+                                <p className="text-sm text-muted-foreground italic">No activities yet. Click + to add.</p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-12 text-muted-foreground">
+                          <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                          <p>No days in this itinerary yet</p>
+                          <p className="text-sm">Click "Add Day" to start building the trip!</p>
+                        </div>
+                      )}
+                    </ScrollArea>
+                  ) : (
+                    <div className="flex items-center justify-center h-[400px] text-muted-foreground">
+                      <div className="text-center">
+                        <Plane className="h-16 w-16 mx-auto mb-4 opacity-30" />
+                        <p>Select a trip from the list</p>
+                        <p className="text-sm">or create a new one to start planning</p>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="clients">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap">
+                <div>
+                  <CardTitle>Client Management</CardTitle>
+                  <CardDescription>Manage your travel clients and their preferences</CardDescription>
+                </div>
+                <Dialog open={clientDialogOpen} onOpenChange={(open) => {
+                  setClientDialogOpen(open);
+                  if (!open) {
+                    setEditingClient(null);
+                    resetClientForm();
+                  }
+                }}>
+                  <DialogTrigger asChild>
+                    <Button data-testid="button-new-client">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Client
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle className="flex items-center gap-2">
+                        <Heart className="h-5 w-5 text-primary" />
+                        {editingClient ? "Edit Client" : "Add New Client"}
+                      </DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Name</Label>
+                          <Input value={clientForm.name} onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })} placeholder="Full name" data-testid="input-client-name" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Email</Label>
+                          <Input type="email" value={clientForm.email} onChange={(e) => setClientForm({ ...clientForm, email: e.target.value })} placeholder="email@example.com" data-testid="input-client-email" />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Phone</Label>
+                          <Input value={clientForm.phone} onChange={(e) => setClientForm({ ...clientForm, phone: e.target.value })} placeholder="(555) 555-5555" data-testid="input-client-phone" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Status</Label>
+                          <Select value={clientForm.status} onValueChange={(v) => setClientForm({ ...clientForm, status: v })}>
+                            <SelectTrigger data-testid="select-client-status">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="lead">Lead</SelectItem>
+                              <SelectItem value="qualified">Qualified</SelectItem>
+                              <SelectItem value="booked">Booked</SelectItem>
+                              <SelectItem value="vip">VIP</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>Preferred Destination</Label>
+                          <Input value={clientForm.preferredDestination} onChange={(e) => setClientForm({ ...clientForm, preferredDestination: e.target.value })} placeholder="e.g., Ibiza" data-testid="input-client-destination" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Travel Style</Label>
+                          <Input value={clientForm.travelStyle} onChange={(e) => setClientForm({ ...clientForm, travelStyle: e.target.value })} placeholder="e.g., Luxury, Adventure" data-testid="input-client-style" />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Budget Range</Label>
+                        <Input value={clientForm.budgetRange} onChange={(e) => setClientForm({ ...clientForm, budgetRange: e.target.value })} placeholder="e.g., $5,000 - $10,000" data-testid="input-client-budget" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Notes</Label>
+                        <Textarea value={clientForm.notes} onChange={(e) => setClientForm({ ...clientForm, notes: e.target.value })} placeholder="Special requirements, preferences..." className="resize-none" rows={3} data-testid="input-client-notes" />
+                      </div>
+                      <Button onClick={handleSaveClient} disabled={createClientMutation.isPending || updateClientMutation.isPending || !clientForm.name || !clientForm.email} className="w-full" data-testid="button-save-client">
+                        {(createClientMutation.isPending || updateClientMutation.isPending) && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                        {editingClient ? "Update Client" : "Add Client"}
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </CardHeader>
+              <CardContent>
+                {clientsLoading ? (
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  </div>
+                ) : clients && clients.length > 0 ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Client</TableHead>
+                        <TableHead>Preferred Destination</TableHead>
+                        <TableHead>Travel Style</TableHead>
+                        <TableHead>Budget</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {clients.map((client) => (
+                        <TableRow key={client.id} data-testid={`row-client-${client.id}`}>
+                          <TableCell>
+                            <div>
+                              <div className="font-medium">{client.name}</div>
+                              <div className="text-sm text-muted-foreground">{client.email}</div>
+                            </div>
+                          </TableCell>
+                          <TableCell>{client.preferredDestination || "-"}</TableCell>
+                          <TableCell>{client.travelStyle || "-"}</TableCell>
+                          <TableCell>{client.budgetRange || "-"}</TableCell>
+                          <TableCell>{getClientStatusBadge(client.status)}</TableCell>
+                          <TableCell>
+                            <div className="flex gap-1">
+                              <Button size="icon" variant="ghost" onClick={() => handleEditClient(client)} data-testid={`button-edit-client-${client.id}`}>
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button size="icon" variant="ghost" onClick={() => deleteClientMutation.mutate(client.id)} disabled={deleteClientMutation.isPending} data-testid={`button-delete-client-${client.id}`}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                    <p>No clients yet</p>
+                    <p className="text-sm">Click "Add Client" to get started!</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           <TabsContent value="bookings">
             <Card>
               <CardHeader>
                 <CardTitle>Recent Bookings</CardTitle>
-                <CardDescription>
-                  View and manage all tour bookings
-                </CardDescription>
+                <CardDescription>View and manage all tour bookings</CardDescription>
               </CardHeader>
               <CardContent>
                 {bookings && bookings.length > 0 ? (
@@ -275,18 +1084,12 @@ export default function AdminDashboard() {
                         <TableRow key={booking.id} data-testid={`row-booking-${booking.id}`}>
                           <TableCell>
                             <div>
-                              <div className="font-medium">
-                                {booking.firstName} {booking.lastName}
-                              </div>
-                              <div className="text-sm text-muted-foreground">
-                                {booking.email}
-                              </div>
+                              <div className="font-medium">{booking.firstName} {booking.lastName}</div>
+                              <div className="text-sm text-muted-foreground">{booking.email}</div>
                             </div>
                           </TableCell>
                           <TableCell>{booking.tourName}</TableCell>
-                          <TableCell>
-                            {format(new Date(booking.startDate), "MMM d, yyyy")}
-                          </TableCell>
+                          <TableCell>{format(new Date(booking.startDate), "MMM d, yyyy")}</TableCell>
                           <TableCell>{booking.travelers}</TableCell>
                           <TableCell>${booking.totalPrice.toLocaleString()}</TableCell>
                           <TableCell>{getStatusBadge(booking.paymentStatus)}</TableCell>
@@ -295,9 +1098,7 @@ export default function AdminDashboard() {
                     </TableBody>
                   </Table>
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    No bookings yet
-                  </div>
+                  <div className="text-center py-8 text-muted-foreground">No bookings yet</div>
                 )}
               </CardContent>
             </Card>
@@ -307,9 +1108,7 @@ export default function AdminDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle>Tour Packages</CardTitle>
-                <CardDescription>
-                  View all available tour packages
-                </CardDescription>
+                <CardDescription>View all available tour packages</CardDescription>
               </CardHeader>
               <CardContent>
                 {tours && tours.length > 0 ? (
@@ -331,9 +1130,7 @@ export default function AdminDashboard() {
                           <TableCell>{tour.location}</TableCell>
                           <TableCell>{tour.duration}</TableCell>
                           <TableCell>
-                            <Badge variant="outline" className="capitalize">
-                              {tour.category}
-                            </Badge>
+                            <Badge variant="outline" className="capitalize">{tour.category}</Badge>
                           </TableCell>
                           <TableCell>{tour.maxPeople}</TableCell>
                           <TableCell>${tour.price.toLocaleString()}</TableCell>
@@ -342,9 +1139,7 @@ export default function AdminDashboard() {
                     </TableBody>
                   </Table>
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    No tours available
-                  </div>
+                  <div className="text-center py-8 text-muted-foreground">No tours available</div>
                 )}
               </CardContent>
             </Card>
@@ -355,9 +1150,7 @@ export default function AdminDashboard() {
               <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap">
                 <div>
                   <CardTitle>Blog Posts</CardTitle>
-                  <CardDescription>
-                    Create and manage blog content
-                  </CardDescription>
+                  <CardDescription>Create and manage blog content</CardDescription>
                 </div>
                 <Dialog open={blogDialogOpen} onOpenChange={(open) => {
                   setBlogDialogOpen(open);

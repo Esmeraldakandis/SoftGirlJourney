@@ -1,7 +1,7 @@
-import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost } from "@shared/schema";
+import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, clients, clientTrips, tripDays, tripActivities, destinationVideos, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost, type Client, type InsertClient, type ClientTrip, type InsertClientTrip, type TripDay, type InsertTripDay, type TripActivity, type InsertTripActivity, type DestinationVideo, type InsertDestinationVideo } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db, pool } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, asc } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 
@@ -36,6 +36,34 @@ export interface IStorage {
   getBlogPostBySlug(slug: string): Promise<BlogPost | undefined>;
   updateBlogPost(id: string, data: Partial<BlogPost>): Promise<BlogPost | undefined>;
   deleteBlogPost(id: string): Promise<boolean>;
+  // Client methods
+  createClient(client: InsertClient): Promise<Client>;
+  getClients(): Promise<Client[]>;
+  getClientById(id: string): Promise<Client | undefined>;
+  getClientByEmail(email: string): Promise<Client | undefined>;
+  updateClient(id: string, data: Partial<Client>): Promise<Client | undefined>;
+  deleteClient(id: string): Promise<boolean>;
+  // Trip planning methods
+  createClientTrip(trip: InsertClientTrip): Promise<ClientTrip>;
+  getClientTrips(clientId: string): Promise<ClientTrip[]>;
+  getAllTrips(): Promise<ClientTrip[]>;
+  getTripById(id: string): Promise<ClientTrip | undefined>;
+  updateTrip(id: string, data: Partial<ClientTrip>): Promise<ClientTrip | undefined>;
+  deleteTrip(id: string): Promise<boolean>;
+  // Trip day methods
+  createTripDay(day: InsertTripDay): Promise<TripDay>;
+  getTripDays(tripId: string): Promise<TripDay[]>;
+  updateTripDay(id: string, data: Partial<TripDay>): Promise<TripDay | undefined>;
+  deleteTripDay(id: string): Promise<boolean>;
+  // Trip activity methods
+  createTripActivity(activity: InsertTripActivity): Promise<TripActivity>;
+  getTripActivities(dayId: string): Promise<TripActivity[]>;
+  updateTripActivity(id: string, data: Partial<TripActivity>): Promise<TripActivity | undefined>;
+  deleteTripActivity(id: string): Promise<boolean>;
+  // Destination video methods
+  getDestinationVideos(): Promise<DestinationVideo[]>;
+  getDestinationVideo(destination: string): Promise<DestinationVideo | undefined>;
+  upsertDestinationVideo(video: InsertDestinationVideo): Promise<DestinationVideo>;
   sessionStore: session.Store;
 }
 
@@ -603,6 +631,125 @@ export class MemStorage implements IStorage {
   async deleteBlogPost(id: string): Promise<boolean> {
     const result = await db.delete(blogPosts).where(eq(blogPosts.id, id));
     return true;
+  }
+
+  // Client methods
+  async createClient(client: InsertClient): Promise<Client> {
+    const [newClient] = await db.insert(clients).values(client).returning();
+    return newClient;
+  }
+
+  async getClients(): Promise<Client[]> {
+    return await db.select().from(clients).orderBy(desc(clients.createdAt));
+  }
+
+  async getClientById(id: string): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(eq(clients.id, id));
+    return client || undefined;
+  }
+
+  async getClientByEmail(email: string): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(eq(clients.email, email));
+    return client || undefined;
+  }
+
+  async updateClient(id: string, data: Partial<Client>): Promise<Client | undefined> {
+    const [client] = await db.update(clients).set({ ...data, updatedAt: new Date() }).where(eq(clients.id, id)).returning();
+    return client || undefined;
+  }
+
+  async deleteClient(id: string): Promise<boolean> {
+    await db.delete(clients).where(eq(clients.id, id));
+    return true;
+  }
+
+  // Trip planning methods
+  async createClientTrip(trip: InsertClientTrip): Promise<ClientTrip> {
+    const [newTrip] = await db.insert(clientTrips).values(trip).returning();
+    return newTrip;
+  }
+
+  async getClientTrips(clientId: string): Promise<ClientTrip[]> {
+    return await db.select().from(clientTrips).where(eq(clientTrips.clientId, clientId)).orderBy(desc(clientTrips.createdAt));
+  }
+
+  async getAllTrips(): Promise<ClientTrip[]> {
+    return await db.select().from(clientTrips).orderBy(desc(clientTrips.createdAt));
+  }
+
+  async getTripById(id: string): Promise<ClientTrip | undefined> {
+    const [trip] = await db.select().from(clientTrips).where(eq(clientTrips.id, id));
+    return trip || undefined;
+  }
+
+  async updateTrip(id: string, data: Partial<ClientTrip>): Promise<ClientTrip | undefined> {
+    const [trip] = await db.update(clientTrips).set({ ...data, updatedAt: new Date() }).where(eq(clientTrips.id, id)).returning();
+    return trip || undefined;
+  }
+
+  async deleteTrip(id: string): Promise<boolean> {
+    await db.delete(clientTrips).where(eq(clientTrips.id, id));
+    return true;
+  }
+
+  // Trip day methods
+  async createTripDay(day: InsertTripDay): Promise<TripDay> {
+    const [newDay] = await db.insert(tripDays).values(day).returning();
+    return newDay;
+  }
+
+  async getTripDays(tripId: string): Promise<TripDay[]> {
+    return await db.select().from(tripDays).where(eq(tripDays.tripId, tripId)).orderBy(asc(tripDays.dayNumber));
+  }
+
+  async updateTripDay(id: string, data: Partial<TripDay>): Promise<TripDay | undefined> {
+    const [day] = await db.update(tripDays).set(data).where(eq(tripDays.id, id)).returning();
+    return day || undefined;
+  }
+
+  async deleteTripDay(id: string): Promise<boolean> {
+    await db.delete(tripDays).where(eq(tripDays.id, id));
+    return true;
+  }
+
+  // Trip activity methods
+  async createTripActivity(activity: InsertTripActivity): Promise<TripActivity> {
+    const [newActivity] = await db.insert(tripActivities).values(activity).returning();
+    return newActivity;
+  }
+
+  async getTripActivities(dayId: string): Promise<TripActivity[]> {
+    return await db.select().from(tripActivities).where(eq(tripActivities.dayId, dayId)).orderBy(asc(tripActivities.time));
+  }
+
+  async updateTripActivity(id: string, data: Partial<TripActivity>): Promise<TripActivity | undefined> {
+    const [activity] = await db.update(tripActivities).set(data).where(eq(tripActivities.id, id)).returning();
+    return activity || undefined;
+  }
+
+  async deleteTripActivity(id: string): Promise<boolean> {
+    await db.delete(tripActivities).where(eq(tripActivities.id, id));
+    return true;
+  }
+
+  // Destination video methods
+  async getDestinationVideos(): Promise<DestinationVideo[]> {
+    return await db.select().from(destinationVideos);
+  }
+
+  async getDestinationVideo(destination: string): Promise<DestinationVideo | undefined> {
+    const [video] = await db.select().from(destinationVideos).where(eq(destinationVideos.destination, destination.toLowerCase()));
+    return video || undefined;
+  }
+
+  async upsertDestinationVideo(video: InsertDestinationVideo): Promise<DestinationVideo> {
+    const existing = await this.getDestinationVideo(video.destination);
+    if (existing) {
+      const [updated] = await db.update(destinationVideos).set(video).where(eq(destinationVideos.id, existing.id)).returning();
+      return updated;
+    }
+    const [newVideo] = await db.insert(destinationVideos).values({ ...video, destination: video.destination.toLowerCase() }).returning();
+    return newVideo;
   }
 }
 

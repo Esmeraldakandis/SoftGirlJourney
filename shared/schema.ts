@@ -181,3 +181,138 @@ export const insertBlogPostSchema = createInsertSchema(blogPosts).omit({
 
 export type InsertBlogPost = z.infer<typeof insertBlogPostSchema>;
 export type BlogPost = typeof blogPosts.$inferSelect;
+
+// Client profiles for personalized experiences
+export const clients = pgTable("clients", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  phone: text("phone"),
+  preferredDestination: text("preferred_destination"),
+  travelStyle: text("travel_style"),
+  budgetRange: text("budget_range"),
+  notes: text("notes"),
+  status: text("status").notNull().default("lead"), // lead, qualified, booked, vip
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const clientsRelations = relations(clients, ({ many }) => ({
+  trips: many(clientTrips),
+}));
+
+export const insertClientSchema = createInsertSchema(clients).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertClient = z.infer<typeof insertClientSchema>;
+export type Client = typeof clients.$inferSelect;
+
+// Client trip itineraries (Funliday-style trip planning)
+export const clientTrips = pgTable("client_trips", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  clientId: varchar("client_id").notNull().references(() => clients.id),
+  name: text("name").notNull(),
+  destination: text("destination").notNull(),
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  status: text("status").notNull().default("planning"), // planning, confirmed, completed, cancelled
+  totalBudget: integer("total_budget"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const clientTripsRelations = relations(clientTrips, ({ one, many }) => ({
+  client: one(clients, {
+    fields: [clientTrips.clientId],
+    references: [clients.id],
+  }),
+  days: many(tripDays),
+}));
+
+export const insertClientTripSchema = createInsertSchema(clientTrips).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertClientTrip = z.infer<typeof insertClientTripSchema>;
+export type ClientTrip = typeof clientTrips.$inferSelect;
+
+// Trip day-by-day itinerary
+export const tripDays = pgTable("trip_days", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tripId: varchar("trip_id").notNull().references(() => clientTrips.id),
+  dayNumber: integer("day_number").notNull(),
+  date: timestamp("date"),
+  title: text("title").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const tripDaysRelations = relations(tripDays, ({ one, many }) => ({
+  trip: one(clientTrips, {
+    fields: [tripDays.tripId],
+    references: [clientTrips.id],
+  }),
+  activities: many(tripActivities),
+}));
+
+export const insertTripDaySchema = createInsertSchema(tripDays).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertTripDay = z.infer<typeof insertTripDaySchema>;
+export type TripDay = typeof tripDays.$inferSelect;
+
+// Trip activities/events
+export const tripActivities = pgTable("trip_activities", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  dayId: varchar("day_id").notNull().references(() => tripDays.id),
+  time: text("time"),
+  title: text("title").notNull(),
+  description: text("description"),
+  location: text("location"),
+  cost: integer("cost"),
+  category: text("category"), // flight, hotel, dining, activity, transport, other
+  isBooked: boolean("is_booked").default(false),
+  bookingReference: text("booking_reference"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const tripActivitiesRelations = relations(tripActivities, ({ one }) => ({
+  day: one(tripDays, {
+    fields: [tripActivities.dayId],
+    references: [tripDays.id],
+  }),
+}));
+
+export const insertTripActivitySchema = createInsertSchema(tripActivities).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertTripActivity = z.infer<typeof insertTripActivitySchema>;
+export type TripActivity = typeof tripActivities.$inferSelect;
+
+// Destination video mappings for personalized backdrops
+export const destinationVideos = pgTable("destination_videos", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  destination: text("destination").notNull().unique(),
+  videoUrl: text("video_url").notNull(),
+  thumbnailUrl: text("thumbnail_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertDestinationVideoSchema = createInsertSchema(destinationVideos).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertDestinationVideo = z.infer<typeof insertDestinationVideoSchema>;
+export type DestinationVideo = typeof destinationVideos.$inferSelect;

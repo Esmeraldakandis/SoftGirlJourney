@@ -1,8 +1,14 @@
 import { Button } from "@/components/ui/button";
 import { heroImage } from "@/lib/data";
 import { Play, Sparkles, Heart, ChevronDown } from "lucide-react";
+import luxuryTravelVideo from "@assets/generated_videos/luxury_travel_montage_video.mp4";
 
-export function Hero() {
+interface HeroProps {
+  personalizedVideo?: string;
+  destinationName?: string;
+}
+
+export function Hero({ personalizedVideo, destinationName }: HeroProps) {
   const scrollToDestinations = () => {
     const element = document.getElementById("destinations");
     if (element) {
@@ -10,12 +16,21 @@ export function Hero() {
     }
   };
 
+  const videoSrc = personalizedVideo || luxuryTravelVideo;
+
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${heroImage})` }}
-      />
+      <video
+        autoPlay
+        muted
+        loop
+        playsInline
+        className="absolute inset-0 w-full h-full object-cover"
+        poster={heroImage}
+      >
+        <source src={videoSrc} type="video/mp4" />
+      </video>
+      <div className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-0" style={{ backgroundImage: `url(${heroImage})` }} />
       <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/70" />
 
       <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center py-32">

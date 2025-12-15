@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertBookingSchema, insertBlogPostSchema } from "@shared/schema";
+import { insertBookingSchema, insertBlogPostSchema, insertClientSchema, insertClientTripSchema, insertTripDaySchema, insertTripActivitySchema, insertDestinationVideoSchema } from "@shared/schema";
 import { z } from "zod";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import { setupAuth } from "./auth";
@@ -556,6 +556,280 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete blog post" });
+    }
+  });
+
+  // ============ CLIENT ROUTES ============
+  
+  // Admin: Get all clients
+  app.get("/api/admin/clients", requireAdmin, async (req, res) => {
+    try {
+      const clients = await storage.getClients();
+      res.json(clients);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch clients" });
+    }
+  });
+
+  // Admin: Get single client
+  app.get("/api/admin/clients/:id", requireAdmin, async (req, res) => {
+    try {
+      const client = await storage.getClientById(req.params.id);
+      if (!client) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+      res.json(client);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch client" });
+    }
+  });
+
+  // Admin: Create client
+  app.post("/api/admin/clients", requireAdmin, async (req, res) => {
+    try {
+      const clientData = insertClientSchema.parse(req.body);
+      const client = await storage.createClient(clientData);
+      res.status(201).json(client);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid client data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create client" });
+    }
+  });
+
+  // Admin: Update client
+  app.patch("/api/admin/clients/:id", requireAdmin, async (req, res) => {
+    try {
+      const client = await storage.updateClient(req.params.id, req.body);
+      if (!client) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+      res.json(client);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update client" });
+    }
+  });
+
+  // Admin: Delete client
+  app.delete("/api/admin/clients/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteClient(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete client" });
+    }
+  });
+
+  // ============ TRIP PLANNING ROUTES ============
+  
+  // Admin: Get all trips
+  app.get("/api/admin/trips", requireAdmin, async (req, res) => {
+    try {
+      const trips = await storage.getAllTrips();
+      res.json(trips);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch trips" });
+    }
+  });
+
+  // Admin: Get trips for a client
+  app.get("/api/admin/clients/:clientId/trips", requireAdmin, async (req, res) => {
+    try {
+      const trips = await storage.getClientTrips(req.params.clientId);
+      res.json(trips);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch trips" });
+    }
+  });
+
+  // Admin: Get single trip with days and activities
+  app.get("/api/admin/trips/:id", requireAdmin, async (req, res) => {
+    try {
+      const trip = await storage.getTripById(req.params.id);
+      if (!trip) {
+        return res.status(404).json({ error: "Trip not found" });
+      }
+      const days = await storage.getTripDays(req.params.id);
+      const daysWithActivities = await Promise.all(
+        days.map(async (day) => {
+          const activities = await storage.getTripActivities(day.id);
+          return { ...day, activities };
+        })
+      );
+      res.json({ ...trip, days: daysWithActivities });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch trip" });
+    }
+  });
+
+  // Admin: Create trip
+  app.post("/api/admin/trips", requireAdmin, async (req, res) => {
+    try {
+      const tripData = insertClientTripSchema.parse({
+        ...req.body,
+        startDate: req.body.startDate ? new Date(req.body.startDate) : null,
+        endDate: req.body.endDate ? new Date(req.body.endDate) : null,
+      });
+      const trip = await storage.createClientTrip(tripData);
+      res.status(201).json(trip);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid trip data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create trip" });
+    }
+  });
+
+  // Admin: Update trip
+  app.patch("/api/admin/trips/:id", requireAdmin, async (req, res) => {
+    try {
+      const updateData = {
+        ...req.body,
+        startDate: req.body.startDate ? new Date(req.body.startDate) : undefined,
+        endDate: req.body.endDate ? new Date(req.body.endDate) : undefined,
+      };
+      const trip = await storage.updateTrip(req.params.id, updateData);
+      if (!trip) {
+        return res.status(404).json({ error: "Trip not found" });
+      }
+      res.json(trip);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update trip" });
+    }
+  });
+
+  // Admin: Delete trip
+  app.delete("/api/admin/trips/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteTrip(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete trip" });
+    }
+  });
+
+  // ============ TRIP DAY ROUTES ============
+  
+  // Admin: Add day to trip
+  app.post("/api/admin/trips/:tripId/days", requireAdmin, async (req, res) => {
+    try {
+      const dayData = insertTripDaySchema.parse({
+        ...req.body,
+        tripId: req.params.tripId,
+        date: req.body.date ? new Date(req.body.date) : null,
+      });
+      const day = await storage.createTripDay(dayData);
+      res.status(201).json(day);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid day data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create trip day" });
+    }
+  });
+
+  // Admin: Update day
+  app.patch("/api/admin/days/:id", requireAdmin, async (req, res) => {
+    try {
+      const day = await storage.updateTripDay(req.params.id, req.body);
+      if (!day) {
+        return res.status(404).json({ error: "Day not found" });
+      }
+      res.json(day);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update day" });
+    }
+  });
+
+  // Admin: Delete day
+  app.delete("/api/admin/days/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteTripDay(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete day" });
+    }
+  });
+
+  // ============ TRIP ACTIVITY ROUTES ============
+  
+  // Admin: Add activity to day
+  app.post("/api/admin/days/:dayId/activities", requireAdmin, async (req, res) => {
+    try {
+      const activityData = insertTripActivitySchema.parse({
+        ...req.body,
+        dayId: req.params.dayId,
+      });
+      const activity = await storage.createTripActivity(activityData);
+      res.status(201).json(activity);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid activity data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create activity" });
+    }
+  });
+
+  // Admin: Update activity
+  app.patch("/api/admin/activities/:id", requireAdmin, async (req, res) => {
+    try {
+      const activity = await storage.updateTripActivity(req.params.id, req.body);
+      if (!activity) {
+        return res.status(404).json({ error: "Activity not found" });
+      }
+      res.json(activity);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update activity" });
+    }
+  });
+
+  // Admin: Delete activity
+  app.delete("/api/admin/activities/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteTripActivity(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete activity" });
+    }
+  });
+
+  // ============ DESTINATION VIDEO ROUTES ============
+  
+  // Public: Get destination video for personalized backdrop
+  app.get("/api/destination-videos/:destination", async (req, res) => {
+    try {
+      const video = await storage.getDestinationVideo(req.params.destination);
+      if (!video) {
+        return res.status(404).json({ error: "Video not found" });
+      }
+      res.json(video);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch video" });
+    }
+  });
+
+  // Admin: Get all destination videos
+  app.get("/api/admin/destination-videos", requireAdmin, async (req, res) => {
+    try {
+      const videos = await storage.getDestinationVideos();
+      res.json(videos);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch videos" });
+    }
+  });
+
+  // Admin: Upsert destination video
+  app.post("/api/admin/destination-videos", requireAdmin, async (req, res) => {
+    try {
+      const videoData = insertDestinationVideoSchema.parse(req.body);
+      const video = await storage.upsertDestinationVideo(videoData);
+      res.status(201).json(video);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid video data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to save video" });
     }
   });
 
