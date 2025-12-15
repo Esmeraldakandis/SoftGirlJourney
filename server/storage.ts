@@ -1,5 +1,7 @@
-import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage } from "@shared/schema";
+import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -11,6 +13,10 @@ export interface IStorage {
   getDeals(): Promise<Deal[]>;
   getTestimonials(): Promise<Testimonial[]>;
   getGalleryImages(): Promise<GalleryImage[]>;
+  createBooking(booking: InsertBooking): Promise<Booking>;
+  getBookingById(id: string): Promise<Booking | undefined>;
+  getBookings(): Promise<Booking[]>;
+  updateBookingPaymentStatus(id: string, status: string, stripeSessionId?: string): Promise<Booking | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -33,7 +39,35 @@ export class MemStorage implements IStorage {
         duration: "10 - 15 Days",
         maxPeople: 20,
         category: "city",
-        description: "Experience the city of lights with its iconic Eiffel Tower, world-class cuisine, and romantic ambiance."
+        description: "Experience the city of lights with its iconic Eiffel Tower, world-class cuisine, and romantic ambiance. Stroll along the Seine, explore world-famous museums, and indulge in French pastries at charming cafes.",
+        highlights: [
+          "Visit the iconic Eiffel Tower at sunset",
+          "Explore the Louvre Museum's masterpieces",
+          "Stroll through Montmartre's artistic streets",
+          "Cruise along the Seine River",
+          "Taste authentic French cuisine"
+        ],
+        itinerary: [
+          { day: 1, title: "Arrival in Paris", description: "Welcome to Paris! Airport pickup and transfer to your boutique hotel. Evening welcome dinner with wine tasting." },
+          { day: 2, title: "Eiffel Tower & Seine Cruise", description: "Morning visit to the Eiffel Tower with champagne. Afternoon free for shopping. Evening Seine River cruise with dinner." },
+          { day: 3, title: "Art & Culture Day", description: "Full day exploring the Louvre and Musée d'Orsay. Evening at a traditional French cabaret." },
+          { day: 4, title: "Versailles Excursion", description: "Day trip to the Palace of Versailles. Explore the gardens and royal apartments." },
+          { day: 5, title: "Montmartre & Farewell", description: "Morning in Montmartre, visit Sacré-Cœur. Farewell lunch and airport transfer." }
+        ],
+        inclusions: [
+          "4-star boutique hotel accommodation",
+          "Daily breakfast and select meals",
+          "All entrance fees and guided tours",
+          "Private airport transfers",
+          "Seine River dinner cruise",
+          "Professional English-speaking guide"
+        ],
+        exclusions: [
+          "International flights",
+          "Travel insurance",
+          "Personal expenses and tips",
+          "Meals not mentioned"
+        ]
       },
       {
         id: "2",
@@ -44,7 +78,35 @@ export class MemStorage implements IStorage {
         duration: "9 - 12 Days",
         maxPeople: 15,
         category: "city",
-        description: "Discover the perfect blend of ancient traditions and futuristic innovation in Japan's capital."
+        description: "Discover the perfect blend of ancient traditions and futuristic innovation in Japan's capital. From serene temples to neon-lit streets, Tokyo offers an unforgettable cultural experience.",
+        highlights: [
+          "Experience traditional tea ceremony",
+          "Visit ancient Senso-ji Temple",
+          "Explore vibrant Shibuya Crossing",
+          "Day trip to Mount Fuji",
+          "Taste authentic sushi at Tsukiji"
+        ],
+        itinerary: [
+          { day: 1, title: "Welcome to Tokyo", description: "Arrive at Narita/Haneda Airport. Transfer to hotel in Shinjuku. Evening exploration of Golden Gai." },
+          { day: 2, title: "Traditional Tokyo", description: "Visit Senso-ji Temple in Asakusa, traditional tea ceremony, and kimono experience." },
+          { day: 3, title: "Modern Tokyo", description: "Explore Shibuya, Harajuku, and Akihabara. Evening robot restaurant experience." },
+          { day: 4, title: "Mount Fuji Day Trip", description: "Full-day excursion to Mount Fuji and Lake Kawaguchi." },
+          { day: 5, title: "Culinary Adventure", description: "Tsukiji Market tour, sushi-making class, and farewell dinner." }
+        ],
+        inclusions: [
+          "Premium hotel accommodation",
+          "Daily breakfast",
+          "JR Pass for transportation",
+          "All guided tours and activities",
+          "Tea ceremony and cooking class",
+          "Airport transfers"
+        ],
+        exclusions: [
+          "International flights",
+          "Travel insurance",
+          "Lunch and dinner (unless specified)",
+          "Personal expenses"
+        ]
       },
       {
         id: "3",
@@ -55,7 +117,35 @@ export class MemStorage implements IStorage {
         duration: "9 - 12 Days",
         maxPeople: 20,
         category: "city",
-        description: "The city that never sleeps awaits with Broadway shows, iconic landmarks, and diverse neighborhoods."
+        description: "The city that never sleeps awaits with Broadway shows, iconic landmarks, and diverse neighborhoods. Experience the energy of Manhattan and discover why NYC is the world's cultural capital.",
+        highlights: [
+          "See a Broadway show",
+          "Visit the Statue of Liberty",
+          "Walk through Central Park",
+          "Explore Times Square",
+          "Shop on Fifth Avenue"
+        ],
+        itinerary: [
+          { day: 1, title: "Manhattan Arrival", description: "Arrive at JFK/Newark. Transfer to midtown hotel. Evening Times Square orientation." },
+          { day: 2, title: "Iconic Landmarks", description: "Visit Statue of Liberty and Ellis Island. Evening Broadway show." },
+          { day: 3, title: "Central Park & Museums", description: "Morning in Central Park, afternoon at the Metropolitan Museum of Art." },
+          { day: 4, title: "Brooklyn Adventure", description: "Walk the Brooklyn Bridge, explore DUMBO and Brooklyn Heights." },
+          { day: 5, title: "Shopping & Farewell", description: "Fifth Avenue shopping, farewell dinner with skyline views." }
+        ],
+        inclusions: [
+          "4-star Times Square hotel",
+          "Daily breakfast",
+          "Broadway show tickets",
+          "Statue of Liberty ferry",
+          "Museum admissions",
+          "Airport transfers"
+        ],
+        exclusions: [
+          "Flights",
+          "Travel insurance",
+          "Most meals",
+          "Shopping and tips"
+        ]
       },
       {
         id: "4",
@@ -66,7 +156,34 @@ export class MemStorage implements IStorage {
         duration: "4 - 8 Days",
         maxPeople: 25,
         category: "city",
-        description: "Explore royal palaces, historic landmarks, and vibrant markets in Britain's capital."
+        description: "Explore royal palaces, historic landmarks, and vibrant markets in Britain's capital. From the Tower of London to West End theaters, London combines history with modern sophistication.",
+        highlights: [
+          "Tour Buckingham Palace",
+          "See the Crown Jewels",
+          "Ride the London Eye",
+          "Explore Borough Market",
+          "Attend a West End show"
+        ],
+        itinerary: [
+          { day: 1, title: "Royal Welcome", description: "Arrive at Heathrow. Hotel check-in near Westminster. Evening walk along the Thames." },
+          { day: 2, title: "Royal London", description: "Buckingham Palace, Westminster Abbey, and Big Ben. Afternoon tea experience." },
+          { day: 3, title: "Tower & Thames", description: "Tower of London with Crown Jewels. Thames River cruise. London Eye at sunset." },
+          { day: 4, title: "Culture & Shopping", description: "British Museum, Covent Garden, and West End show. Farewell dinner." }
+        ],
+        inclusions: [
+          "Central London hotel",
+          "Daily English breakfast",
+          "All attraction tickets",
+          "Afternoon tea experience",
+          "West End show tickets",
+          "Airport transfers"
+        ],
+        exclusions: [
+          "International flights",
+          "Travel insurance",
+          "Lunch and dinner",
+          "Personal expenses"
+        ]
       },
       {
         id: "5",
@@ -77,7 +194,34 @@ export class MemStorage implements IStorage {
         duration: "9 - 12 Days",
         maxPeople: 16,
         category: "city",
-        description: "Walk through ancient history with the Colosseum, Vatican, and authentic Italian cuisine."
+        description: "Walk through ancient history with the Colosseum, Vatican, and authentic Italian cuisine. Rome's timeless beauty and rich heritage create an unforgettable journey through the ages.",
+        highlights: [
+          "Skip-the-line Colosseum tour",
+          "Vatican Museums & Sistine Chapel",
+          "Toss a coin at Trevi Fountain",
+          "Pasta-making class",
+          "Explore Trastevere neighborhood"
+        ],
+        itinerary: [
+          { day: 1, title: "Benvenuti a Roma", description: "Arrive at Fiumicino Airport. Transfer to hotel near Spanish Steps. Welcome aperitivo." },
+          { day: 2, title: "Ancient Rome", description: "Colosseum, Roman Forum, and Palatine Hill. Traditional Roman dinner." },
+          { day: 3, title: "Vatican City", description: "Vatican Museums, Sistine Chapel, and St. Peter's Basilica. Papal audience (if available)." },
+          { day: 4, title: "La Dolce Vita", description: "Trevi Fountain, Spanish Steps, pasta-making class. Farewell dinner in Trastevere." }
+        ],
+        inclusions: [
+          "Boutique hotel near city center",
+          "Daily Italian breakfast",
+          "Skip-the-line attraction tickets",
+          "Cooking class",
+          "Wine tasting",
+          "Airport transfers"
+        ],
+        exclusions: [
+          "Flights",
+          "Travel insurance",
+          "Lunch (unless specified)",
+          "Gratuities"
+        ]
       },
       {
         id: "6",
@@ -88,7 +232,34 @@ export class MemStorage implements IStorage {
         duration: "9 - 12 Days",
         maxPeople: 12,
         category: "city",
-        description: "Experience luxury, modern marvels, and desert adventures in this glamorous city."
+        description: "Experience luxury, modern marvels, and desert adventures in this glamorous city. From the world's tallest building to golden sand dunes, Dubai offers extraordinary experiences.",
+        highlights: [
+          "Visit Burj Khalifa observation deck",
+          "Desert safari with dinner",
+          "Luxury yacht cruise",
+          "Gold Souk shopping",
+          "Dubai Mall and fountain show"
+        ],
+        itinerary: [
+          { day: 1, title: "Luxury Arrival", description: "VIP airport pickup. Check-in at 5-star resort. Evening at Dubai Mall with fountain show." },
+          { day: 2, title: "Iconic Dubai", description: "Burj Khalifa sunrise experience. Dubai Frame. Lunch at Atlantis The Palm." },
+          { day: 3, title: "Desert Adventure", description: "Morning at leisure. Afternoon desert safari with dune bashing, camel riding, and BBQ dinner." },
+          { day: 4, title: "Old Dubai & Modern Luxury", description: "Explore Dubai Creek, Gold Souk. Afternoon yacht cruise. Farewell dinner at Burj Al Arab." }
+        ],
+        inclusions: [
+          "5-star resort accommodation",
+          "Daily breakfast and select meals",
+          "Private luxury transfers",
+          "All activities and entrance fees",
+          "Desert safari experience",
+          "Yacht cruise"
+        ],
+        exclusions: [
+          "Flights",
+          "Travel insurance",
+          "Personal shopping",
+          "Spa treatments"
+        ]
       },
       {
         id: "7",
@@ -99,7 +270,35 @@ export class MemStorage implements IStorage {
         duration: "7 - 10 Days",
         maxPeople: 18,
         category: "beach",
-        description: "Find serenity in tropical temples, pristine beaches, and lush rice terraces."
+        description: "Find serenity in tropical temples, pristine beaches, and lush rice terraces. Bali offers a perfect blend of spiritual experiences, natural beauty, and relaxation.",
+        highlights: [
+          "Visit sacred Uluwatu Temple",
+          "Explore Ubud rice terraces",
+          "Relax on pristine beaches",
+          "Traditional Balinese spa",
+          "Sunrise at Mount Batur"
+        ],
+        itinerary: [
+          { day: 1, title: "Island Paradise Arrival", description: "Arrive at Ngurah Rai Airport. Transfer to Seminyak resort. Evening beach sunset." },
+          { day: 2, title: "Ubud Culture", description: "Sacred Monkey Forest, Tegallalang Rice Terraces, traditional art villages." },
+          { day: 3, title: "Temple & Beach", description: "Morning at Tirta Empul Temple. Afternoon at Uluwatu with Kecak fire dance at sunset." },
+          { day: 4, title: "Mount Batur Sunrise", description: "Early morning trek to Mount Batur. Hot springs. Afternoon spa treatment." },
+          { day: 5, title: "Beach Relaxation", description: "Free day at Nusa Dua beaches. Optional water sports. Farewell dinner." }
+        ],
+        inclusions: [
+          "Beachfront villa accommodation",
+          "Daily breakfast",
+          "All tours and activities",
+          "Spa treatment",
+          "Airport transfers",
+          "English-speaking guide"
+        ],
+        exclusions: [
+          "Flights",
+          "Travel insurance",
+          "Optional water sports",
+          "Personal expenses"
+        ]
       },
       {
         id: "8",
@@ -110,7 +309,35 @@ export class MemStorage implements IStorage {
         duration: "6 - 9 Days",
         maxPeople: 14,
         category: "mountain",
-        description: "Breathtaking mountain views, charming villages, and world-class skiing adventures."
+        description: "Breathtaking mountain views, charming villages, and world-class skiing adventures. Experience the pristine beauty of the Swiss Alps and the legendary Swiss hospitality.",
+        highlights: [
+          "Scenic train through mountains",
+          "Visit charming Zermatt",
+          "See the iconic Matterhorn",
+          "Swiss chocolate experience",
+          "Mountain cable car rides"
+        ],
+        itinerary: [
+          { day: 1, title: "Welcome to Switzerland", description: "Arrive in Zurich. Transfer to Interlaken. Evening Swiss fondue dinner." },
+          { day: 2, title: "Jungfrau Region", description: "Train to Jungfraujoch - Top of Europe. Stunning Alpine views." },
+          { day: 3, title: "Zermatt & Matterhorn", description: "Travel to Zermatt via Glacier Express. Afternoon exploring car-free village." },
+          { day: 4, title: "Mountain Adventures", description: "Gornergrat Railway for Matterhorn views. Optional hiking or skiing." },
+          { day: 5, title: "Swiss Chocolate & Farewell", description: "Chocolate factory visit in Zurich. Swiss watch shopping. Farewell dinner." }
+        ],
+        inclusions: [
+          "4-star Alpine hotels",
+          "Daily breakfast and dinners",
+          "Swiss Travel Pass",
+          "All cable car and mountain trains",
+          "Chocolate factory tour",
+          "Professional mountain guide"
+        ],
+        exclusions: [
+          "Flights",
+          "Travel insurance",
+          "Lunches",
+          "Optional activities"
+        ]
       }
     ];
     this.services = [
@@ -231,7 +458,7 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
+    const user: User = { ...insertUser, id, isAdmin: false };
     this.users.set(id, user);
     return user;
   }
@@ -258,6 +485,29 @@ export class MemStorage implements IStorage {
 
   async getGalleryImages(): Promise<GalleryImage[]> {
     return this.galleryImages;
+  }
+
+  async createBooking(insertBooking: InsertBooking): Promise<Booking> {
+    const [booking] = await db.insert(bookings).values(insertBooking).returning();
+    return booking;
+  }
+
+  async getBookingById(id: string): Promise<Booking | undefined> {
+    const [booking] = await db.select().from(bookings).where(eq(bookings.id, id));
+    return booking || undefined;
+  }
+
+  async getBookings(): Promise<Booking[]> {
+    return await db.select().from(bookings);
+  }
+
+  async updateBookingPaymentStatus(id: string, status: string, stripeSessionId?: string): Promise<Booking | undefined> {
+    const updateData: Partial<Booking> = { paymentStatus: status };
+    if (stripeSessionId) {
+      updateData.stripeSessionId = stripeSessionId;
+    }
+    const [booking] = await db.update(bookings).set(updateData).where(eq(bookings.id, id)).returning();
+    return booking || undefined;
   }
 }
 
