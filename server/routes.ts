@@ -493,6 +493,13 @@ Keep responses concise (2-3 sentences max) and engaging. Make them feel excited 
     try {
       const postData = insertBlogPostSchema.parse(req.body);
       const post = await storage.createBlogPost(postData);
+      
+      // If creating with published status, set publishedAt
+      if (postData.status === "published") {
+        const updated = await storage.updateBlogPost(post.id, { publishedAt: new Date() });
+        return res.status(201).json(updated);
+      }
+      
       res.status(201).json(post);
     } catch (error) {
       if (error instanceof z.ZodError) {

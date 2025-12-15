@@ -1,18 +1,21 @@
 # Soft Girl Travels
 
 ## Overview
-A travel agency website frontend built for "Soft Girl Travels" - featuring a soft, feminine aesthetic with pink/pastel accents. The site showcases travel destinations, services, exclusive deals, customer testimonials, and a photo gallery. Designed to be embeddable in Squarespace.
+A travel agency website for "Soft Girl Travels" - featuring a soft, feminine aesthetic with vibrant pink accents (hsl 350). The site showcases travel destinations, services, exclusive deals, customer testimonials, photo gallery, AI-powered client qualification chat, and a blog. Designed to be embeddable in Squarespace.
 
 ## Current State
-MVP Complete - A fully functional travel agency landing page with:
+MVP Complete with AI features:
 - Hero section with call-to-action buttons
-- Tour packages with category filtering (All, Beach, Mountain, City, Forest)
+- Tour packages with category filtering and booking with Stripe payments
 - Journey Solutions (services) section
 - Exclusive deals and discounts
 - Photo gallery with hover effects
 - Customer testimonials
 - Responsive header with mobile navigation
 - Footer with newsletter signup
+- **AI Survey Chat ("Yul")** - Lead qualification chatbot
+- **Blog** - Content marketing with admin management
+- **Admin Dashboard** - Manage bookings, tours, and blog posts
 
 ## Project Architecture
 
@@ -20,35 +23,51 @@ MVP Complete - A fully functional travel agency landing page with:
 - **React + TypeScript** with Vite
 - **Tailwind CSS** with custom design tokens
 - **Shadcn UI** components
-- Static data loaded from `client/src/lib/data.ts`
 - Stock images from `attached_assets/stock_images/`
 
 ### Backend (server/)
-- **Express.js** API
-- In-memory storage with tour, service, deal, and testimonial data
-- API endpoints: `/api/tours`, `/api/services`, `/api/deals`, `/api/testimonials`, `/api/gallery`
+- **Express.js** API with authentication
+- **PostgreSQL** database with Drizzle ORM
+- **OpenAI** integration via Replit AI Integrations (for Yul chatbot)
+- **Stripe** integration for payments
+
+### Database Tables
+- `users` - Admin authentication
+- `bookings` - Tour booking records
+- `survey_sessions` - AI chat sessions with lead data
+- `survey_messages` - Chat message history
+- `blog_posts` - Blog content with draft/published status
 
 ### Shared (shared/)
-- TypeScript interfaces and schemas for data models
+- TypeScript interfaces and Zod schemas for data models
 
 ## Key Files
-- `client/src/pages/Home.tsx` - Main landing page
-- `client/src/components/` - All UI components
-- `client/src/lib/data.ts` - Static data with imported images
-- `design_guidelines.md` - Design system documentation
-- `server/routes.ts` - API endpoints
-- `server/storage.ts` - Data storage
+- `client/src/pages/Home.tsx` - Main landing page with SurveyChat
+- `client/src/components/SurveyChat.tsx` - AI chat widget ("Meet Yul")
+- `client/src/pages/Blog.tsx` - Blog listing page
+- `client/src/pages/BlogPost.tsx` - Blog detail page
+- `client/src/pages/AdminDashboard.tsx` - Admin with blog management
+- `server/routes.ts` - All API endpoints including survey and blog
+- `server/storage.ts` - Database operations
+
+## API Endpoints
+- Survey: `POST /api/survey/sessions`, `POST /api/survey/sessions/:id/messages`
+- Blog Public: `GET /api/blog/posts`, `GET /api/blog/posts/slug/:slug`
+- Blog Admin: `GET/POST/PATCH/DELETE /api/admin/blog/posts`
 
 ## Design Theme
-- **Primary Color**: Pink (hsl 340)
+- **Primary Color**: Vibrant Pink (hsl 350)
 - **Font**: Poppins
-- **Style**: Soft girl aesthetic - feminine, approachable, wanderlust-inspiring
-- **Card Style**: Subtle borders with hover elevation effects
+- **Style**: Soft girl aesthetic - feminine, playful, wanderlust-inspiring
+- **Icons**: Heart icons replacing traditional map pins
 
 ## User Preferences
 - Wants embeddable frontend for Squarespace integration
-- Lazy approach - prefers working solution over complex setup
+- Prefers working solution over complex setup
 - Brand name: "Soft Girl Travels"
+- Agency is new (< 3 months old), needs lead qualification and content marketing
 
 ## Recent Changes
-- December 2024: Initial MVP built with all core sections
+- December 2024: Added AI Survey Chat with Yul personality
+- December 2024: Added Blog feature with admin management
+- December 2024: Enhanced girly aesthetic with brighter pinks and heart icons
