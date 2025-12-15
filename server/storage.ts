@@ -82,77 +82,76 @@ export class MemStorage implements IStorage {
     this.tours = [
       {
         id: "1",
-        name: "Paris",
-        location: "France",
-        image: "/attached_assets/stock_images/paris_france_eiffel__40bc7135.jpg",
-        price: 1500,
-        duration: "10 - 15 Days",
-        maxPeople: 20,
-        category: "city",
-        description: "Experience the city of lights with its iconic Eiffel Tower, world-class cuisine, and romantic ambiance. Stroll along the Seine, explore world-famous museums, and indulge in French pastries at charming cafes.",
+        name: "Arizona Desert Escape",
+        location: "Arizona, USA",
+        image: "/attached_assets/stock_images/arizona_desert_lands_afe6e1bd.jpg",
+        price: 1200,
+        duration: "5 Days",
+        maxPeople: 12,
+        category: "desert",
+        description: "Explore the stunning red rocks of Sedona, the majestic Grand Canyon, and experience the magic of Arizona's desert landscapes. Perfect for adventurous souls seeking natural beauty.",
+        dates: "June 25-30, 2026",
         highlights: [
-          "Visit the iconic Eiffel Tower at sunset",
-          "Explore the Louvre Museum's masterpieces",
-          "Stroll through Montmartre's artistic streets",
-          "Cruise along the Seine River",
-          "Taste authentic French cuisine"
+          "Witness the Grand Canyon at sunrise",
+          "Explore Sedona's red rock formations",
+          "Jeep tour through the desert",
+          "Stargazing in the dark sky preserve",
+          "Native American cultural experience"
         ],
         itinerary: [
-          { day: 1, title: "Arrival in Paris", description: "Welcome to Paris! Airport pickup and transfer to your boutique hotel. Evening welcome dinner with wine tasting." },
-          { day: 2, title: "Eiffel Tower & Seine Cruise", description: "Morning visit to the Eiffel Tower with champagne. Afternoon free for shopping. Evening Seine River cruise with dinner." },
-          { day: 3, title: "Art & Culture Day", description: "Full day exploring the Louvre and Musée d'Orsay. Evening at a traditional French cabaret." },
-          { day: 4, title: "Versailles Excursion", description: "Day trip to the Palace of Versailles. Explore the gardens and royal apartments." },
-          { day: 5, title: "Montmartre & Farewell", description: "Morning in Montmartre, visit Sacré-Cœur. Farewell lunch and airport transfer." }
+          { day: 1, title: "Arrival in Phoenix", description: "Welcome to Arizona! Airport pickup and transfer to Sedona. Evening sunset viewing at Cathedral Rock." },
+          { day: 2, title: "Sedona Adventure", description: "Morning hike through red rock trails. Afternoon jeep tour. Evening spa time at resort." },
+          { day: 3, title: "Grand Canyon Day", description: "Full day at the Grand Canyon. South Rim exploration. Sunset picnic with champagne." },
+          { day: 4, title: "Desert Exploration", description: "Visit Antelope Canyon. Horseshoe Bend photography. Evening stargazing tour." },
+          { day: 5, title: "Farewell Phoenix", description: "Morning at leisure. Transfer to Phoenix. Farewell brunch." }
         ],
         inclusions: [
-          "4-star boutique hotel accommodation",
+          "Boutique resort accommodation",
           "Daily breakfast and select meals",
-          "All entrance fees and guided tours",
-          "Private airport transfers",
-          "Seine River dinner cruise",
-          "Professional English-speaking guide"
+          "All tours and activities",
+          "Private transfers",
+          "Professional guide"
         ],
         exclusions: [
-          "International flights",
+          "Flights",
           "Travel insurance",
-          "Personal expenses and tips",
-          "Meals not mentioned"
+          "Personal expenses",
+          "Gratuities"
         ]
       },
       {
         id: "2",
-        name: "Tokyo",
-        location: "Japan",
-        image: "/attached_assets/stock_images/tokyo_japan_city_sky_81450dc4.jpg",
-        price: 2000,
-        duration: "9 - 12 Days",
+        name: "North Carolina Mountains",
+        location: "North Carolina, USA",
+        image: "/attached_assets/stock_images/north_carolina_mount_245832ec.jpg",
+        price: 950,
+        duration: "4 Days",
         maxPeople: 15,
-        category: "city",
-        description: "Discover the perfect blend of ancient traditions and futuristic innovation in Japan's capital. From serene temples to neon-lit streets, Tokyo offers an unforgettable cultural experience.",
+        category: "mountain",
+        description: "Discover the breathtaking Blue Ridge Mountains with scenic drives, charming mountain towns, and peaceful nature retreats. A perfect getaway for relaxation and adventure.",
+        dates: "July 23-27, 2025",
         highlights: [
-          "Experience traditional tea ceremony",
-          "Visit ancient Senso-ji Temple",
-          "Explore vibrant Shibuya Crossing",
-          "Day trip to Mount Fuji",
-          "Taste authentic sushi at Tsukiji"
+          "Drive the Blue Ridge Parkway",
+          "Explore charming Asheville",
+          "Visit the Biltmore Estate",
+          "Waterfall hikes",
+          "Local craft brewery tour"
         ],
         itinerary: [
-          { day: 1, title: "Welcome to Tokyo", description: "Arrive at Narita/Haneda Airport. Transfer to hotel in Shinjuku. Evening exploration of Golden Gai." },
-          { day: 2, title: "Traditional Tokyo", description: "Visit Senso-ji Temple in Asakusa, traditional tea ceremony, and kimono experience." },
-          { day: 3, title: "Modern Tokyo", description: "Explore Shibuya, Harajuku, and Akihabara. Evening robot restaurant experience." },
-          { day: 4, title: "Mount Fuji Day Trip", description: "Full-day excursion to Mount Fuji and Lake Kawaguchi." },
-          { day: 5, title: "Culinary Adventure", description: "Tsukiji Market tour, sushi-making class, and farewell dinner." }
+          { day: 1, title: "Welcome to Asheville", description: "Arrive in Asheville. Check into mountain lodge. Evening downtown exploration and dinner." },
+          { day: 2, title: "Biltmore & Breweries", description: "Morning tour of Biltmore Estate. Afternoon craft brewery hop. Farm-to-table dinner." },
+          { day: 3, title: "Blue Ridge Adventure", description: "Scenic Blue Ridge Parkway drive. Waterfall hike. Picnic lunch with mountain views." },
+          { day: 4, title: "Relaxation & Farewell", description: "Morning spa treatment. Brunch in downtown Asheville. Airport transfer." }
         ],
         inclusions: [
-          "Premium hotel accommodation",
+          "Mountain lodge accommodation",
           "Daily breakfast",
-          "JR Pass for transportation",
-          "All guided tours and activities",
-          "Tea ceremony and cooking class",
-          "Airport transfers"
+          "Biltmore Estate tickets",
+          "Brewery tour",
+          "All transfers"
         ],
         exclusions: [
-          "International flights",
+          "Flights",
           "Travel insurance",
           "Lunch and dinner (unless specified)",
           "Personal expenses"
@@ -160,233 +159,170 @@ export class MemStorage implements IStorage {
       },
       {
         id: "3",
-        name: "New York",
-        location: "USA",
-        image: "/attached_assets/stock_images/new_york_city_manhat_5cadba13.jpg",
-        price: 1800,
-        duration: "9 - 12 Days",
-        maxPeople: 20,
-        category: "city",
-        description: "The city that never sleeps awaits with Broadway shows, iconic landmarks, and diverse neighborhoods. Experience the energy of Manhattan and discover why NYC is the world's cultural capital.",
+        name: "Hawaii Island Hopper",
+        location: "Hawaii, USA",
+        image: "/attached_assets/stock_images/hawaii_oahu_north_sh_865b9f3a.jpg",
+        price: 2800,
+        duration: "7 Days",
+        maxPeople: 10,
+        category: "beach",
+        description: "Experience the best of Hawaii with this dual-island adventure! Start on O'ahu's legendary North Shore, then fly to Maui for tropical paradise. Surf, hike, and soak in aloha vibes.",
+        dates: "September 1-8, 2026",
         highlights: [
-          "See a Broadway show",
-          "Visit the Statue of Liberty",
-          "Walk through Central Park",
-          "Explore Times Square",
-          "Shop on Fifth Avenue"
+          "Surf lessons on the North Shore",
+          "Snorkel with sea turtles",
+          "Drive the Road to Hana",
+          "Watch sunrise at Haleakala",
+          "Traditional luau experience"
         ],
         itinerary: [
-          { day: 1, title: "Manhattan Arrival", description: "Arrive at JFK/Newark. Transfer to midtown hotel. Evening Times Square orientation." },
-          { day: 2, title: "Iconic Landmarks", description: "Visit Statue of Liberty and Ellis Island. Evening Broadway show." },
-          { day: 3, title: "Central Park & Museums", description: "Morning in Central Park, afternoon at the Metropolitan Museum of Art." },
-          { day: 4, title: "Brooklyn Adventure", description: "Walk the Brooklyn Bridge, explore DUMBO and Brooklyn Heights." },
-          { day: 5, title: "Shopping & Farewell", description: "Fifth Avenue shopping, farewell dinner with skyline views." }
+          { day: 1, title: "Aloha O'ahu!", description: "Arrive in Honolulu. Transfer to North Shore. Welcome dinner at sunset." },
+          { day: 2, title: "North Shore Surf", description: "Morning surf lessons. Afternoon exploring Haleiwa town. Shrimp truck lunch." },
+          { day: 3, title: "O'ahu Adventures", description: "Snorkeling tour. Visit Pearl Harbor. Evening luau." },
+          { day: 4, title: "Fly to Maui", description: "Inter-island flight to Maui. Afternoon beach time. Sunset dinner in Lahaina." },
+          { day: 5, title: "Road to Hana", description: "Full day Road to Hana adventure. Waterfalls, black sand beach, and tropical gardens." },
+          { day: 6, title: "Haleakala Sunrise", description: "Early morning sunrise at Haleakala. Afternoon spa and relaxation. Farewell dinner." },
+          { day: 7, title: "Mahalo & Departure", description: "Morning at leisure. Transfer to airport. A hui hou (until we meet again)!" }
         ],
         inclusions: [
-          "4-star Times Square hotel",
+          "Beachfront resort accommodation (both islands)",
           "Daily breakfast",
-          "Broadway show tickets",
-          "Statue of Liberty ferry",
-          "Museum admissions",
-          "Airport transfers"
+          "Inter-island flight",
+          "Surf lessons and snorkel tour",
+          "Luau experience",
+          "All transfers"
         ],
         exclusions: [
-          "Flights",
+          "Flights to/from Hawaii",
           "Travel insurance",
-          "Most meals",
-          "Shopping and tips"
+          "Some meals",
+          "Personal expenses"
         ]
       },
       {
         id: "4",
-        name: "London",
-        location: "UK",
-        image: "/attached_assets/stock_images/london_uk_big_ben_to_9297cb03.jpg",
-        price: 1600,
-        duration: "4 - 8 Days",
-        maxPeople: 25,
-        category: "city",
-        description: "Explore royal palaces, historic landmarks, and vibrant markets in Britain's capital. From the Tower of London to West End theaters, London combines history with modern sophistication.",
+        name: "ABC Islands Caribbean",
+        location: "Aruba, Curacao & Bonaire",
+        image: "/attached_assets/stock_images/aruba_caribbean_beac_a7064b67.jpg",
+        price: 3200,
+        duration: "10 Days",
+        maxPeople: 12,
+        category: "beach",
+        description: "Island hop through the stunning ABC Islands! Explore Aruba's white beaches, Curacao's colorful architecture, and Bonaire's world-class diving. The ultimate Caribbean adventure.",
+        dates: "November 4-14, 2026",
         highlights: [
-          "Tour Buckingham Palace",
-          "See the Crown Jewels",
-          "Ride the London Eye",
-          "Explore Borough Market",
-          "Attend a West End show"
+          "Flamingo Beach in Aruba",
+          "Colorful Willemstad in Curacao",
+          "World-class diving in Bonaire",
+          "Island hopping by ferry",
+          "Caribbean cuisine experiences"
         ],
         itinerary: [
-          { day: 1, title: "Royal Welcome", description: "Arrive at Heathrow. Hotel check-in near Westminster. Evening walk along the Thames." },
-          { day: 2, title: "Royal London", description: "Buckingham Palace, Westminster Abbey, and Big Ben. Afternoon tea experience." },
-          { day: 3, title: "Tower & Thames", description: "Tower of London with Crown Jewels. Thames River cruise. London Eye at sunset." },
-          { day: 4, title: "Culture & Shopping", description: "British Museum, Covent Garden, and West End show. Farewell dinner." }
+          { day: 1, title: "Welcome to Aruba", description: "Arrive in Aruba. Check into beachfront resort. Welcome cocktails at sunset." },
+          { day: 2, title: "Aruba Beach Day", description: "Visit Flamingo Beach. Natural pool adventure. Romantic dinner on the beach." },
+          { day: 3, title: "Aruba Exploration", description: "Arikok National Park jeep tour. Cave exploration. Evening casino outing." },
+          { day: 4, title: "Ferry to Curacao", description: "Morning ferry to Curacao. Afternoon exploring Willemstad's colorful streets." },
+          { day: 5, title: "Curacao Culture", description: "Blue Curacao liqueur tasting. Beach hopping. Dutch colonial architecture tour." },
+          { day: 6, title: "Curacao Adventure", description: "Snorkeling at hidden beaches. Floating market visit. Seafood dinner." },
+          { day: 7, title: "Ferry to Bonaire", description: "Morning ferry to Bonaire. Afternoon dive or snorkel session." },
+          { day: 8, title: "Bonaire Diving", description: "Full day of diving or snorkeling at pristine reefs. Evening flamingo watching." },
+          { day: 9, title: "Bonaire Relaxation", description: "Morning kayaking. Afternoon spa. Farewell dinner under the stars." },
+          { day: 10, title: "Departure", description: "Transfer to airport. Farewell to the islands!" }
         ],
         inclusions: [
-          "Central London hotel",
-          "Daily English breakfast",
-          "All attraction tickets",
-          "Afternoon tea experience",
-          "West End show tickets",
+          "Beachfront accommodation on all islands",
+          "Daily breakfast",
+          "Inter-island ferry tickets",
+          "Diving/snorkeling equipment",
+          "All tours and activities",
           "Airport transfers"
         ],
         exclusions: [
           "International flights",
           "Travel insurance",
-          "Lunch and dinner",
+          "Most meals",
           "Personal expenses"
         ]
       },
       {
         id: "5",
-        name: "Rome",
-        location: "Italy",
-        image: "/attached_assets/stock_images/rome_italy_colosseum_0b53956e.jpg",
-        price: 1400,
-        duration: "9 - 12 Days",
-        maxPeople: 16,
-        category: "city",
-        description: "Walk through ancient history with the Colosseum, Vatican, and authentic Italian cuisine. Rome's timeless beauty and rich heritage create an unforgettable journey through the ages.",
+        name: "Brazil New Year's",
+        location: "Rio de Janeiro, Brazil",
+        image: "/attached_assets/stock_images/brazil_rio_de_janeir_5d04e7f2.jpg",
+        price: 2500,
+        duration: "7 Days",
+        maxPeople: 15,
+        category: "beach",
+        description: "Ring in the New Year Brazilian style! Experience Rio's famous Copacabana Beach NYE celebration, explore stunning beaches, and dance to samba rhythms. An unforgettable celebration!",
+        dates: "December 30, 2025 - January 6, 2026",
         highlights: [
-          "Skip-the-line Colosseum tour",
-          "Vatican Museums & Sistine Chapel",
-          "Toss a coin at Trevi Fountain",
-          "Pasta-making class",
-          "Explore Trastevere neighborhood"
+          "NYE on Copacabana Beach",
+          "Christ the Redeemer at sunrise",
+          "Sugarloaf Mountain cable car",
+          "Samba dance lesson",
+          "Ipanema Beach sunset"
         ],
         itinerary: [
-          { day: 1, title: "Benvenuti a Roma", description: "Arrive at Fiumicino Airport. Transfer to hotel near Spanish Steps. Welcome aperitivo." },
-          { day: 2, title: "Ancient Rome", description: "Colosseum, Roman Forum, and Palatine Hill. Traditional Roman dinner." },
-          { day: 3, title: "Vatican City", description: "Vatican Museums, Sistine Chapel, and St. Peter's Basilica. Papal audience (if available)." },
-          { day: 4, title: "La Dolce Vita", description: "Trevi Fountain, Spanish Steps, pasta-making class. Farewell dinner in Trastevere." }
+          { day: 1, title: "Welcome to Rio!", description: "Arrive in Rio. Transfer to Copacabana hotel. Evening beach walk and welcome dinner." },
+          { day: 2, title: "Christ & Culture", description: "Early morning visit to Christ the Redeemer. Afternoon samba lesson. Brazilian BBQ dinner." },
+          { day: 3, title: "NYE Prep", description: "Sugarloaf Mountain. Shopping for white NYE outfit. Pre-NYE party." },
+          { day: 4, title: "New Year's Eve!", description: "Beach day. NYE celebration on Copacabana with fireworks and champagne toast!" },
+          { day: 5, title: "Recovery Day", description: "Late start. Brunch. Afternoon at Ipanema Beach. Relaxed evening." },
+          { day: 6, title: "Rio Exploration", description: "Santa Teresa neighborhood. Street art tour. Farewell dinner with live music." },
+          { day: 7, title: "Tchau Rio!", description: "Morning at leisure. Airport transfer. Until next time!" }
         ],
         inclusions: [
-          "Boutique hotel near city center",
-          "Daily Italian breakfast",
-          "Skip-the-line attraction tickets",
-          "Cooking class",
-          "Wine tasting",
+          "Beachfront hotel in Copacabana",
+          "Daily breakfast",
+          "NYE celebration package",
+          "All tours and activities",
+          "Samba lesson",
+          "Airport transfers"
+        ],
+        exclusions: [
+          "International flights",
+          "Travel insurance",
+          "Most meals",
+          "Personal expenses"
+        ]
+      },
+      {
+        id: "6",
+        name: "Maui Paradise",
+        location: "Maui, Hawaii",
+        image: "/attached_assets/stock_images/maui_hawaii_tropical_c3986812.jpg",
+        price: 1800,
+        duration: "4 Days",
+        maxPeople: 10,
+        category: "beach",
+        description: "Experience Maui's magical beaches, the Road to Hana, and stunning sunsets. Perfect for those seeking tropical relaxation and natural beauty in paradise.",
+        dates: "September 4-8, 2026",
+        highlights: [
+          "Road to Hana adventure",
+          "Haleakala sunrise",
+          "Whale watching (seasonal)",
+          "Snorkeling at Molokini",
+          "Beach yoga sessions"
+        ],
+        itinerary: [
+          { day: 1, title: "Aloha Maui!", description: "Arrive in Maui. Transfer to resort. Beach yoga. Welcome dinner." },
+          { day: 2, title: "Road to Hana", description: "Full day Road to Hana. Waterfalls, bamboo forest, and fresh banana bread." },
+          { day: 3, title: "Ocean & Mountain", description: "Morning snorkel at Molokini Crater. Afternoon relaxation. Sunset at Haleakala." },
+          { day: 4, title: "Beach & Departure", description: "Morning beach time. Brunch. Transfer to airport." }
+        ],
+        inclusions: [
+          "Beachfront resort",
+          "Daily breakfast",
+          "Road to Hana tour",
+          "Snorkel excursion",
+          "Beach yoga",
           "Airport transfers"
         ],
         exclusions: [
           "Flights",
           "Travel insurance",
-          "Lunch (unless specified)",
-          "Gratuities"
-        ]
-      },
-      {
-        id: "6",
-        name: "Dubai",
-        location: "UAE",
-        image: "/attached_assets/stock_images/dubai_uae_skyline_bu_feaf4081.jpg",
-        price: 2400,
-        duration: "9 - 12 Days",
-        maxPeople: 12,
-        category: "city",
-        description: "Experience luxury, modern marvels, and desert adventures in this glamorous city. From the world's tallest building to golden sand dunes, Dubai offers extraordinary experiences.",
-        highlights: [
-          "Visit Burj Khalifa observation deck",
-          "Desert safari with dinner",
-          "Luxury yacht cruise",
-          "Gold Souk shopping",
-          "Dubai Mall and fountain show"
-        ],
-        itinerary: [
-          { day: 1, title: "Luxury Arrival", description: "VIP airport pickup. Check-in at 5-star resort. Evening at Dubai Mall with fountain show." },
-          { day: 2, title: "Iconic Dubai", description: "Burj Khalifa sunrise experience. Dubai Frame. Lunch at Atlantis The Palm." },
-          { day: 3, title: "Desert Adventure", description: "Morning at leisure. Afternoon desert safari with dune bashing, camel riding, and BBQ dinner." },
-          { day: 4, title: "Old Dubai & Modern Luxury", description: "Explore Dubai Creek, Gold Souk. Afternoon yacht cruise. Farewell dinner at Burj Al Arab." }
-        ],
-        inclusions: [
-          "5-star resort accommodation",
-          "Daily breakfast and select meals",
-          "Private luxury transfers",
-          "All activities and entrance fees",
-          "Desert safari experience",
-          "Yacht cruise"
-        ],
-        exclusions: [
-          "Flights",
-          "Travel insurance",
-          "Personal shopping",
-          "Spa treatments"
-        ]
-      },
-      {
-        id: "7",
-        name: "Bali",
-        location: "Indonesia",
-        image: "/attached_assets/stock_images/bali_indonesia_tropi_38c1e002.jpg",
-        price: 1300,
-        duration: "7 - 10 Days",
-        maxPeople: 18,
-        category: "beach",
-        description: "Find serenity in tropical temples, pristine beaches, and lush rice terraces. Bali offers a perfect blend of spiritual experiences, natural beauty, and relaxation.",
-        highlights: [
-          "Visit sacred Uluwatu Temple",
-          "Explore Ubud rice terraces",
-          "Relax on pristine beaches",
-          "Traditional Balinese spa",
-          "Sunrise at Mount Batur"
-        ],
-        itinerary: [
-          { day: 1, title: "Island Paradise Arrival", description: "Arrive at Ngurah Rai Airport. Transfer to Seminyak resort. Evening beach sunset." },
-          { day: 2, title: "Ubud Culture", description: "Sacred Monkey Forest, Tegallalang Rice Terraces, traditional art villages." },
-          { day: 3, title: "Temple & Beach", description: "Morning at Tirta Empul Temple. Afternoon at Uluwatu with Kecak fire dance at sunset." },
-          { day: 4, title: "Mount Batur Sunrise", description: "Early morning trek to Mount Batur. Hot springs. Afternoon spa treatment." },
-          { day: 5, title: "Beach Relaxation", description: "Free day at Nusa Dua beaches. Optional water sports. Farewell dinner." }
-        ],
-        inclusions: [
-          "Beachfront villa accommodation",
-          "Daily breakfast",
-          "All tours and activities",
-          "Spa treatment",
-          "Airport transfers",
-          "English-speaking guide"
-        ],
-        exclusions: [
-          "Flights",
-          "Travel insurance",
-          "Optional water sports",
+          "Some meals",
           "Personal expenses"
-        ]
-      },
-      {
-        id: "8",
-        name: "Swiss Alps",
-        location: "Switzerland",
-        image: "/attached_assets/stock_images/mountain_hiking_adve_7180588b.jpg",
-        price: 2200,
-        duration: "6 - 9 Days",
-        maxPeople: 14,
-        category: "mountain",
-        description: "Breathtaking mountain views, charming villages, and world-class skiing adventures. Experience the pristine beauty of the Swiss Alps and the legendary Swiss hospitality.",
-        highlights: [
-          "Scenic train through mountains",
-          "Visit charming Zermatt",
-          "See the iconic Matterhorn",
-          "Swiss chocolate experience",
-          "Mountain cable car rides"
-        ],
-        itinerary: [
-          { day: 1, title: "Welcome to Switzerland", description: "Arrive in Zurich. Transfer to Interlaken. Evening Swiss fondue dinner." },
-          { day: 2, title: "Jungfrau Region", description: "Train to Jungfraujoch - Top of Europe. Stunning Alpine views." },
-          { day: 3, title: "Zermatt & Matterhorn", description: "Travel to Zermatt via Glacier Express. Afternoon exploring car-free village." },
-          { day: 4, title: "Mountain Adventures", description: "Gornergrat Railway for Matterhorn views. Optional hiking or skiing." },
-          { day: 5, title: "Swiss Chocolate & Farewell", description: "Chocolate factory visit in Zurich. Swiss watch shopping. Farewell dinner." }
-        ],
-        inclusions: [
-          "4-star Alpine hotels",
-          "Daily breakfast and dinners",
-          "Swiss Travel Pass",
-          "All cable car and mountain trains",
-          "Chocolate factory tour",
-          "Professional mountain guide"
-        ],
-        exclusions: [
-          "Flights",
-          "Travel insurance",
-          "Lunches",
-          "Optional activities"
         ]
       }
     ];
@@ -481,18 +417,14 @@ export class MemStorage implements IStorage {
       }
     ];
     this.galleryImages = [
-      { id: "1", src: "/attached_assets/stock_images/paris_france_eiffel__40bc7135.jpg", alt: "Paris, France", category: "city" },
-      { id: "2", src: "/attached_assets/stock_images/tokyo_japan_city_sky_81450dc4.jpg", alt: "Tokyo, Japan", category: "city" },
-      { id: "3", src: "/attached_assets/stock_images/bali_indonesia_tropi_38c1e002.jpg", alt: "Bali, Indonesia", category: "beach" },
-      { id: "4", src: "/attached_assets/stock_images/mountain_hiking_adve_7180588b.jpg", alt: "Mountain Adventure", category: "mountain" },
-      { id: "5", src: "/attached_assets/stock_images/tropical_island_ocea_6560af18.jpg", alt: "Tropical Island", category: "beach" },
-      { id: "6", src: "/attached_assets/stock_images/dubai_uae_skyline_bu_feaf4081.jpg", alt: "Dubai, UAE", category: "city" },
-      { id: "7", src: "/attached_assets/stock_images/forest_nature_hiking_289779fb.jpg", alt: "Forest Trail", category: "forest" },
-      { id: "8", src: "/attached_assets/stock_images/rome_italy_colosseum_0b53956e.jpg", alt: "Rome, Italy", category: "city" },
-      { id: "9", src: "/attached_assets/stock_images/mountain_hiking_adve_946a3476.jpg", alt: "Mountain Vista", category: "mountain" },
-      { id: "10", src: "/attached_assets/stock_images/london_uk_big_ben_to_9297cb03.jpg", alt: "London, UK", category: "city" },
-      { id: "11", src: "/attached_assets/stock_images/new_york_city_manhat_5cadba13.jpg", alt: "New York, USA", category: "city" },
-      { id: "12", src: "/attached_assets/stock_images/tropical_beach_parad_d9e768f3.jpg", alt: "Beach Paradise", category: "beach" }
+      { id: "1", src: "/attached_assets/stock_images/arizona_desert_lands_afe6e1bd.jpg", alt: "Arizona Desert", category: "desert" },
+      { id: "2", src: "/attached_assets/stock_images/north_carolina_mount_245832ec.jpg", alt: "North Carolina Mountains", category: "mountain" },
+      { id: "3", src: "/attached_assets/stock_images/hawaii_oahu_north_sh_865b9f3a.jpg", alt: "O'ahu North Shore, Hawaii", category: "beach" },
+      { id: "4", src: "/attached_assets/stock_images/maui_hawaii_tropical_c3986812.jpg", alt: "Maui, Hawaii", category: "beach" },
+      { id: "5", src: "/attached_assets/stock_images/aruba_caribbean_beac_a7064b67.jpg", alt: "Aruba Caribbean", category: "beach" },
+      { id: "6", src: "/attached_assets/stock_images/brazil_rio_de_janeir_5d04e7f2.jpg", alt: "Rio de Janeiro, Brazil", category: "beach" },
+      { id: "7", src: "/attached_assets/stock_images/tropical_island_ocea_6560af18.jpg", alt: "Tropical Paradise", category: "beach" },
+      { id: "8", src: "/attached_assets/stock_images/tropical_beach_parad_d9e768f3.jpg", alt: "Beach Paradise", category: "beach" }
     ];
   }
 

@@ -1,20 +1,16 @@
 import type { Tour, Service, Deal, Testimonial, GalleryImage } from "@shared/schema";
 
 import heroImage from "@assets/stock_images/tropical_beach_parad_d9e768f3.jpg";
-import parisImage from "@assets/stock_images/paris_france_eiffel__40bc7135.jpg";
-import tokyoImage from "@assets/stock_images/tokyo_japan_city_sky_81450dc4.jpg";
-import newYorkImage from "@assets/stock_images/new_york_city_manhat_5cadba13.jpg";
-import londonImage from "@assets/stock_images/london_uk_big_ben_to_9297cb03.jpg";
-import romeImage from "@assets/stock_images/rome_italy_colosseum_0b53956e.jpg";
-import dubaiImage from "@assets/stock_images/dubai_uae_skyline_bu_feaf4081.jpg";
-import baliImage from "@assets/stock_images/bali_indonesia_tropi_38c1e002.jpg";
+import arizonaImage from "@assets/stock_images/arizona_desert_lands_afe6e1bd.jpg";
+import northCarolinaImage from "@assets/stock_images/north_carolina_mount_245832ec.jpg";
+import oahuImage from "@assets/stock_images/hawaii_oahu_north_sh_865b9f3a.jpg";
+import mauiImage from "@assets/stock_images/maui_hawaii_tropical_c3986812.jpg";
+import arubaImage from "@assets/stock_images/aruba_caribbean_beac_a7064b67.jpg";
+import brazilImage from "@assets/stock_images/brazil_rio_de_janeir_5d04e7f2.jpg";
 import medicalImage from "@assets/stock_images/medical_travel_healt_8fddcdd5.jpg";
 import culturalImage from "@assets/stock_images/cultural_tour_museum_15cb746b.jpg";
 import honeymoonImage from "@assets/stock_images/romantic_couple_hone_c7e28316.jpg";
-import mountainImage1 from "@assets/stock_images/mountain_hiking_adve_7180588b.jpg";
-import mountainImage2 from "@assets/stock_images/mountain_hiking_adve_946a3476.jpg";
 import islandImage from "@assets/stock_images/tropical_island_ocea_6560af18.jpg";
-import forestImage from "@assets/stock_images/forest_nature_hiking_289779fb.jpg";
 import avatar1 from "@assets/stock_images/woman_portrait_profe_5b5927c2.jpg";
 import avatar2 from "@assets/stock_images/woman_portrait_profe_4cbd040f.jpg";
 import avatar3 from "@assets/stock_images/woman_portrait_profe_5f340182.jpg";
@@ -27,91 +23,75 @@ export { heroImage };
 export const tours: Tour[] = [
   {
     id: "1",
-    name: "Paris",
-    location: "France",
-    image: parisImage,
-    price: 1500,
-    duration: "10 - 15 Days",
-    maxPeople: 20,
-    category: "city",
-    description: "Experience the city of lights with its iconic Eiffel Tower, world-class cuisine, and romantic ambiance."
+    name: "Arizona Desert Escape",
+    location: "Arizona, USA",
+    image: arizonaImage,
+    price: 1200,
+    duration: "5 Days",
+    maxPeople: 12,
+    category: "desert",
+    description: "Explore the stunning red rocks of Sedona, the majestic Grand Canyon, and experience the magic of Arizona's desert landscapes. Perfect for adventurous souls seeking natural beauty.",
+    dates: "June 25-30, 2026"
   },
   {
     id: "2",
-    name: "Tokyo",
-    location: "Japan",
-    image: tokyoImage,
-    price: 2000,
-    duration: "9 - 12 Days",
+    name: "North Carolina Mountains",
+    location: "North Carolina, USA",
+    image: northCarolinaImage,
+    price: 950,
+    duration: "4 Days",
     maxPeople: 15,
-    category: "city",
-    description: "Discover the perfect blend of ancient traditions and futuristic innovation in Japan's capital."
+    category: "mountain",
+    description: "Discover the breathtaking Blue Ridge Mountains with scenic drives, charming mountain towns, and peaceful nature retreats. A perfect getaway for relaxation and adventure.",
+    dates: "July 23-27, 2025"
   },
   {
     id: "3",
-    name: "New York",
-    location: "USA",
-    image: newYorkImage,
-    price: 1800,
-    duration: "9 - 12 Days",
-    maxPeople: 20,
-    category: "city",
-    description: "The city that never sleeps awaits with Broadway shows, iconic landmarks, and diverse neighborhoods."
+    name: "Hawaii Island Hopper",
+    location: "Hawaii, USA",
+    image: oahuImage,
+    price: 2800,
+    duration: "7 Days",
+    maxPeople: 10,
+    category: "beach",
+    description: "Experience the best of Hawaii with this dual-island adventure! Start on O'ahu's legendary North Shore, then fly to Maui for tropical paradise. Surf, hike, and soak in aloha vibes.",
+    dates: "Sept 1-8, 2026"
   },
   {
     id: "4",
-    name: "London",
-    location: "UK",
-    image: londonImage,
-    price: 1600,
-    duration: "4 - 8 Days",
-    maxPeople: 25,
-    category: "city",
-    description: "Explore royal palaces, historic landmarks, and vibrant markets in Britain's capital."
+    name: "ABC Islands Caribbean",
+    location: "Aruba, Curacao & Bonaire",
+    image: arubaImage,
+    price: 3200,
+    duration: "10 Days",
+    maxPeople: 12,
+    category: "beach",
+    description: "Island hop through the stunning ABC Islands! Explore Aruba's white beaches, Curacao's colorful architecture, and Bonaire's world-class diving. The ultimate Caribbean adventure.",
+    dates: "Nov 4-14, 2026"
   },
   {
     id: "5",
-    name: "Rome",
-    location: "Italy",
-    image: romeImage,
-    price: 1400,
-    duration: "9 - 12 Days",
-    maxPeople: 16,
-    category: "city",
-    description: "Walk through ancient history with the Colosseum, Vatican, and authentic Italian cuisine."
+    name: "Brazil New Year's",
+    location: "Rio de Janeiro, Brazil",
+    image: brazilImage,
+    price: 2500,
+    duration: "7 Days",
+    maxPeople: 15,
+    category: "beach",
+    description: "Ring in the New Year Brazilian style! Experience Rio's famous Copacabana Beach NYE celebration, explore stunning beaches, and dance to samba rhythms. An unforgettable celebration!",
+    dates: "Dec 30, 2025 - Jan 6, 2026"
   },
   {
     id: "6",
-    name: "Dubai",
-    location: "UAE",
-    image: dubaiImage,
-    price: 2400,
-    duration: "9 - 12 Days",
-    maxPeople: 12,
-    category: "city",
-    description: "Experience luxury, modern marvels, and desert adventures in this glamorous city."
-  },
-  {
-    id: "7",
-    name: "Bali",
-    location: "Indonesia",
-    image: baliImage,
-    price: 1300,
-    duration: "7 - 10 Days",
-    maxPeople: 18,
+    name: "Maui Paradise",
+    location: "Maui, Hawaii",
+    image: mauiImage,
+    price: 1800,
+    duration: "4 Days",
+    maxPeople: 10,
     category: "beach",
-    description: "Find serenity in tropical temples, pristine beaches, and lush rice terraces."
-  },
-  {
-    id: "8",
-    name: "Swiss Alps",
-    location: "Switzerland",
-    image: mountainImage1,
-    price: 2200,
-    duration: "6 - 9 Days",
-    maxPeople: 14,
-    category: "mountain",
-    description: "Breathtaking mountain views, charming villages, and world-class skiing adventures."
+    description: "Experience Maui's magical beaches, the Road to Hana, and stunning sunsets. Perfect for those seeking tropical relaxation and natural beauty in paradise.",
+    dates: "Sept 4-8, 2026"
   }
 ];
 
@@ -209,16 +189,12 @@ export const testimonials: Testimonial[] = [
 ];
 
 export const galleryImages: GalleryImage[] = [
-  { id: "1", src: parisImage, alt: "Paris, France", category: "city" },
-  { id: "2", src: tokyoImage, alt: "Tokyo, Japan", category: "city" },
-  { id: "3", src: baliImage, alt: "Bali, Indonesia", category: "beach" },
-  { id: "4", src: mountainImage1, alt: "Mountain Adventure", category: "mountain" },
-  { id: "5", src: islandImage, alt: "Tropical Island", category: "beach" },
-  { id: "6", src: dubaiImage, alt: "Dubai, UAE", category: "city" },
-  { id: "7", src: forestImage, alt: "Forest Trail", category: "forest" },
-  { id: "8", src: romeImage, alt: "Rome, Italy", category: "city" },
-  { id: "9", src: mountainImage2, alt: "Mountain Vista", category: "mountain" },
-  { id: "10", src: londonImage, alt: "London, UK", category: "city" },
-  { id: "11", src: newYorkImage, alt: "New York, USA", category: "city" },
-  { id: "12", src: heroImage, alt: "Beach Paradise", category: "beach" }
+  { id: "1", src: arizonaImage, alt: "Arizona Desert", category: "desert" },
+  { id: "2", src: northCarolinaImage, alt: "North Carolina Mountains", category: "mountain" },
+  { id: "3", src: oahuImage, alt: "O'ahu North Shore, Hawaii", category: "beach" },
+  { id: "4", src: mauiImage, alt: "Maui, Hawaii", category: "beach" },
+  { id: "5", src: arubaImage, alt: "Aruba Caribbean", category: "beach" },
+  { id: "6", src: brazilImage, alt: "Rio de Janeiro, Brazil", category: "beach" },
+  { id: "7", src: islandImage, alt: "Tropical Paradise", category: "beach" },
+  { id: "8", src: heroImage, alt: "Beach Paradise", category: "beach" }
 ];

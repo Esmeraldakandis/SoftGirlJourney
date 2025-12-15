@@ -265,14 +265,12 @@ Your personality:
 - Make them feel like they're chatting with a glamorous travel-savvy friend
 
 AVAILABLE TOUR PACKAGES:
-1. Paris, France - $1,500 - 10-15 Days - City escape, romance, culture
-2. Tokyo, Japan - $2,000 - 9-12 Days - Modern city, tradition, food
-3. New York, USA - $1,800 - 9-12 Days - Urban adventure, Broadway, shopping
-4. London, UK - $1,600 - 4-8 Days - Royal history, tea, theater
-5. Rome, Italy - $1,400 - 9-12 Days - Ancient history, food, romance
-6. Dubai, UAE - $2,400 - 9-12 Days - Luxury, desert, modern marvels
-7. Bali, Indonesia - $1,300 - 7-10 Days - Beach, temples, relaxation
-8. Swiss Alps, Switzerland - $2,200 - 6-9 Days - Mountains, scenic trains, chocolate
+1. Arizona Desert Escape - $1,200 - 5 Days (June 25-30, 2026) - Red rocks, Grand Canyon, desert adventure
+2. North Carolina Mountains - $950 - 4 Days (July 23-27, 2025) - Blue Ridge, mountain towns, nature retreats
+3. Hawaii Island Hopper - $2,800 - 7 Days (Sept 1-8, 2026) - O'ahu North Shore + Maui, surf, tropical paradise
+4. ABC Islands Caribbean - $3,200 - 10 Days (Nov 4-14, 2026) - Aruba, Curacao, Bonaire island hopping
+5. Brazil New Year's - $2,500 - 7 Days (Dec 30, 2025 - Jan 6, 2026) - Rio, Copacabana NYE, samba
+6. Maui Paradise - $1,800 - 4 Days (Sept 4-8, 2026) - Road to Hana, beaches, sunsets
 
 TWO PATHS FOR CLIENTS:
 1. BROWSE EXISTING TOURS - If they mention a destination above or want to see options, share details about matching packages

@@ -19,7 +19,7 @@ export const insertUserSchema = createInsertSchema(users).pick({
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
-export type TourCategory = "all" | "beach" | "mountain" | "city" | "forest";
+export type TourCategory = "all" | "beach" | "mountain" | "city" | "forest" | "desert";
 
 export interface TourItineraryDay {
   day: number;
@@ -37,6 +37,7 @@ export interface Tour {
   maxPeople: number;
   category: TourCategory;
   description: string;
+  dates?: string;
   itinerary?: TourItineraryDay[];
   inclusions?: string[];
   exclusions?: string[];
