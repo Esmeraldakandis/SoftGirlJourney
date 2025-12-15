@@ -8,6 +8,8 @@ import Home from "@/pages/Home";
 import TourDetails from "@/pages/TourDetails";
 import BookTour from "@/pages/BookTour";
 import BookingConfirmation from "@/pages/BookingConfirmation";
+import PaymentSuccess from "@/pages/PaymentSuccess";
+import PaymentCancelled from "@/pages/PaymentCancelled";
 
 function Router() {
   return (
@@ -16,6 +18,8 @@ function Router() {
       <Route path="/tour/:id" component={TourDetails} />
       <Route path="/book/:id" component={BookTour} />
       <Route path="/booking-confirmation/:id" component={BookingConfirmation} />
+      <Route path="/payment-success" component={PaymentSuccess} />
+      <Route path="/payment-cancelled" component={PaymentCancelled} />
       <Route component={NotFound} />
     </Switch>
   );

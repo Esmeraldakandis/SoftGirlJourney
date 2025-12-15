@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertBookingSchema } from "@shared/schema";
 import { z } from "zod";
+import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -106,6 +107,93 @@ export async function registerRoutes(
       res.json(images);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch gallery images" });
+    }
+  });
+
+  app.get("/api/stripe/config", async (req, res) => {
+    try {
+      const publishableKey = await getStripePublishableKey();
+      res.json({ publishableKey });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get Stripe config" });
+    }
+  });
+
+  app.post("/api/create-checkout-session", async (req, res) => {
+    try {
+      const { bookingId } = req.body;
+      
+      if (!bookingId) {
+        return res.status(400).json({ error: "Booking ID required" });
+      }
+
+      const booking = await storage.getBookingById(bookingId);
+      if (!booking) {
+        return res.status(404).json({ error: "Booking not found" });
+      }
+
+      const stripe = await getUncachableStripeClient();
+      
+      const baseUrl = process.env.REPLIT_DOMAINS 
+        ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}`
+        : `${req.protocol}://${req.get('host')}`;
+
+      const session = await stripe.checkout.sessions.create({
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price_data: {
+              currency: 'usd',
+              product_data: {
+                name: `${booking.tourName} Tour Package`,
+                description: `${booking.travelers} traveler(s) starting ${new Date(booking.startDate).toLocaleDateString()}`,
+              },
+              unit_amount: booking.totalPrice * 100,
+            },
+            quantity: 1,
+          },
+        ],
+        mode: 'payment',
+        success_url: `${baseUrl}/payment-success?session_id={CHECKOUT_SESSION_ID}&booking_id=${bookingId}`,
+        cancel_url: `${baseUrl}/payment-cancelled?booking_id=${bookingId}&tour_id=${booking.tourId}`,
+        customer_email: booking.email,
+        metadata: {
+          bookingId: bookingId,
+          tourId: booking.tourId,
+        },
+      });
+
+      await storage.updateBookingPayment(bookingId, {
+        stripeSessionId: session.id,
+        paymentStatus: 'awaiting_payment',
+      });
+
+      res.json({ url: session.url });
+    } catch (error: any) {
+      console.error('Checkout session error:', error);
+      res.status(500).json({ error: "Failed to create checkout session" });
+    }
+  });
+
+  app.get("/api/verify-payment/:sessionId", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const stripe = await getUncachableStripeClient();
+      
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      
+      if (session.payment_status === 'paid' && session.metadata?.bookingId) {
+        await storage.updateBookingPayment(session.metadata.bookingId, {
+          paymentStatus: 'paid',
+        });
+        
+        const booking = await storage.getBookingById(session.metadata.bookingId);
+        res.json({ success: true, booking });
+      } else {
+        res.json({ success: false, status: session.payment_status });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to verify payment" });
     }
   });
 

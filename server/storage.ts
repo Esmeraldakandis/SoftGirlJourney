@@ -17,6 +17,7 @@ export interface IStorage {
   getBookingById(id: string): Promise<Booking | undefined>;
   getBookings(): Promise<Booking[]>;
   updateBookingPaymentStatus(id: string, status: string, stripeSessionId?: string): Promise<Booking | undefined>;
+  updateBookingPayment(id: string, data: { stripeSessionId?: string; paymentStatus?: string }): Promise<Booking | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -505,6 +506,18 @@ export class MemStorage implements IStorage {
     const updateData: Partial<Booking> = { paymentStatus: status };
     if (stripeSessionId) {
       updateData.stripeSessionId = stripeSessionId;
+    }
+    const [booking] = await db.update(bookings).set(updateData).where(eq(bookings.id, id)).returning();
+    return booking || undefined;
+  }
+
+  async updateBookingPayment(id: string, data: { stripeSessionId?: string; paymentStatus?: string }): Promise<Booking | undefined> {
+    const updateData: Partial<Booking> = {};
+    if (data.paymentStatus) {
+      updateData.paymentStatus = data.paymentStatus;
+    }
+    if (data.stripeSessionId) {
+      updateData.stripeSessionId = data.stripeSessionId;
     }
     const [booking] = await db.update(bookings).set(updateData).where(eq(bookings.id, id)).returning();
     return booking || undefined;

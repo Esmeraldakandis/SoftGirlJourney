@@ -100,18 +100,29 @@ export default function BookTour() {
 
   const createBookingMutation = useMutation({
     mutationFn: async (data: BookingFormData) => {
-      const response = await apiRequest("POST", "/api/bookings", {
+      const bookingResponse = await apiRequest("POST", "/api/bookings", {
         ...data,
         tourId: tourId,
         tourName: tour?.name || "",
         totalPrice,
         startDate: data.startDate.toISOString(),
       });
-      return response.json();
+      const booking = await bookingResponse.json();
+      
+      const checkoutResponse = await apiRequest("POST", "/api/create-checkout-session", {
+        bookingId: booking.id,
+      });
+      const checkoutData = await checkoutResponse.json();
+      
+      return { booking, checkoutUrl: checkoutData.url };
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/bookings'] });
-      navigate(`/booking-confirmation/${data.id}`);
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+      } else {
+        navigate(`/booking-confirmation/${data.booking.id}`);
+      }
     },
     onError: (error: Error) => {
       toast({
