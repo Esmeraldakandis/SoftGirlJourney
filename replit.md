@@ -65,9 +65,17 @@ MVP Complete with AI features:
 - Wants embeddable frontend for Squarespace integration
 - Prefers working solution over complex setup
 - Brand name: "Soft Girl Travels"
-- Agency is new (< 3 months old), needs lead qualification and content marketing
+- Agency is brand new, needs lead qualification and content marketing
+- Owner: Esmeralda
+
+## Contact Info
+- Phone: (401) 256-8604
+- Email: esmeralakandi@soft-girl-living.com
 
 ## Recent Changes
+- December 2024: Custom mascot logo with single box braids, red lipstick, and beauty mark
+- December 2024: Enhanced Yul AI with tour browsing + custom trip planning logic
+- December 2024: Quick action buttons in chat widget (Browse Tours / Custom Trip)
 - December 2024: Added AI Survey Chat with Yul personality
 - December 2024: Added Blog feature with admin management
 - December 2024: Enhanced girly aesthetic with brighter pinks and heart icons
