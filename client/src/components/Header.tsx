@@ -1,0 +1,86 @@
+import { Button } from "@/components/ui/button";
+import { MapPin, Menu, X } from "lucide-react";
+import { useState } from "react";
+import { Link } from "wouter";
+
+export function Header() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navLinks = [
+    { href: "/", label: "Home" },
+    { href: "#destinations", label: "Destinations" },
+    { href: "#services", label: "Services" },
+    { href: "#deals", label: "Deals" },
+    { href: "#testimonials", label: "Testimonials" },
+  ];
+
+  return (
+    <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-4 h-16">
+          <Link href="/" className="flex items-center gap-2">
+            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary">
+              <MapPin className="w-5 h-5 text-primary-foreground" />
+            </div>
+            <span className="font-semibold text-lg" data-testid="text-logo">
+              Soft Girl Travels
+            </span>
+          </Link>
+
+          <nav className="hidden md:flex items-center gap-1">
+            {navLinks.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                className="px-4 py-2 text-sm font-medium text-muted-foreground hover-elevate active-elevate-2 rounded-md transition-colors"
+                data-testid={`link-nav-${link.label.toLowerCase()}`}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <Button
+              className="hidden sm:inline-flex"
+              data-testid="button-book-tour-header"
+            >
+              Book a Tour
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              data-testid="button-mobile-menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t border-border bg-background">
+          <nav className="flex flex-col p-4 gap-1">
+            {navLinks.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                className="px-4 py-3 text-sm font-medium text-muted-foreground hover-elevate active-elevate-2 rounded-md"
+                onClick={() => setMobileMenuOpen(false)}
+                data-testid={`link-nav-mobile-${link.label.toLowerCase()}`}
+              >
+                {link.label}
+              </a>
+            ))}
+            <Button className="mt-4 w-full" data-testid="button-book-tour-mobile">
+              Book a Tour
+            </Button>
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}
