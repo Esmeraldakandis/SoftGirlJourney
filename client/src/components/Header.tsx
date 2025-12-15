@@ -11,7 +11,7 @@ export function Header() {
     { href: "#destinations", label: "Destinations" },
     { href: "#services", label: "Services" },
     { href: "#deals", label: "Deals" },
-    { href: "#testimonials", label: "Testimonials" },
+    { href: "/blog", label: "Blog", isRoute: true },
   ];
 
   return (
@@ -34,14 +34,25 @@ export function Header() {
 
           <nav className="hidden md:flex items-center gap-1">
             {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="px-4 py-2 text-sm font-medium text-muted-foreground hover-elevate active-elevate-2 rounded-md transition-colors"
-                data-testid={`link-nav-${link.label.toLowerCase()}`}
-              >
-                {link.label}
-              </a>
+              link.isRoute ? (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className="px-4 py-2 text-sm font-medium text-muted-foreground hover-elevate active-elevate-2 rounded-md transition-colors"
+                  data-testid={`link-nav-${link.label.toLowerCase()}`}
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className="px-4 py-2 text-sm font-medium text-muted-foreground hover-elevate active-elevate-2 rounded-md transition-colors"
+                  data-testid={`link-nav-${link.label.toLowerCase()}`}
+                >
+                  {link.label}
+                </a>
+              )
             ))}
           </nav>
 
@@ -70,15 +81,27 @@ export function Header() {
         <div className="md:hidden border-t border-border bg-background">
           <nav className="flex flex-col p-4 gap-1">
             {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="px-4 py-3 text-sm font-medium text-muted-foreground hover-elevate active-elevate-2 rounded-md"
-                onClick={() => setMobileMenuOpen(false)}
-                data-testid={`link-nav-mobile-${link.label.toLowerCase()}`}
-              >
-                {link.label}
-              </a>
+              link.isRoute ? (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className="px-4 py-3 text-sm font-medium text-muted-foreground hover-elevate active-elevate-2 rounded-md"
+                  onClick={() => setMobileMenuOpen(false)}
+                  data-testid={`link-nav-mobile-${link.label.toLowerCase()}`}
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className="px-4 py-3 text-sm font-medium text-muted-foreground hover-elevate active-elevate-2 rounded-md"
+                  onClick={() => setMobileMenuOpen(false)}
+                  data-testid={`link-nav-mobile-${link.label.toLowerCase()}`}
+                >
+                  {link.label}
+                </a>
+              )
             ))}
             <Button className="mt-4 w-full" data-testid="button-book-tour-mobile">
               Book a Tour

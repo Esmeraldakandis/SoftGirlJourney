@@ -1,10 +1,11 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertBookingSchema } from "@shared/schema";
+import { insertBookingSchema, insertBlogPostSchema } from "@shared/schema";
 import { z } from "zod";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import { setupAuth } from "./auth";
+import OpenAI from "openai";
 
 function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (!req.isAuthenticated()) {
@@ -244,6 +245,290 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Failed to create admin:", error);
       res.status(500).json({ error: "Failed to create admin" });
+    }
+  });
+
+  // ============ SURVEY (YUL AI AGENT) ROUTES ============
+  
+  const YUL_SYSTEM_PROMPT = `You are Yul, a warm, friendly, and enthusiastic travel consultant for Soft Girl Travels - a boutique travel agency with a soft, feminine, playful aesthetic. You help potential clients discover their dream travel experience.
+
+Your personality:
+- Warm, bubbly, and genuinely interested in helping
+- Use friendly, conversational language (but avoid emojis)
+- Occasionally use terms like "bestie", "girl", "love" to match the brand vibe
+- Be encouraging and positive about travel dreams
+
+Your goal is to have a natural conversation to understand:
+1. Their travel style (adventure, relaxation, cultural, romantic, etc.)
+2. Budget range (approximate, not exact)
+3. Group size and composition (solo, couple, friends, family)
+4. Preferred destinations or regions they're drawn to
+5. When they want to travel (timeline)
+6. Their name and email (to follow up with personalized recommendations)
+
+Conversation flow:
+- Start with a warm greeting and ask about their travel dreams
+- Ask questions naturally, one or two at a time
+- Be conversational, not like a survey or form
+- When you have enough info (usually 4-6 exchanges), summarize what you learned and ask for their name and email
+- End by thanking them warmly and letting them know a travel specialist will reach out
+
+Keep responses concise (2-3 sentences max) and engaging. Make them feel excited about their upcoming adventure!`;
+
+  const openai = new OpenAI({
+    apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+    baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+  });
+
+  // Create new survey session
+  app.post("/api/survey/sessions", async (req, res) => {
+    try {
+      const session = await storage.createSurveySession({ status: "active" });
+      
+      // Add system message (not shown to user)
+      await storage.addSurveyMessage({
+        sessionId: session.id,
+        role: "system",
+        content: YUL_SYSTEM_PROMPT
+      });
+      
+      // Generate initial greeting from Yul
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: YUL_SYSTEM_PROMPT },
+          { role: "user", content: "Start the conversation with a warm greeting." }
+        ],
+        max_tokens: 150
+      });
+      
+      const greeting = completion.choices[0]?.message?.content || "Hey there, girl! I'm Yul, your travel bestie here at Soft Girl Travels. I'd love to help you plan the most amazing getaway ever! Where in the world have you been dreaming of exploring?";
+      
+      // Save assistant greeting
+      await storage.addSurveyMessage({
+        sessionId: session.id,
+        role: "assistant",
+        content: greeting
+      });
+      
+      res.json({ sessionId: session.id, message: greeting });
+    } catch (error) {
+      console.error("Failed to create survey session:", error);
+      res.status(500).json({ error: "Failed to start conversation" });
+    }
+  });
+
+  // Send message and get AI response
+  app.post("/api/survey/sessions/:sessionId/messages", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const { message } = req.body;
+      
+      if (!message) {
+        return res.status(400).json({ error: "Message required" });
+      }
+      
+      const session = await storage.getSurveySession(sessionId);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      
+      // Save user message
+      await storage.addSurveyMessage({
+        sessionId,
+        role: "user",
+        content: message
+      });
+      
+      // Get conversation history
+      const messages = await storage.getSurveyMessages(sessionId);
+      const chatMessages = messages.map(m => ({
+        role: m.role as "system" | "user" | "assistant",
+        content: m.content
+      }));
+      
+      // Generate AI response
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: chatMessages,
+        max_tokens: 200
+      });
+      
+      const reply = completion.choices[0]?.message?.content || "I'd love to hear more about your travel dreams!";
+      
+      // Save assistant response
+      await storage.addSurveyMessage({
+        sessionId,
+        role: "assistant",
+        content: reply
+      });
+      
+      // Check if conversation seems complete (mentioned email or wrapped up)
+      const isComplete = reply.toLowerCase().includes("reach out") || 
+                         reply.toLowerCase().includes("specialist will") ||
+                         reply.toLowerCase().includes("thank you for chatting");
+      
+      res.json({ message: reply, isComplete });
+    } catch (error) {
+      console.error("Failed to process message:", error);
+      res.status(500).json({ error: "Failed to process message" });
+    }
+  });
+
+  // Complete survey session with lead info
+  app.post("/api/survey/sessions/:sessionId/complete", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const { name, email, travelStyle, budgetRange, groupSize, preferredDestinations, travelTimeline } = req.body;
+      
+      const session = await storage.getSurveySession(sessionId);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      
+      // Get all messages for summary
+      const messages = await storage.getSurveyMessages(sessionId);
+      const conversationText = messages
+        .filter(m => m.role !== "system")
+        .map(m => `${m.role}: ${m.content}`)
+        .join("\n");
+      
+      // Generate summary using AI
+      const summaryCompletion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: "Summarize this travel consultation conversation into a brief profile for the sales team. Include: travel style, budget, group info, destinations, timeline, and any special notes. Keep it concise and actionable." },
+          { role: "user", content: conversationText }
+        ],
+        max_tokens: 300
+      });
+      
+      const summary = summaryCompletion.choices[0]?.message?.content || "Conversation summary unavailable";
+      
+      // Update session with extracted data
+      await storage.updateSurveySession(sessionId, {
+        status: "completed",
+        leadName: name,
+        leadEmail: email,
+        travelStyle,
+        budgetRange,
+        groupSize,
+        preferredDestinations,
+        travelTimeline,
+        summary,
+        completedAt: new Date()
+      });
+      
+      res.json({ success: true, message: "Survey completed successfully" });
+    } catch (error) {
+      console.error("Failed to complete survey:", error);
+      res.status(500).json({ error: "Failed to complete survey" });
+    }
+  });
+
+  // Get survey session (admin only)
+  app.get("/api/survey/sessions/:sessionId", requireAdmin, async (req, res) => {
+    try {
+      const session = await storage.getSurveySession(req.params.sessionId);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      const messages = await storage.getSurveyMessages(req.params.sessionId);
+      res.json({ session, messages: messages.filter(m => m.role !== "system") });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch session" });
+    }
+  });
+
+  // ============ BLOG ROUTES ============
+  
+  // Public: Get published blog posts
+  app.get("/api/blog/posts", async (req, res) => {
+    try {
+      const posts = await storage.getBlogPosts("published");
+      res.json(posts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch blog posts" });
+    }
+  });
+
+  // Public: Get single blog post by slug
+  app.get("/api/blog/posts/slug/:slug", async (req, res) => {
+    try {
+      const post = await storage.getBlogPostBySlug(req.params.slug);
+      if (!post || post.status !== "published") {
+        return res.status(404).json({ error: "Post not found" });
+      }
+      res.json(post);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch blog post" });
+    }
+  });
+
+  // Admin: Get all blog posts (including drafts)
+  app.get("/api/admin/blog/posts", requireAdmin, async (req, res) => {
+    try {
+      const posts = await storage.getBlogPosts();
+      res.json(posts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch blog posts" });
+    }
+  });
+
+  // Admin: Get single blog post by ID
+  app.get("/api/admin/blog/posts/:id", requireAdmin, async (req, res) => {
+    try {
+      const post = await storage.getBlogPostById(req.params.id);
+      if (!post) {
+        return res.status(404).json({ error: "Post not found" });
+      }
+      res.json(post);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch blog post" });
+    }
+  });
+
+  // Admin: Create blog post
+  app.post("/api/admin/blog/posts", requireAdmin, async (req, res) => {
+    try {
+      const postData = insertBlogPostSchema.parse(req.body);
+      const post = await storage.createBlogPost(postData);
+      res.status(201).json(post);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid post data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create blog post" });
+    }
+  });
+
+  // Admin: Update blog post
+  app.patch("/api/admin/blog/posts/:id", requireAdmin, async (req, res) => {
+    try {
+      const post = await storage.getBlogPostById(req.params.id);
+      if (!post) {
+        return res.status(404).json({ error: "Post not found" });
+      }
+      
+      const updateData = { ...req.body };
+      if (updateData.status === "published" && !post.publishedAt) {
+        updateData.publishedAt = new Date();
+      }
+      
+      const updated = await storage.updateBlogPost(req.params.id, updateData);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update blog post" });
+    }
+  });
+
+  // Admin: Delete blog post
+  app.delete("/api/admin/blog/posts/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteBlogPost(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete blog post" });
     }
   });
 

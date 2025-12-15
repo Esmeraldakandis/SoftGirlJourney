@@ -6,6 +6,7 @@ import { DealsSection } from "@/components/DealsSection";
 import { GallerySection } from "@/components/GallerySection";
 import { TestimonialsSection } from "@/components/TestimonialsSection";
 import { Footer } from "@/components/Footer";
+import { SurveyChat } from "@/components/SurveyChat";
 
 export default function Home() {
   return (
@@ -20,6 +21,7 @@ export default function Home() {
         <TestimonialsSection />
       </main>
       <Footer />
+      <SurveyChat />
     </div>
   );
 }
