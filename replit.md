@@ -4,8 +4,8 @@
 A travel agency website for "Soft Girl Travels" - featuring a soft, feminine aesthetic with vibrant pink accents (hsl 350). The site showcases travel destinations, services, exclusive deals, customer testimonials, photo gallery, AI-powered client qualification chat, and a blog. Designed to be embeddable in Squarespace.
 
 ## Current State
-MVP Complete with AI features:
-- Hero section with call-to-action buttons
+MVP Complete with AI features and trip planning:
+- **Video Hero Section** - Luxury travel montage backdrop with gradient overlay and heart scroll button
 - Tour packages with category filtering and booking with Stripe payments
 - Journey Solutions (services) section
 - Exclusive deals and discounts
@@ -15,7 +15,8 @@ MVP Complete with AI features:
 - Footer with newsletter signup
 - **AI Survey Chat ("Yul")** - Lead qualification chatbot
 - **Blog** - Content marketing with admin management
-- **Admin Dashboard** - Manage bookings, tours, and blog posts
+- **Admin Dashboard** - Manage bookings, tours, blog posts, and trip planning
+- **Funliday-style Trip Planner** - Day-by-day itinerary builder with activities, costs, and budget tracking
 
 ## Project Architecture
 
@@ -37,6 +38,11 @@ MVP Complete with AI features:
 - `survey_sessions` - AI chat sessions with lead data
 - `survey_messages` - Chat message history
 - `blog_posts` - Blog content with draft/published status
+- `clients` - Client profiles with destination preferences
+- `client_trips` - Trip plans with budget and status tracking
+- `trip_days` - Day-by-day itinerary structure
+- `trip_activities` - Activities with time, location, cost, and category
+- `destination_videos` - Video backdrops for personalized experiences
 
 ### Shared (shared/)
 - TypeScript interfaces and Zod schemas for data models
@@ -54,6 +60,10 @@ MVP Complete with AI features:
 - Survey: `POST /api/survey/sessions`, `POST /api/survey/sessions/:id/messages`
 - Blog Public: `GET /api/blog/posts`, `GET /api/blog/posts/slug/:slug`
 - Blog Admin: `GET/POST/PATCH/DELETE /api/admin/blog/posts`
+- Clients: `GET/POST/PATCH/DELETE /api/admin/clients`
+- Trip Planning: `GET/POST /api/admin/trips`, `GET/PUT/DELETE /api/admin/trips/:id`
+- Trip Days: `POST /api/admin/trips/:tripId/days`, `PUT/DELETE /api/admin/days/:id`
+- Activities: `POST /api/admin/days/:dayId/activities`, `PUT/DELETE /api/admin/activities/:id`
 
 ## Design Theme
 - **Primary Color**: Vibrant Pink (hsl 350)
@@ -73,6 +83,9 @@ MVP Complete with AI features:
 - Email: esmeralakandis@soft-girl-living.com
 
 ## Recent Changes
+- December 2024: Added Funliday-style Trip Planner with day-by-day itinerary building and activity management
+- December 2024: Integrated luxury travel video backdrop in hero section with gradient overlay
+- December 2024: Created destination_videos table for personalized video experiences
 - December 2024: Custom mascot logo with single box braids, red lipstick, and beauty mark
 - December 2024: Enhanced Yul AI with tour browsing + custom trip planning logic
 - December 2024: Quick action buttons in chat widget (Browse Tours / Custom Trip)
