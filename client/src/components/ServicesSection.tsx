@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 import type { Service } from "@shared/schema";
-import { Briefcase } from "lucide-react";
+import { Briefcase, Lock } from "lucide-react";
 
 function ServiceSkeleton() {
   return (
@@ -60,13 +61,26 @@ export function ServicesSection() {
                     <img
                       src={service.image}
                       alt={service.title}
-                      className="w-full h-56 object-cover transition-transform duration-500 group-hover:scale-105"
+                      className={`w-full h-56 object-cover transition-transform duration-500 group-hover:scale-105 ${service.title === "Medical Support" ? "opacity-60" : ""}`}
                     />
+                    {service.title === "Medical Support" && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                        <Badge variant="secondary" className="gap-1 text-sm">
+                          <Lock className="w-3 h-3" />
+                          Coming Soon
+                        </Badge>
+                      </div>
+                    )}
                   </div>
                   <div className="p-6">
-                    <h3 className="text-xl font-semibold mb-3" data-testid={`text-service-title-${service.id}`}>
-                      {service.title}
-                    </h3>
+                    <div className="flex items-center gap-2 mb-3">
+                      <h3 className="text-xl font-semibold" data-testid={`text-service-title-${service.id}`}>
+                        {service.title}
+                      </h3>
+                      {service.title === "Medical Support" && (
+                        <Lock className="w-4 h-4 text-muted-foreground" />
+                      )}
+                    </div>
                     <p className="text-muted-foreground text-sm leading-relaxed">
                       {service.description}
                     </p>

@@ -1,32 +1,77 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Mail, Phone, Send } from "lucide-react";
-import { SiFacebook, SiInstagram, SiX, SiYoutube } from "react-icons/si";
+import { SiFacebook, SiInstagram, SiX, SiYoutube, SiSnapchat } from "react-icons/si";
+import { Link } from "wouter";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 import logoMascot from "@assets/generated_images/soft_girl_mascot_logo.png";
 
 export function Footer() {
+  const [email, setEmail] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+
+  const handleNewsletterSubmit = async () => {
+    if (!email || !email.includes("@")) {
+      toast({
+        title: "Invalid Email",
+        description: "Please enter a valid email address.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      
+      if (response.ok) {
+        toast({
+          title: "Subscribed!",
+          description: "Thanks for joining our travel community!",
+        });
+        setEmail("");
+      } else {
+        throw new Error("Failed to subscribe");
+      }
+    } catch {
+      toast({
+        title: "Oops!",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const quickLinks = [
-    { label: "Home", href: "/" },
-    { label: "Destinations", href: "#destinations" },
-    { label: "Services", href: "#services" },
-    { label: "Deals", href: "#deals" },
-    { label: "Testimonials", href: "#testimonials" },
+    { label: "Home", href: "/", isRoute: true },
+    { label: "Destinations", href: "#destinations", isRoute: false },
+    { label: "Services", href: "#services", isRoute: false },
+    { label: "Deals", href: "#deals", isRoute: false },
+    { label: "Blog", href: "/blog", isRoute: true },
   ];
 
   const destinations = [
-    "Paris, France",
-    "Tokyo, Japan",
-    "New York, USA",
-    "London, UK",
-    "Rome, Italy",
-    "Dubai, UAE",
+    { name: "Arizona, USA", id: "arizona" },
+    { name: "North Carolina, USA", id: "nc" },
+    { name: "Hawaii (O'ahu + Maui)", id: "hawaii" },
+    { name: "ABC Islands (Caribbean)", id: "caribbean" },
+    { name: "Rio de Janeiro, Brazil", id: "brazil" },
   ];
 
   const socialLinks = [
-    { icon: SiFacebook, href: "#", label: "Facebook" },
-    { icon: SiInstagram, href: "#", label: "Instagram" },
-    { icon: SiX, href: "#", label: "X" },
-    { icon: SiYoutube, href: "#", label: "YouTube" },
+    { icon: SiFacebook, href: "https://facebook.com", label: "Facebook" },
+    { icon: SiInstagram, href: "https://instagram.com", label: "Instagram" },
+    { icon: SiSnapchat, href: "https://snapchat.com", label: "Snapchat" },
+    { icon: SiYoutube, href: "https://youtube.com", label: "YouTube" },
+    { icon: SiX, href: "https://x.com", label: "X" },
   ];
 
   return (
@@ -68,13 +113,23 @@ export function Footer() {
             <ul className="space-y-3">
               {quickLinks.map((link) => (
                 <li key={link.label}>
-                  <a
-                    href={link.href}
-                    className="text-muted-foreground text-sm hover:text-foreground transition-colors"
-                    data-testid={`link-footer-${link.label.toLowerCase()}`}
-                  >
-                    {link.label}
-                  </a>
+                  {link.isRoute ? (
+                    <Link
+                      href={link.href}
+                      className="text-muted-foreground text-sm hover:text-foreground transition-colors"
+                      data-testid={`link-footer-${link.label.toLowerCase()}`}
+                    >
+                      {link.label}
+                    </Link>
+                  ) : (
+                    <a
+                      href={link.href}
+                      className="text-muted-foreground text-sm hover:text-foreground transition-colors"
+                      data-testid={`link-footer-${link.label.toLowerCase()}`}
+                    >
+                      {link.label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
@@ -84,12 +139,13 @@ export function Footer() {
             <h3 className="font-semibold mb-4">Destinations</h3>
             <ul className="space-y-3">
               {destinations.map((dest) => (
-                <li key={dest}>
+                <li key={dest.name}>
                   <a
                     href="#destinations"
                     className="text-muted-foreground text-sm hover:text-foreground transition-colors"
+                    data-testid={`link-destination-${dest.id}`}
                   >
-                    {dest}
+                    {dest.name}
                   </a>
                 </li>
               ))}
@@ -106,9 +162,17 @@ export function Footer() {
                 type="email"
                 placeholder="Enter your email"
                 className="flex-1"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleNewsletterSubmit()}
                 data-testid="input-newsletter-email"
               />
-              <Button size="icon" data-testid="button-newsletter-submit">
+              <Button 
+                size="icon" 
+                onClick={handleNewsletterSubmit}
+                disabled={isSubmitting}
+                data-testid="button-newsletter-submit"
+              >
                 <Send className="w-4 h-4" />
               </Button>
             </div>
@@ -134,12 +198,12 @@ export function Footer() {
               &copy; {new Date().getFullYear()} Soft Girl Travels. All rights reserved.
             </p>
             <div className="flex items-center gap-6">
-              <a href="#" className="text-muted-foreground text-sm hover:text-foreground transition-colors">
+              <span className="text-muted-foreground text-sm">
                 Privacy Policy
-              </a>
-              <a href="#" className="text-muted-foreground text-sm hover:text-foreground transition-colors">
+              </span>
+              <span className="text-muted-foreground text-sm">
                 Terms of Service
-              </a>
+              </span>
             </div>
           </div>
         </div>

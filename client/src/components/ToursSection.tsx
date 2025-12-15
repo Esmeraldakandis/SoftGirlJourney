@@ -32,7 +32,7 @@ export function ToursSection() {
             Explore Exotic Destinations
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Embark on a journey to far-flung corners of the globe. From the bustling streets of Tokyo to the serene beaches of Bali, our curated selection of exotic destinations offers unforgettable experiences.
+            Discover handpicked adventures from the stunning red rocks of Arizona to the crystal-clear waters of the Caribbean. Our curated travel experiences create unforgettable memories.
           </p>
         </div>
 

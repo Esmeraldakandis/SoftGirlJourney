@@ -62,6 +62,7 @@ export function Header() {
           <div className="flex items-center gap-3">
             <Button
               className="hidden sm:inline-flex"
+              onClick={() => document.getElementById("destinations")?.scrollIntoView({ behavior: "smooth" })}
               data-testid="button-book-tour-header"
             >
               Book a Tour
@@ -106,7 +107,14 @@ export function Header() {
                 </a>
               )
             ))}
-            <Button className="mt-4 w-full" data-testid="button-book-tour-mobile">
+            <Button 
+              className="mt-4 w-full" 
+              onClick={() => {
+                setMobileMenuOpen(false);
+                document.getElementById("destinations")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              data-testid="button-book-tour-mobile"
+            >
               Book a Tour
             </Button>
           </nav>

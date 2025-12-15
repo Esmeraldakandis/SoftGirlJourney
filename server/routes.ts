@@ -121,6 +121,19 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/newsletter", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email || !email.includes("@")) {
+        return res.status(400).json({ error: "Valid email required" });
+      }
+      console.log(`Newsletter signup: ${email}`);
+      res.json({ success: true, message: "Successfully subscribed!" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to subscribe" });
+    }
+  });
+
   app.get("/api/gallery", async (req, res) => {
     try {
       const images = await storage.getGalleryImages();
