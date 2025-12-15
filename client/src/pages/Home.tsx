@@ -4,7 +4,6 @@ import { ToursSection } from "@/components/ToursSection";
 import { ServicesSection } from "@/components/ServicesSection";
 import { DealsSection } from "@/components/DealsSection";
 import { GallerySection } from "@/components/GallerySection";
-import { TestimonialsSection } from "@/components/TestimonialsSection";
 import { Footer } from "@/components/Footer";
 import { SurveyChat } from "@/components/SurveyChat";
 
@@ -18,7 +17,6 @@ export default function Home() {
         <ServicesSection />
         <DealsSection />
         <GallerySection />
-        <TestimonialsSection />
       </main>
       <Footer />
       <SurveyChat />
