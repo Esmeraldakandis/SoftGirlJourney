@@ -3,8 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Heart, Send, X, MessageCircle, Sparkles } from "lucide-react";
+import { Heart, Send, X, MessageCircle, Sparkles, Plane, Compass } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import logoMascot from "@assets/generated_images/soft_girl_mascot_logo.png";
 
 interface Message {
   role: "user" | "assistant";
@@ -18,6 +19,7 @@ export function SurveyChat() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const [showQuickActions, setShowQuickActions] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -42,17 +44,18 @@ export function SurveyChat() {
     }
   };
 
-  const sendMessage = async () => {
-    if (!input.trim() || !sessionId || isLoading) return;
+  const sendMessage = async (customMessage?: string) => {
+    const messageToSend = customMessage || input.trim();
+    if (!messageToSend || !sessionId || isLoading) return;
 
-    const userMessage = input.trim();
-    setInput("");
-    setMessages(prev => [...prev, { role: "user", content: userMessage }]);
+    if (!customMessage) setInput("");
+    setMessages(prev => [...prev, { role: "user", content: messageToSend }]);
     setIsLoading(true);
+    setShowQuickActions(false);
 
     try {
       const response = await apiRequest("POST", `/api/survey/sessions/${sessionId}/messages`, {
-        message: userMessage
+        message: messageToSend
       });
       const data = await response.json();
       setMessages(prev => [...prev, { role: "assistant", content: data.message }]);
@@ -61,6 +64,13 @@ export function SurveyChat() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleQuickAction = (action: "browse" | "custom") => {
+    const message = action === "browse" 
+      ? "I'd love to see what tour packages you have!"
+      : "I want to plan a custom trip that's just for me!";
+    sendMessage(message);
   };
 
   const handleOpen = () => {
@@ -96,7 +106,7 @@ export function SurveyChat() {
     <Card className="fixed bottom-6 right-6 z-50 w-96 shadow-2xl border-primary/20" data-testid="survey-chat-widget">
       <CardHeader className="bg-primary text-primary-foreground rounded-t-md flex flex-row items-center justify-between gap-2 py-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5" />
+          <img src={logoMascot} alt="Yul" className="h-8 w-8 rounded-full" />
           <CardTitle className="text-lg font-semibold">Meet Yul</CardTitle>
           <Heart className="h-4 w-4" />
         </div>
@@ -137,6 +147,35 @@ export function SurveyChat() {
                   </div>
                 </div>
               ))}
+              
+              {showQuickActions && messages.length > 0 && !isLoading && (
+                <div className="flex flex-col gap-2 mt-4">
+                  <p className="text-xs text-muted-foreground text-center">Quick options:</p>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="flex-1 text-xs"
+                      onClick={() => handleQuickAction("browse")}
+                      data-testid="button-browse-tours"
+                    >
+                      <Plane className="h-3 w-3 mr-1" />
+                      Browse Tours
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="flex-1 text-xs"
+                      onClick={() => handleQuickAction("custom")}
+                      data-testid="button-custom-trip"
+                    >
+                      <Compass className="h-3 w-3 mr-1" />
+                      Custom Trip
+                    </Button>
+                  </div>
+                </div>
+              )}
+              
               {isLoading && (
                 <div className="flex justify-start">
                   <div className="bg-muted rounded-lg px-4 py-2 text-sm animate-pulse">
@@ -159,7 +198,7 @@ export function SurveyChat() {
             data-testid="input-chat-message"
           />
           <Button
-            onClick={sendMessage}
+            onClick={() => sendMessage()}
             disabled={isLoading || isStarting || !input.trim()}
             size="icon"
             data-testid="button-send-message"

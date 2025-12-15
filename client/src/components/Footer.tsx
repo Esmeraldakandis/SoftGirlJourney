@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MapPin, Mail, Phone, Send } from "lucide-react";
+import { Mail, Phone, Send } from "lucide-react";
 import { SiFacebook, SiInstagram, SiX, SiYoutube } from "react-icons/si";
+import logoMascot from "@assets/generated_images/soft_girl_mascot_logo.png";
 
 export function Footer() {
   const quickLinks = [
@@ -34,9 +35,11 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
           <div className="lg:col-span-1">
             <div className="flex items-center gap-2 mb-4">
-              <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary">
-                <MapPin className="w-5 h-5 text-primary-foreground" />
-              </div>
+              <img 
+                src={logoMascot} 
+                alt="Soft Girl Travels mascot" 
+                className="w-10 h-10 rounded-full object-cover"
+              />
               <span className="font-semibold text-lg">Soft Girl Travels</span>
             </div>
             <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
@@ -113,11 +116,11 @@ export function Footer() {
             <div className="mt-6 space-y-3">
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <Mail className="w-4 h-4" />
-                <span>hello@softgirltravels.com</span>
+                <span>esmeralakandi@soft-girl-living.com</span>
               </div>
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <Phone className="w-4 h-4" />
-                <span>+1 (555) 123-4567</span>
+                <span>(401) 256-8604</span>
               </div>
             </div>
           </div>
