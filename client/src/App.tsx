@@ -16,6 +16,7 @@ import Blog from "@/pages/Blog";
 import BlogPostPage from "@/pages/BlogPost";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/lib/protected-route";
+import { ChatProvider } from "@/lib/chatContext";
 
 function Router() {
   return (
@@ -40,8 +41,10 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <AuthProvider>
-          <Toaster />
-          <Router />
+          <ChatProvider>
+            <Toaster />
+            <Router />
+          </ChatProvider>
         </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>

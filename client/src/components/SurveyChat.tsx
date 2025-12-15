@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Heart, Send, X, MessageCircle, Sparkles, Plane, Compass } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { useChatContext } from "@/lib/chatContext";
 import logoMascot from "@assets/generated_images/soft_girl_mascot_logo.png";
 
 interface Message {
@@ -13,13 +14,14 @@ interface Message {
 }
 
 export function SurveyChat() {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, initialContext, openChat, closeChat, clearContext } = useChatContext();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [showQuickActions, setShowQuickActions] = useState(true);
+  const [hasSentInitialContext, setHasSentInitialContext] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -37,16 +39,19 @@ export function SurveyChat() {
       const data = await response.json();
       setSessionId(data.sessionId);
       setMessages([{ role: "assistant", content: data.message }]);
+      return data.sessionId;
     } catch (error) {
       console.error("Failed to start session:", error);
+      return null;
     } finally {
       setIsStarting(false);
     }
   };
 
-  const sendMessage = async (customMessage?: string) => {
+  const sendMessage = async (customMessage?: string, overrideSessionId?: string) => {
     const messageToSend = customMessage || input.trim();
-    if (!messageToSend || !sessionId || isLoading) return;
+    const currentSessionId = overrideSessionId || sessionId;
+    if (!messageToSend || !currentSessionId || isLoading) return;
 
     if (!customMessage) setInput("");
     setMessages(prev => [...prev, { role: "user", content: messageToSend }]);
@@ -54,7 +59,7 @@ export function SurveyChat() {
     setShowQuickActions(false);
 
     try {
-      const response = await apiRequest("POST", `/api/survey/sessions/${sessionId}/messages`, {
+      const response = await apiRequest("POST", `/api/survey/sessions/${currentSessionId}/messages`, {
         message: messageToSend
       });
       const data = await response.json();
@@ -73,11 +78,40 @@ export function SurveyChat() {
     sendMessage(message);
   };
 
-  const handleOpen = () => {
-    setIsOpen(true);
-    if (!sessionId) {
-      startSession();
+  useEffect(() => {
+    const initializeChat = async () => {
+      if (isOpen && !sessionId && !isStarting) {
+        const newSessionId = await startSession();
+        
+        if (newSessionId && initialContext && !hasSentInitialContext) {
+          setHasSentInitialContext(true);
+          setTimeout(() => {
+            sendMessage(initialContext, newSessionId);
+          }, 1000);
+        }
+      }
+    };
+    
+    initializeChat();
+  }, [isOpen, sessionId, isStarting, initialContext, hasSentInitialContext]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setHasSentInitialContext(false);
     }
+  }, [isOpen]);
+
+  const handleOpen = () => {
+    openChat();
+  };
+
+  const handleClose = () => {
+    closeChat();
+    clearContext();
+    setSessionId(null);
+    setMessages([]);
+    setShowQuickActions(true);
+    setHasSentInitialContext(false);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -114,7 +148,7 @@ export function SurveyChat() {
           size="icon"
           variant="ghost"
           className="text-primary-foreground"
-          onClick={() => setIsOpen(false)}
+          onClick={handleClose}
           data-testid="button-close-chat"
         >
           <X className="h-4 w-4" />
@@ -148,7 +182,7 @@ export function SurveyChat() {
                 </div>
               ))}
               
-              {showQuickActions && messages.length > 0 && !isLoading && (
+              {showQuickActions && messages.length > 0 && !isLoading && !initialContext && (
                 <div className="flex flex-col gap-2 mt-4">
                   <p className="text-xs text-muted-foreground text-center">Quick options:</p>
                   <div className="flex gap-2">

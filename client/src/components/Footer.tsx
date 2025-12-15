@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Mail, Phone, Send } from "lucide-react";
+import { Mail, Send } from "lucide-react";
 import { SiFacebook, SiInstagram, SiX, SiYoutube, SiSnapchat } from "react-icons/si";
 import { Link } from "wouter";
 import { useState } from "react";
@@ -177,14 +177,10 @@ export function Footer() {
               </Button>
             </div>
 
-            <div className="mt-6 space-y-3">
+            <div className="mt-6">
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <Mail className="w-4 h-4" />
                 <span>esmeralakandis@soft-girl-living.com</span>
-              </div>
-              <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                <Phone className="w-4 h-4" />
-                <span>(401) 256-8604</span>
               </div>
             </div>
           </div>

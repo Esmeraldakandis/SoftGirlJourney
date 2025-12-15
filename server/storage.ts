@@ -337,13 +337,13 @@ export class MemStorage implements IStorage {
         id: "2",
         title: "Cultural Tours",
         description: "We handle the planning and booking for your adventure, ensuring every detail is covered for a seamless cultural travel experience.",
-        image: "/attached_assets/stock_images/cultural_tour_museum_15cb746b.jpg"
+        image: "/attached_assets/stock_images/cultural_tour_local__4f9a3b37.jpg"
       },
       {
         id: "3",
         title: "Honeymoon Planning",
         description: "Let us take care of your romantic adventure planning and bookings, so you can enjoy a hassle-free honeymoon journey.",
-        image: "/attached_assets/stock_images/romantic_couple_hone_c7e28316.jpg"
+        image: "/attached_assets/stock_images/luxury_honeymoon_cou_14a1a967.jpg"
       }
     ];
     this.deals = [

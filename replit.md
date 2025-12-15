@@ -79,7 +79,6 @@ MVP Complete with AI features and trip planning:
 - Owner: Esmeralda
 
 ## Contact Info
-- Phone: (401) 256-8604
 - Email: esmeralakandis@soft-girl-living.com
 
 ## Recent Changes
