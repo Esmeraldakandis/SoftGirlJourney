@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { MapPin, Menu, X } from "lucide-react";
+import { Heart, Menu, X, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
 
@@ -18,13 +18,18 @@ export function Header() {
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4 h-16">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary">
-              <MapPin className="w-5 h-5 text-primary-foreground" />
+          <Link href="/" className="flex items-center gap-2 group">
+            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary group-hover:scale-105 transition-transform">
+              <Heart className="w-5 h-5 text-primary-foreground fill-primary-foreground" />
             </div>
-            <span className="font-semibold text-lg" data-testid="text-logo">
-              Soft Girl Travels
-            </span>
+            <div className="flex flex-col">
+              <span className="font-semibold text-lg leading-tight" data-testid="text-logo">
+                Soft Girl Travels
+              </span>
+              <span className="text-[10px] text-primary font-medium tracking-wider hidden sm:block">
+                WANDER WITH LOVE
+              </span>
+            </div>
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">
