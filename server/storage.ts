@@ -1,7 +1,11 @@
-import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings } from "@shared/schema";
+import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users } from "@shared/schema";
 import { randomUUID } from "crypto";
-import { db } from "./db";
+import { db, pool } from "./db";
 import { eq } from "drizzle-orm";
+import session from "express-session";
+import connectPg from "connect-pg-simple";
+
+const PostgresSessionStore = connectPg(session);
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -18,6 +22,8 @@ export interface IStorage {
   getBookings(): Promise<Booking[]>;
   updateBookingPaymentStatus(id: string, status: string, stripeSessionId?: string): Promise<Booking | undefined>;
   updateBookingPayment(id: string, data: { stripeSessionId?: string; paymentStatus?: string }): Promise<Booking | undefined>;
+  setUserAdmin(id: string, isAdmin: boolean): Promise<User | undefined>;
+  sessionStore: session.Store;
 }
 
 export class MemStorage implements IStorage {
@@ -27,9 +33,11 @@ export class MemStorage implements IStorage {
   private deals: Deal[];
   private testimonials: Testimonial[];
   private galleryImages: GalleryImage[];
+  sessionStore: session.Store;
 
   constructor() {
     this.users = new Map();
+    this.sessionStore = new PostgresSessionStore({ pool, createTableIfMissing: true });
     this.tours = [
       {
         id: "1",
@@ -448,19 +456,17 @@ export class MemStorage implements IStorage {
   }
 
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id, isAdmin: false };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
@@ -521,6 +527,11 @@ export class MemStorage implements IStorage {
     }
     const [booking] = await db.update(bookings).set(updateData).where(eq(bookings.id, id)).returning();
     return booking || undefined;
+  }
+
+  async setUserAdmin(id: string, isAdmin: boolean): Promise<User | undefined> {
+    const [user] = await db.update(users).set({ isAdmin }).where(eq(users.id, id)).returning();
+    return user || undefined;
   }
 }
 

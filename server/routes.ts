@@ -1,14 +1,33 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertBookingSchema } from "@shared/schema";
 import { z } from "zod";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
+import { setupAuth } from "./auth";
+
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  next();
+}
+
+function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  if (!req.user?.isAdmin) {
+    return res.status(403).json({ error: "Admin access required" });
+  }
+  next();
+}
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  setupAuth(app);
   app.get("/api/tours", async (req, res) => {
     try {
       const tours = await storage.getTours();
@@ -65,7 +84,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/bookings", async (req, res) => {
+  app.get("/api/bookings", requireAdmin, async (req, res) => {
     try {
       const bookings = await storage.getBookings();
       res.json(bookings);
@@ -194,6 +213,37 @@ export async function registerRoutes(
       }
     } catch (error) {
       res.status(500).json({ error: "Failed to verify payment" });
+    }
+  });
+
+  app.post("/api/admin/setup", async (req, res) => {
+    const setupToken = process.env.ADMIN_SETUP_TOKEN;
+    const providedToken = req.headers["x-setup-token"];
+    
+    if (setupToken && providedToken !== setupToken) {
+      return res.status(403).json({ error: "Invalid setup token" });
+    }
+    
+    try {
+      const existingAdmin = await storage.getUserByUsername("admin");
+      if (existingAdmin) {
+        return res.status(400).json({ error: "Admin already exists" });
+      }
+
+      const { hashPassword } = await import("./auth");
+      const hashedPassword = await hashPassword("admin123");
+      
+      const admin = await storage.createUser({
+        username: "admin",
+        password: hashedPassword,
+      });
+      
+      await storage.setUserAdmin(admin.id, true);
+      
+      res.json({ message: "Admin created successfully", username: "admin" });
+    } catch (error) {
+      console.error("Failed to create admin:", error);
+      res.status(500).json({ error: "Failed to create admin" });
     }
   });
 
