@@ -1,8 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { heroImage } from "@/lib/data";
-import { Play, Sparkles } from "lucide-react";
+import { Play, Sparkles, Heart, ChevronDown } from "lucide-react";
 
 export function Hero() {
+  const scrollToDestinations = () => {
+    const element = document.getElementById("destinations");
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       <div
@@ -15,16 +22,16 @@ export function Hero() {
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 mb-6">
           <Sparkles className="w-4 h-4 text-primary-foreground" />
           <span className="text-sm text-white/90 font-medium">
-            15+ Years of Adventure Experience
+            Your Passport to Playful, Chic Adventures
           </span>
         </div>
 
         <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-white mb-6 leading-tight" data-testid="text-hero-title">
-          Escape to Paradise
+          Ready to turn your travel dreams into reality?
         </h1>
 
         <p className="text-lg sm:text-xl text-white/80 max-w-2xl mx-auto mb-10 leading-relaxed" data-testid="text-hero-subtitle">
-          Ignite your wanderlust and unlock a world of possibilities. From serene beaches to bustling cities, we offer a diverse range of travel packages to suit every taste and budget.
+          At Soft Girl Travels, we curate experiences that feel as good as they look—think dreamy beaches, vibrant city escapes, and hidden gems that spark joy. Whether you're craving a luxe getaway or a budget-friendly adventure, we design trips that match your vibe, your style, and your wanderlust.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -48,27 +55,36 @@ export function Hero() {
 
         <div className="flex items-center justify-center gap-8 mt-16">
           <div className="text-center">
-            <p className="text-3xl sm:text-4xl font-bold text-white" data-testid="text-stat-years">15+</p>
-            <p className="text-sm text-white/70">Years Experience</p>
+            <p className="text-3xl sm:text-4xl font-bold text-white" data-testid="text-stat-destinations">8+</p>
+            <p className="text-sm text-white/70">Dream Destinations</p>
           </div>
           <div className="w-px h-12 bg-white/20" />
           <div className="text-center">
-            <p className="text-3xl sm:text-4xl font-bold text-white" data-testid="text-stat-guides">10+</p>
-            <p className="text-sm text-white/70">Expert Guides</p>
+            <p className="text-3xl sm:text-4xl font-bold text-white" data-testid="text-stat-vibes">100%</p>
+            <p className="text-sm text-white/70">Good Vibes Only</p>
           </div>
           <div className="w-px h-12 bg-white/20" />
           <div className="text-center">
-            <p className="text-3xl sm:text-4xl font-bold text-white" data-testid="text-stat-travelers">9.6K+</p>
-            <p className="text-sm text-white/70">Happy Travelers</p>
+            <p className="text-3xl sm:text-4xl font-bold text-white" data-testid="text-stat-custom">Custom</p>
+            <p className="text-sm text-white/70">Trip Planning</p>
           </div>
         </div>
       </div>
 
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
-        <div className="w-6 h-10 rounded-full border-2 border-white/40 flex justify-center pt-2">
-          <div className="w-1 h-3 rounded-full bg-white/60" />
+      <button
+        onClick={scrollToDestinations}
+        className="absolute bottom-8 left-1/2 -translate-x-1/2 group cursor-pointer transition-transform hover:scale-110 active:scale-95"
+        aria-label="Scroll to destinations"
+        data-testid="button-scroll-down"
+      >
+        <div className="flex flex-col items-center gap-1">
+          <div className="w-10 h-14 rounded-full bg-primary/80 backdrop-blur-sm border-2 border-primary-foreground/30 flex flex-col items-center justify-center gap-1 shadow-lg shadow-primary/30 group-hover:bg-primary transition-colors">
+            <Heart className="w-4 h-4 text-primary-foreground fill-primary-foreground animate-pulse" />
+            <ChevronDown className="w-4 h-4 text-primary-foreground animate-bounce" />
+          </div>
+          <span className="text-xs text-white/70 font-medium mt-1">Explore</span>
         </div>
-      </div>
+      </button>
     </section>
   );
 }

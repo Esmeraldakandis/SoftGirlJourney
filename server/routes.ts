@@ -254,7 +254,7 @@ export async function registerRoutes(
 
 COMPANY INFO:
 - Company: Soft Girl Travels (brand new agency, just launched!)
-- Contact: (401) 256-8604 or esmeralakandi@soft-girl-living.com
+- Contact: (401) 256-8604 or esmeralakandis@soft-girl-living.com
 - Owner: Esmeralda
 
 Your personality:

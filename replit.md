@@ -70,7 +70,7 @@ MVP Complete with AI features:
 
 ## Contact Info
 - Phone: (401) 256-8604
-- Email: esmeralakandi@soft-girl-living.com
+- Email: esmeralakandis@soft-girl-living.com
 
 ## Recent Changes
 - December 2024: Custom mascot logo with single box braids, red lipstick, and beauty mark
