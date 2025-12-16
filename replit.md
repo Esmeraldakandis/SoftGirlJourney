@@ -87,6 +87,9 @@ MVP Complete with AI features and trip planning:
 - Email: esmeralakandis@soft-girl-living.com
 
 ## Recent Changes
+- December 2024: Expanded weather API to work globally for ANY city using Open-Meteo (free, no API key)
+- December 2024: Created interactive "Soft Girl Travel Studio" for Services with personas and step flow
+- December 2024: Enhanced Deals section with countdown timers, scarcity badges, testimonials, and email capture
 - December 2024: Added Destination Discovery page (/discover) with live weather, hotels, images, events, and reviews
 - December 2024: Enhanced Client Portal with real-time destination enrichment (weather, hotels, events, photos)
 - December 2024: Upgraded Yul AI chat to fetch and display live destination data when users mention destinations

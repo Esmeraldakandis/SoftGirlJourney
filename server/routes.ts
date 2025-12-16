@@ -351,16 +351,41 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
 
   // Helper function to detect destination mentions and fetch live data
   async function fetchDestinationEnrichment(userMessage: string): Promise<string | null> {
-    const destinations = [
+    // Common destination keywords that indicate the user is mentioning a place
+    const destinationIndicators = ["to ", "in ", "visit ", "travel to ", "go to ", "trip to ", "vacation in ", "exploring "];
+    const commonDestinations = [
       "maui", "hawaii", "aruba", "curacao", "bonaire", "rio", "brazil", "rio de janeiro",
       "arizona", "sedona", "grand canyon", "asheville", "north carolina", "blue ridge",
       "paris", "london", "tokyo", "bali", "maldives", "santorini", "greece", "italy",
       "rome", "cancun", "mexico", "caribbean", "bahamas", "jamaica", "costa rica",
-      "thailand", "vietnam", "spain", "portugal", "iceland", "new zealand", "australia"
+      "thailand", "vietnam", "spain", "portugal", "iceland", "new zealand", "australia",
+      "dubai", "singapore", "hong kong", "barcelona", "amsterdam", "berlin", "miami",
+      "new york", "los angeles", "san francisco", "chicago", "las vegas", "orlando",
+      "phuket", "fiji", "tahiti", "seychelles", "mauritius", "morocco", "egypt", "kenya",
+      "south africa", "cape town", "croatia", "montenegro", "turkey", "istanbul"
     ];
     
     const messageLower = userMessage.toLowerCase();
-    const foundDestination = destinations.find(d => messageLower.includes(d));
+    
+    // First try the common destinations list
+    let foundDestination = commonDestinations.find(d => messageLower.includes(d));
+    
+    // If not found, try to extract a destination from context patterns
+    if (!foundDestination) {
+      for (const indicator of destinationIndicators) {
+        const index = messageLower.indexOf(indicator);
+        if (index !== -1) {
+          // Extract the next 2-3 words after the indicator
+          const afterIndicator = messageLower.substring(index + indicator.length).trim();
+          const words = afterIndicator.split(/[\s,!?.]+/).slice(0, 3).filter(w => w.length > 2);
+          if (words.length > 0) {
+            // Capitalize first letter of each word for proper geocoding
+            foundDestination = words.join(" ");
+            break;
+          }
+        }
+      }
+    }
     
     if (!foundDestination) return null;
     
@@ -1137,124 +1162,90 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
 
   // ============ WEATHER API ROUTES ============
   
-  // Public: Get weather for a destination
+  // Helper to convert WMO weather code to description
+  function getWeatherCondition(code: number): string {
+    const conditions: Record<number, string> = {
+      0: "Clear skies",
+      1: "Mainly clear",
+      2: "Partly cloudy",
+      3: "Overcast",
+      45: "Foggy",
+      48: "Foggy with frost",
+      51: "Light drizzle",
+      53: "Moderate drizzle",
+      55: "Dense drizzle",
+      61: "Slight rain",
+      63: "Moderate rain",
+      65: "Heavy rain",
+      71: "Slight snow",
+      73: "Moderate snow",
+      75: "Heavy snow",
+      77: "Snow grains",
+      80: "Slight rain showers",
+      81: "Moderate rain showers",
+      82: "Violent rain showers",
+      85: "Slight snow showers",
+      86: "Heavy snow showers",
+      95: "Thunderstorm",
+      96: "Thunderstorm with hail",
+      99: "Thunderstorm with heavy hail",
+    };
+    return conditions[code] || "Pleasant weather";
+  }
+
+  // Public: Get weather for ANY destination worldwide (uses Open-Meteo - free, no API key)
   app.get("/api/weather/:destination", async (req, res) => {
     try {
-      const destination = req.params.destination.toLowerCase();
+      const destination = req.params.destination;
       
-      // Map destinations to coordinates (lat, lon)
-      const destinationCoords: Record<string, { lat: number; lon: number; gridpoint?: string }> = {
-        "arizona": { lat: 34.87, lon: -111.76 }, // Sedona
-        "sedona": { lat: 34.87, lon: -111.76 },
-        "north carolina": { lat: 35.60, lon: -82.55 }, // Asheville
-        "asheville": { lat: 35.60, lon: -82.55 },
-        "hawaii": { lat: 21.31, lon: -157.86 }, // Honolulu
-        "oahu": { lat: 21.31, lon: -157.86 },
-        "maui": { lat: 20.80, lon: -156.32 },
-        "aruba": { lat: 12.52, lon: -69.97 },
-        "curacao": { lat: 12.17, lon: -68.99 },
-        "bonaire": { lat: 12.20, lon: -68.26 },
-        "brazil": { lat: -22.91, lon: -43.17 }, // Rio
-        "rio": { lat: -22.91, lon: -43.17 },
-        "rio de janeiro": { lat: -22.91, lon: -43.17 },
-      };
-
-      const coords = destinationCoords[destination];
-      if (!coords) {
-        return res.status(404).json({ error: "Destination not found", available: Object.keys(destinationCoords) });
+      // Step 1: Geocode the destination to get coordinates
+      const geocodeResponse = await fetch(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(destination)}&count=1&language=en&format=json`
+      );
+      
+      if (!geocodeResponse.ok) {
+        throw new Error("Geocoding failed");
       }
-
-      // For US locations, use weather.gov
-      // For international, we'll return simulated data (NOAA only covers US)
-      const isUS = ["arizona", "sedona", "north carolina", "asheville", "hawaii", "oahu", "maui"].includes(destination);
-
-      if (isUS) {
-        try {
-          // First get the grid point for the location
-          const pointsResponse = await fetch(
-            `https://api.weather.gov/points/${coords.lat},${coords.lon}`,
-            { headers: { "User-Agent": "(Soft Girl Travels, esmeralakandis@soft-girl-living.com)" } }
-          );
-          
-          if (!pointsResponse.ok) {
-            throw new Error("Failed to get weather grid point");
-          }
-          
-          const pointsData = await pointsResponse.json();
-          const forecastUrl = pointsData.properties?.forecast;
-          
-          if (!forecastUrl) {
-            throw new Error("No forecast URL available");
-          }
-
-          // Get the forecast
-          const forecastResponse = await fetch(forecastUrl, {
-            headers: { "User-Agent": "(Soft Girl Travels, esmeralakandis@soft-girl-living.com)" }
-          });
-          
-          if (!forecastResponse.ok) {
-            throw new Error("Failed to get forecast");
-          }
-          
-          const forecastData = await forecastResponse.json();
-          const currentPeriod = forecastData.properties?.periods?.[0];
-          
-          res.json({
-            destination: req.params.destination,
-            current: {
-              temperature: currentPeriod?.temperature || 75,
-              conditions: currentPeriod?.shortForecast || "Pleasant",
-              humidity: 65,
-              windSpeed: parseInt(currentPeriod?.windSpeed?.split(" ")[0]) || 10,
-              windDirection: currentPeriod?.windDirection,
-              icon: currentPeriod?.icon,
-            },
-            forecast: [],
-            source: "NOAA/NWS"
-          });
-        } catch (weatherError) {
-          // Fallback to simulated data if API fails
-          const temp = destination.includes("hawaii") || destination.includes("maui") ? 78 : destination.includes("arizona") ? 85 : 72;
-          const cond = destination.includes("hawaii") ? "Partly Cloudy with Tropical Breezes" : 
-                       destination.includes("arizona") ? "Sunny and Warm" : "Pleasant Mountain Weather";
-          res.json({
-            destination: req.params.destination,
-            current: {
-              temperature: temp,
-              conditions: cond,
-              humidity: 60,
-              windSpeed: 8,
-            },
-            forecast: [],
-            source: "simulated"
-          });
-        }
-      } else {
-        // International destinations - simulated weather (NOAA doesn't cover these)
-        const weatherData: Record<string, { temp: number; conditions: string }> = {
-          "aruba": { temp: 84, conditions: "Sunny with Gentle Trade Winds" },
-          "curacao": { temp: 82, conditions: "Warm with Light Clouds" },
-          "bonaire": { temp: 83, conditions: "Clear Skies, Perfect for Diving" },
-          "brazil": { temp: 79, conditions: "Warm and Humid, Beach Weather" },
-          "rio": { temp: 79, conditions: "Sunny with Coastal Breeze" },
-          "rio de janeiro": { temp: 79, conditions: "Sunny with Coastal Breeze" },
-        };
-        
-        const data = weatherData[destination] || { temp: 75, conditions: "Pleasant" };
-        
-        res.json({
-          destination: req.params.destination,
-          current: {
-            temperature: data.temp,
-            conditions: data.conditions,
-            humidity: 70,
-            windSpeed: 12,
-          },
-          forecast: [],
-          source: "simulated"
+      
+      const geocodeData = await geocodeResponse.json();
+      const location = geocodeData.results?.[0];
+      
+      if (!location) {
+        return res.status(404).json({ 
+          error: "Destination not found", 
+          message: `Could not find location: ${destination}. Try a more specific city name.`
         });
       }
+      
+      const { latitude, longitude, name, country, admin1 } = location;
+      
+      // Step 2: Get weather data from Open-Meteo
+      const weatherResponse = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`
+      );
+      
+      if (!weatherResponse.ok) {
+        throw new Error("Weather API failed");
+      }
+      
+      const weatherData = await weatherResponse.json();
+      const current = weatherData.current;
+      
+      res.json({
+        destination: name,
+        location: `${name}${admin1 ? `, ${admin1}` : ''}${country ? `, ${country}` : ''}`,
+        coordinates: { lat: latitude, lon: longitude },
+        current: {
+          temperature: Math.round(current.temperature_2m),
+          conditions: getWeatherCondition(current.weather_code),
+          humidity: current.relative_humidity_2m,
+          windSpeed: Math.round(current.wind_speed_10m),
+        },
+        forecast: [],
+        source: "Open-Meteo"
+      });
     } catch (error) {
+      console.error("Weather API error:", error);
       res.status(500).json({ error: "Failed to fetch weather data" });
     }
   });
