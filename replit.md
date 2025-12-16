@@ -43,6 +43,7 @@ MVP Complete with AI features and trip planning:
 - `trip_days` - Day-by-day itinerary structure
 - `trip_activities` - Activities with time, location, cost, and category
 - `destination_videos` - Video backdrops for personalized experiences
+- `affiliate_programs` - API/affiliate pipeline tracking from CSV import
 
 ### Shared (shared/)
 - TypeScript interfaces and Zod schemas for data models
@@ -64,6 +65,10 @@ MVP Complete with AI features and trip planning:
 - Trip Planning: `GET/POST /api/admin/trips`, `GET/PUT/DELETE /api/admin/trips/:id`
 - Trip Days: `POST /api/admin/trips/:tripId/days`, `PUT/DELETE /api/admin/days/:id`
 - Activities: `POST /api/admin/days/:dayId/activities`, `PUT/DELETE /api/admin/activities/:id`
+- Weather: `GET /api/weather/:destination` - Real-time NOAA weather for US destinations
+- Affiliate Pipeline: `GET/POST/PATCH/DELETE /api/admin/affiliates`, `POST /api/admin/affiliates/seed`
+- SerpAPI Search: `GET /api/search/destinations/:query`, `GET /api/search/hotels/:destination`, `GET /api/search/images/:destination`, `GET /api/search/events/:destination`, `GET /api/search/tripadvisor/:query`
+- Client Portal: `GET /api/portal/trips/:tripId`
 
 ## Design Theme
 - **Primary Color**: Vibrant Pink (hsl 350)
@@ -82,6 +87,10 @@ MVP Complete with AI features and trip planning:
 - Email: esmeralakandis@soft-girl-living.com
 
 ## Recent Changes
+- December 2024: Added API Pipeline management tab in admin dashboard with affiliate program tracking
+- December 2024: Integrated NOAA Weather API for real-time US destination weather
+- December 2024: Added SerpAPI integration for destination enrichment (hotels, images, events, TripAdvisor)
+- December 2024: Created affiliate_programs table for CSV pipeline import
 - December 2024: Added Funliday-style Trip Planner with day-by-day itinerary building and activity management
 - December 2024: Integrated luxury travel video backdrop in hero section with gradient overlay
 - December 2024: Created destination_videos table for personalized video experiences

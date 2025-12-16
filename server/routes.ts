@@ -876,6 +876,175 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
     }
   });
 
+  // ============ SERPAPI DESTINATION ENRICHMENT ROUTES ============
+  
+  // Public: Search destinations via SerpAPI
+  app.get("/api/search/destinations/:query", async (req, res) => {
+    try {
+      const serpApiKey = process.env.SERPAPI_KEY;
+      if (!serpApiKey) {
+        return res.status(503).json({ error: "SerpAPI not configured" });
+      }
+
+      const query = encodeURIComponent(req.params.query + " travel destination");
+      const response = await fetch(
+        `https://serpapi.com/search.json?engine=google&q=${query}&api_key=${serpApiKey}`
+      );
+      
+      if (!response.ok) {
+        throw new Error("SerpAPI request failed");
+      }
+      
+      const data = await response.json();
+      const results = data.organic_results?.slice(0, 5).map((r: any) => ({
+        title: r.title,
+        link: r.link,
+        snippet: r.snippet,
+      })) || [];
+      
+      res.json({ query: req.params.query, results });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to search destinations" });
+    }
+  });
+
+  // Public: Get hotel listings via SerpAPI Google Hotels
+  app.get("/api/search/hotels/:destination", async (req, res) => {
+    try {
+      const serpApiKey = process.env.SERPAPI_KEY;
+      if (!serpApiKey) {
+        return res.status(503).json({ error: "SerpAPI not configured" });
+      }
+
+      // Google Hotels requires check-in/out dates - default to 2 weeks from now for 3 nights
+      const checkIn = new Date();
+      checkIn.setDate(checkIn.getDate() + 14);
+      const checkOut = new Date(checkIn);
+      checkOut.setDate(checkOut.getDate() + 3);
+      
+      const formatDate = (d: Date) => d.toISOString().split('T')[0];
+      
+      const destination = encodeURIComponent(req.params.destination);
+      const response = await fetch(
+        `https://serpapi.com/search.json?engine=google_hotels&q=${destination}&check_in_date=${formatDate(checkIn)}&check_out_date=${formatDate(checkOut)}&adults=2&currency=USD&api_key=${serpApiKey}`
+      );
+      
+      if (!response.ok) {
+        throw new Error("SerpAPI request failed");
+      }
+      
+      const data = await response.json();
+      const hotels = data.properties?.slice(0, 8).map((h: any) => ({
+        name: h.name,
+        description: h.description,
+        price: h.rate_per_night?.lowest || h.total_rate?.lowest,
+        rating: h.overall_rating,
+        reviews: h.reviews,
+        amenities: h.amenities?.slice(0, 5),
+        images: h.images?.slice(0, 2),
+        link: h.link,
+        type: h.type,
+      })) || [];
+      
+      res.json({ destination: req.params.destination, hotels, checkIn: formatDate(checkIn), checkOut: formatDate(checkOut) });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch hotels" });
+    }
+  });
+
+  // Public: Get destination images via SerpAPI
+  app.get("/api/search/images/:destination", async (req, res) => {
+    try {
+      const serpApiKey = process.env.SERPAPI_KEY;
+      if (!serpApiKey) {
+        return res.status(503).json({ error: "SerpAPI not configured" });
+      }
+
+      const destination = encodeURIComponent(req.params.destination + " travel beautiful");
+      const response = await fetch(
+        `https://serpapi.com/search.json?engine=google_images&q=${destination}&api_key=${serpApiKey}`
+      );
+      
+      if (!response.ok) {
+        throw new Error("SerpAPI request failed");
+      }
+      
+      const data = await response.json();
+      const images = data.images_results?.slice(0, 12).map((img: any) => ({
+        title: img.title,
+        thumbnail: img.thumbnail,
+        original: img.original,
+        source: img.source,
+      })) || [];
+      
+      res.json({ destination: req.params.destination, images });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch images" });
+    }
+  });
+
+  // Public: Get events at destination via SerpAPI
+  app.get("/api/search/events/:destination", async (req, res) => {
+    try {
+      const serpApiKey = process.env.SERPAPI_KEY;
+      if (!serpApiKey) {
+        return res.status(503).json({ error: "SerpAPI not configured" });
+      }
+
+      const destination = encodeURIComponent(req.params.destination + " events");
+      const response = await fetch(
+        `https://serpapi.com/search.json?engine=google_events&q=${destination}&api_key=${serpApiKey}`
+      );
+      
+      if (!response.ok) {
+        throw new Error("SerpAPI request failed");
+      }
+      
+      const data = await response.json();
+      const events = data.events_results?.slice(0, 10).map((e: any) => ({
+        title: e.title,
+        date: e.date?.when,
+        address: e.address?.join(", "),
+        description: e.description,
+        link: e.link,
+        thumbnail: e.thumbnail,
+        venue: e.venue?.name,
+      })) || [];
+      
+      res.json({ destination: req.params.destination, events });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch events" });
+    }
+  });
+
+  // Public: Get TripAdvisor results via SerpAPI
+  app.get("/api/search/tripadvisor/:query", async (req, res) => {
+    try {
+      const serpApiKey = process.env.SERPAPI_KEY;
+      if (!serpApiKey) {
+        return res.status(503).json({ error: "SerpAPI not configured" });
+      }
+
+      const query = encodeURIComponent(req.params.query);
+      const response = await fetch(
+        `https://serpapi.com/search.json?engine=tripadvisor&q=${query}&api_key=${serpApiKey}`
+      );
+      
+      if (!response.ok) {
+        throw new Error("SerpAPI request failed");
+      }
+      
+      const data = await response.json();
+      res.json({ 
+        query: req.params.query, 
+        results: data.data?.slice(0, 10) || [],
+        source: "tripadvisor"
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch TripAdvisor results" });
+    }
+  });
+
   // ============ WEATHER API ROUTES ============
   
   // Public: Get weather for a destination
