@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, clients, clientTrips, tripDays, tripActivities, destinationVideos, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost, type Client, type InsertClient, type ClientTrip, type InsertClientTrip, type TripDay, type InsertTripDay, type TripActivity, type InsertTripActivity, type DestinationVideo, type InsertDestinationVideo } from "@shared/schema";
+import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, clients, clientTrips, tripDays, tripActivities, destinationVideos, affiliatePrograms, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost, type Client, type InsertClient, type ClientTrip, type InsertClientTrip, type TripDay, type InsertTripDay, type TripActivity, type InsertTripActivity, type DestinationVideo, type InsertDestinationVideo, type AffiliateProgram, type InsertAffiliateProgram } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db, pool } from "./db";
 import { eq, desc, asc } from "drizzle-orm";
@@ -64,6 +64,12 @@ export interface IStorage {
   getDestinationVideos(): Promise<DestinationVideo[]>;
   getDestinationVideo(destination: string): Promise<DestinationVideo | undefined>;
   upsertDestinationVideo(video: InsertDestinationVideo): Promise<DestinationVideo>;
+  // Affiliate program methods
+  getAffiliatePrograms(): Promise<AffiliateProgram[]>;
+  getAffiliateProgramById(id: string): Promise<AffiliateProgram | undefined>;
+  createAffiliateProgram(program: InsertAffiliateProgram): Promise<AffiliateProgram>;
+  updateAffiliateProgram(id: string, data: Partial<AffiliateProgram>): Promise<AffiliateProgram | undefined>;
+  deleteAffiliateProgram(id: string): Promise<boolean>;
   sessionStore: session.Store;
 }
 
@@ -686,6 +692,31 @@ export class MemStorage implements IStorage {
     }
     const [newVideo] = await db.insert(destinationVideos).values({ ...video, destination: video.destination.toLowerCase() }).returning();
     return newVideo;
+  }
+
+  // Affiliate program methods
+  async getAffiliatePrograms(): Promise<AffiliateProgram[]> {
+    return await db.select().from(affiliatePrograms).orderBy(desc(affiliatePrograms.createdAt));
+  }
+
+  async getAffiliateProgramById(id: string): Promise<AffiliateProgram | undefined> {
+    const [program] = await db.select().from(affiliatePrograms).where(eq(affiliatePrograms.id, id));
+    return program || undefined;
+  }
+
+  async createAffiliateProgram(program: InsertAffiliateProgram): Promise<AffiliateProgram> {
+    const [newProgram] = await db.insert(affiliatePrograms).values(program).returning();
+    return newProgram;
+  }
+
+  async updateAffiliateProgram(id: string, data: Partial<AffiliateProgram>): Promise<AffiliateProgram | undefined> {
+    const [program] = await db.update(affiliatePrograms).set({ ...data, updatedAt: new Date() }).where(eq(affiliatePrograms.id, id)).returning();
+    return program || undefined;
+  }
+
+  async deleteAffiliateProgram(id: string): Promise<boolean> {
+    await db.delete(affiliatePrograms).where(eq(affiliatePrograms.id, id));
+    return true;
   }
 }
 

@@ -317,3 +317,32 @@ export const insertDestinationVideoSchema = createInsertSchema(destinationVideos
 
 export type InsertDestinationVideo = z.infer<typeof insertDestinationVideoSchema>;
 export type DestinationVideo = typeof destinationVideos.$inferSelect;
+
+// Affiliate programs and API pipeline
+export const affiliatePrograms = pgTable("affiliate_programs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  programName: text("program_name").notNull(),
+  website: text("website").notNull(),
+  status: text("status").notNull().default("not_applied"), // approved, declined, not_applied, pending
+  declineReason: text("decline_reason"),
+  notes: text("notes"),
+  hasApiIntegration: boolean("has_api_integration").default(false),
+  apiNotes: text("api_notes"),
+  apiBaseUrl: text("api_base_url"),
+  apiAuthType: text("api_auth_type"), // oauth2, api_key, none
+  apiKeyName: text("api_key_name"), // e.g., SERPAPI_KEY, VIATOR_KEY
+  isActive: boolean("is_active").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const affiliateProgramsRelations = relations(affiliatePrograms, ({ }) => ({}));
+
+export const insertAffiliateProgramSchema = createInsertSchema(affiliatePrograms).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertAffiliateProgram = z.infer<typeof insertAffiliateProgramSchema>;
+export type AffiliateProgram = typeof affiliatePrograms.$inferSelect;

@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertBookingSchema, insertBlogPostSchema, insertClientSchema, insertClientTripSchema, insertTripDaySchema, insertTripActivitySchema, insertDestinationVideoSchema } from "@shared/schema";
+import { insertBookingSchema, insertBlogPostSchema, insertClientSchema, insertClientTripSchema, insertTripDaySchema, insertTripActivitySchema, insertDestinationVideoSchema, insertAffiliateProgramSchema } from "@shared/schema";
 import { z } from "zod";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import { setupAuth } from "./auth";
@@ -873,6 +873,105 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch trip" });
+    }
+  });
+
+  // ============ AFFILIATE PROGRAM ROUTES ============
+  
+  // Admin: Get all affiliate programs
+  app.get("/api/admin/affiliates", requireAdmin, async (req, res) => {
+    try {
+      const programs = await storage.getAffiliatePrograms();
+      res.json(programs);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch affiliate programs" });
+    }
+  });
+
+  // Admin: Get affiliate program by ID
+  app.get("/api/admin/affiliates/:id", requireAdmin, async (req, res) => {
+    try {
+      const program = await storage.getAffiliateProgramById(req.params.id);
+      if (!program) {
+        return res.status(404).json({ error: "Affiliate program not found" });
+      }
+      res.json(program);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch affiliate program" });
+    }
+  });
+
+  // Admin: Create affiliate program
+  app.post("/api/admin/affiliates", requireAdmin, async (req, res) => {
+    try {
+      const programData = insertAffiliateProgramSchema.parse(req.body);
+      const program = await storage.createAffiliateProgram(programData);
+      res.status(201).json(program);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid program data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create affiliate program" });
+    }
+  });
+
+  // Admin: Update affiliate program
+  app.patch("/api/admin/affiliates/:id", requireAdmin, async (req, res) => {
+    try {
+      const program = await storage.updateAffiliateProgram(req.params.id, req.body);
+      if (!program) {
+        return res.status(404).json({ error: "Affiliate program not found" });
+      }
+      res.json(program);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update affiliate program" });
+    }
+  });
+
+  // Admin: Delete affiliate program
+  app.delete("/api/admin/affiliates/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteAffiliateProgram(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete affiliate program" });
+    }
+  });
+
+  // Admin: Seed affiliate programs from CSV data
+  app.post("/api/admin/affiliates/seed", requireAdmin, async (req, res) => {
+    try {
+      const csvData = [
+        { programName: "Expedia Group", website: "https://www.expediagroup.com", status: "approved", notes: "Global travel deals", hasApiIntegration: true, apiNotes: "Base URL: https://api.ean.com | Auth: OAuth 2.0", apiBaseUrl: "https://api.ean.com", apiAuthType: "oauth2", apiKeyName: "EXPEDIA_CLIENT_ID" },
+        { programName: "Viator", website: "https://www.viator.com", status: "approved", notes: "Tours and activities", hasApiIntegration: true, apiNotes: "Base URL: https://viatorapi.viator.com | Auth: API Key | Header: X-API-Key", apiBaseUrl: "https://viatorapi.viator.com", apiAuthType: "api_key", apiKeyName: "VIATOR_API_KEY" },
+        { programName: "Booking.com", website: "https://www.booking.com/affiliate-program/", status: "declined", declineReason: "New agency with low traffic", notes: "Requires established traffic and booking history. Reapply in 3-6 months.", hasApiIntegration: false },
+        { programName: "Rent-A-Car Affiliate", website: "https://www.rentalcars.com/affiliate-program/", status: "declined", declineReason: "Insufficient booking history", notes: "Program expects proven conversions.", hasApiIntegration: false },
+        { programName: "TripAdvisor", website: "https://www.tripadvisor.com/affiliate-program", status: "not_applied", notes: "Great for tours and activities. Easy approval for new affiliates.", hasApiIntegration: false },
+        { programName: "Travelpayouts", website: "https://www.travelpayouts.com", status: "not_applied", notes: "Aggregator for flights, hotels, and car rentals. Beginner-friendly.", hasApiIntegration: false },
+        { programName: "CJ Affiliate", website: "https://www.cj.com", status: "not_applied", notes: "Network with multiple travel brands. Good for scaling.", hasApiIntegration: false },
+        { programName: "ShareASale", website: "https://www.shareasale.com", status: "not_applied", notes: "Offers travel-related merchants and experiences.", hasApiIntegration: false },
+        { programName: "Weather API (NOAA)", website: "https://api.weather.gov", status: "approved", notes: "NOAA/NWS alerts & forecasts", hasApiIntegration: true, apiNotes: "Base URL: https://api.weather.gov | Auth: None | Required Header: User-Agent", apiBaseUrl: "https://api.weather.gov", apiAuthType: "none", isActive: true },
+        { programName: "SerpAPI Google Search", website: "https://serpapi.com", status: "approved", notes: "Google Search API for destinations", hasApiIntegration: true, apiNotes: "Base URL: https://serpapi.com/search.json | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+        { programName: "SerpAPI TripAdvisor", website: "https://serpapi.com", status: "approved", notes: "Scrape results from Tripadvisor search engine via SerpAPI", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=tripadvisor | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+        { programName: "SerpAPI Yelp", website: "https://serpapi.com", status: "approved", notes: "Scrape results from Yelp search page via SerpAPI", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=yelp | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+        { programName: "SerpAPI Google Hotels", website: "https://serpapi.com", status: "approved", notes: "Scrape hotel results from Google Hotels via SerpAPI", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=google_hotels | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+        { programName: "SerpAPI Google Maps", website: "https://serpapi.com", status: "approved", notes: "Scrape Google Maps data via SerpAPI", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=google_maps | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+        { programName: "SerpAPI Google Images", website: "https://serpapi.com", status: "approved", notes: "Scrape results from Google Images via SerpAPI", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=google_images | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+        { programName: "SerpAPI Google Events", website: "https://serpapi.com", status: "approved", notes: "Scrape event results from Google Events via SerpAPI", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=google_events | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+      ];
+
+      const created = [];
+      for (const program of csvData) {
+        const existingPrograms = await storage.getAffiliatePrograms();
+        const exists = existingPrograms.find(p => p.programName === program.programName);
+        if (!exists) {
+          const newProgram = await storage.createAffiliateProgram(program);
+          created.push(newProgram);
+        }
+      }
+      res.json({ message: `Seeded ${created.length} affiliate programs`, created });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to seed affiliate programs" });
     }
   });
 
