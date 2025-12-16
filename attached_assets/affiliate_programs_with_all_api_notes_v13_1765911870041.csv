@@ -1,0 +1,36 @@
+Program Name,Website,Status,Decline Reason,Notes,API Integration,API Notes
+Expedia Group,https://www.expediagroup.com ,Approved,,Global travel deals,Yes,Base URL: https://api.ean.com | Auth: OAuth 2.0 | Token Endpoint: POST /identity/oauth2/v3/token | Header: Authorization: Basic base64(client_id:client_secret) | Body: grant_type=client_credentials | Use Bearer token in subsequent calls
+Viator,https://www.viator.com ,Approved,,Tours and activities,Yes,Base URL: https://viatorapi.viator.com | Auth: API Key | Header: X-API-Key: <your_key>
+Booking.com,https://www.booking.com/affiliate-program/ ,Declined,New agency with low traffic,Requires established traffic and booking history. Reapply in 3-6 months.,No,
+Rent-A-Car Affiliate,https://www.rentalcars.com/affiliate-program/ ,Declined,Insufficient booking history,Program expects proven conversions. Show activity from other affiliates and reapply later.,No,
+TripAdvisor,https://www.tripadvisor.com/affiliate-program ,Not Applied,,Great for tours and activities. Easy approval for new affiliates.,No,
+Travelpayouts,https://www.travelpayouts.com ,Not Applied,,"Aggregator for flights, hotels, and car rentals. Beginner-friendly.",No,
+CJ Affiliate,https://www.cj.com ,Not Applied,,Network with multiple travel brands. Good for scaling.,No,
+ShareASale,https://www.shareasale.com ,Not Applied,,Offers travel-related merchants and experiences.,No,
+Weather API,https://api.weather.gov,,,NOAA/NWS alerts & forecasts,Yes,Base URL: https://api.weather.gov | Auth: None | Required Header: User-Agent (with contact info) | Example: GET /alerts/active?area=RI returns active alerts in GeoJSON
+SerpAPI Google Search,https://serpapi.com,Approved,,"Google Search API for destinations (e.g., Maldives)",Yes,"Base URL: https://serpapi.com/search.json | Auth: API Key | Example: GET /search.json?engine=google&q=Maldives+Destinations&api_key=<your_key> | Parse 'organic_results' for names, links, snippets"
+OpenTable Reviews API,https://serpapi.com,Approved,,Scrape reviews from OpenTable restaurant pages,Yes,Base URL: https://serpapi.com/search | Endpoint: /search?engine=open_table_reviews | Auth: API Key | Example: GET /search?engine=open_table_reviews&restaurant_id=<id>&api_key=<your_key>
+SerpAPI Tripadvisor,https://serpapi.com,Approved,,Scrape results from Tripadvisor search engine via SerpAPI,Yes,"Base URL: https://serpapi.com/search | Endpoint: /search?engine=tripadvisor | Auth: API Key | Example: GET /search?engine=tripadvisor&q=Paris+Hotels&api_key=<your_key> | Returns JSON with listings, ratings, prices"
+SerpAPI Yelp,https://serpapi.com,Approved,,Scrape results from Yelp search page via SerpAPI,Yes,"Base URL: https://serpapi.com/search | Endpoint: /search?engine=yelp | Auth: API Key | Example: GET /search?engine=yelp&q=best+restaurants+in+Boston&api_key=<your_key> | Returns JSON with business names, ratings, reviews"
+SerpAPI Google Travel Explore,https://serpapi.com,Approved,,Scrape travel destinations and related flights from Google Travel Explore via SerpAPI,Yes,"Base URL: https://serpapi.com/search | Endpoint: /search?engine=google_travel_explore | Auth: API Key | Example: GET /search?engine=google_travel_explore&q=Maldives&api_key=<your_key> | Returns JSON with destinations, flight info, prices"
+SerpAPI Google Maps,https://serpapi.com,Approved,,Scrape Google Maps data via SerpAPI,Yes,"Base URL: https://serpapi.com/search | Endpoint: /search?engine=google_maps | Auth: API Key | Example: GET /search?engine=google_maps&q=restaurants+near+me&ll=40.7128,-74.0060&api_key=<your_key> | Note: Results may not always match ll parameter; refine with city/state/zip or use Google Local API."
+SerpAPI Google Maps Autocomplete,https://serpapi.com,Approved,,Get keyword suggestions from Google Maps via SerpAPI,Yes,Base URL: https://serpapi.com/search | Endpoint: /search?engine=google_maps_autocomplete | Auth: API Key | Example: GET /search?engine=google_maps_autocomplete&q=coffee&api_key=<your_key> | Returns JSON with autocomplete suggestions for locations and businesses.
+SerpAPI Google Images,https://serpapi.com,Approved,,Scrape results from Google Images page via SerpAPI,Yes,"Base URL: https://serpapi.com/search | Endpoint: /search?engine=google_images | Auth: API Key | Example: GET /search?engine=google_images&q=Maldives&api_key=<your_key> | Returns JSON with image URLs, thumbnails, and metadata."
+SerpAPI Google Hotels,https://serpapi.com,Approved,,Scrape hotel and vacation rental results from Google Hotels via SerpAPI,Yes,"Base URL: https://serpapi.com/search | Endpoint: /search?engine=google_hotels | Auth: API Key | Example: GET /search?engine=google_hotels&q=Maldives&api_key=<your_key> | Returns JSON with hotel listings, prices, ratings, and amenities."
+SerpAPI Google Forums,https://serpapi.com,Approved,,"Scrape forum results from Google Search ""Forums"" tab via SerpAPI",Yes,"Base URL: https://serpapi.com/search | Endpoint: /search?engine=google_forums | Auth: API Key | Example: GET /search?engine=google_forums&q=travel+tips&api_key=<your_key> | Returns JSON with forum threads, titles, snippets, and links."
+SerpAPI Google Events,https://serpapi.com,Approved,,Scrape event results from Google Events search engine via SerpAPI,Yes,"Base URL: https://serpapi.com/search | Endpoint: /search?engine=google_events | Auth: API Key | Example: GET /search?engine=google_events&q=concerts+in+New+York&api_key=<your_key> | Returns JSON with event names, dates, locations, and links."
+Apify Instagram Scraper Task 1,https://console.apify.com/actors/tasks/gdr3OssRoI8BqjKhU/input,Configured,,Task for scraping Instagram profiles/posts using Apify actor.,Yes,"Task ID: gdr3OssRoI8BqjKhU
+Async Run: POST /v2/actor-tasks/gdr3OssRoI8BqjKhU/runs
+Sync Run + Items: POST /v2/actor-tasks/gdr3OssRoI8BqjKhU/run-sync-get-dataset-items
+Auth: Bearer <APIFY_TOKEN>
+Input Example: {""directUrls"": [""https://www.instagram.com/natgeotravel/""], ""resultsType"": ""posts"", ""resultsLimit"": 50}"
+Apify Instagram Scraper Task 2,https://console.apify.com/actors/tasks/zf2PT4E1ZTKfkkHaY/input,Configured,,Task for scraping Instagram hashtags or multiple profiles using Apify actor.,Yes,"Task ID: zf2PT4E1ZTKfkkHaY
+Async Run: POST /v2/actor-tasks/zf2PT4E1ZTKfkkHaY/runs
+Sync Run + Items: POST /v2/actor-tasks/zf2PT4E1ZTKfkkHaY/run-sync-get-dataset-items
+Auth: Bearer <APIFY_TOKEN>
+Input Example: {""hashtags"": [""travel"", ""wanderlust""], ""resultsType"": ""posts"", ""resultsLimit"": 100}"
+Apify Instagram Scraper Actor,https://console.apify.com/actors/2chN8UQcH1CfxLRNE/input,Configured,,"Actor-level configuration for Instagram scraping (hashtags, profiles, posts).",Yes,"Actor ID: 2chN8UQcH1CfxLRNE
+Async Run: POST /v2/acts/2chN8UQcH1CfxLRNE/runs
+Sync Run + Items: POST /v2/acts/2chN8UQcH1CfxLRNE/run-sync-get-dataset-items
+Auth: Bearer <APIFY_TOKEN>
+Input Example: {""hashtags"": [""travel"", ""wanderlust""], ""resultsType"": ""posts"", ""resultsLimit"": 100}"

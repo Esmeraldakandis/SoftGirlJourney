@@ -68,6 +68,8 @@ MVP Complete with AI features and trip planning:
 - Weather: `GET /api/weather/:destination` - Real-time NOAA weather for US destinations
 - Affiliate Pipeline: `GET/POST/PATCH/DELETE /api/admin/affiliates`, `POST /api/admin/affiliates/seed`
 - SerpAPI Search: `GET /api/search/destinations/:query`, `GET /api/search/hotels/:destination`, `GET /api/search/images/:destination`, `GET /api/search/events/:destination`, `GET /api/search/tripadvisor/:query`
+- SerpAPI Extended: `GET /api/search/yelp/:query`, `GET /api/search/travel-explore/:destination`, `GET /api/search/maps/:query`, `GET /api/search/maps-autocomplete/:query`, `GET /api/search/forums/:query`
+- Apify Instagram: `POST /api/admin/instagram/scrape` (requires APIFY_TOKEN)
 - Client Portal: `GET /api/portal/trips/:tripId`
 
 ## Design Theme

@@ -1160,6 +1160,217 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
     }
   });
 
+  // Public: Get Yelp results via SerpAPI  
+  app.get("/api/search/yelp/:query", async (req, res) => {
+    try {
+      const serpApiKey = process.env.SERPAPI_KEY;
+      if (!serpApiKey) {
+        return res.status(503).json({ error: "SerpAPI not configured" });
+      }
+
+      const query = encodeURIComponent(req.params.query);
+      const location = req.query.location ? encodeURIComponent(req.query.location as string) : "";
+      const url = location 
+        ? `https://serpapi.com/search.json?engine=yelp&find_desc=${query}&find_loc=${location}&api_key=${serpApiKey}`
+        : `https://serpapi.com/search.json?engine=yelp&find_desc=${query}&api_key=${serpApiKey}`;
+      
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        throw new Error("SerpAPI request failed");
+      }
+      
+      const data = await response.json();
+      const businesses = data.organic_results?.slice(0, 10).map((b: any) => ({
+        name: b.title,
+        rating: b.rating,
+        reviewCount: b.reviews,
+        address: b.address,
+        phone: b.phone,
+        categories: b.categories,
+        thumbnail: b.thumbnail,
+        link: b.link,
+      })) || [];
+      
+      res.json({ query: req.params.query, businesses, source: "yelp" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch Yelp results" });
+    }
+  });
+
+  // Public: Get Google Travel Explore results via SerpAPI
+  app.get("/api/search/travel-explore/:destination", async (req, res) => {
+    try {
+      const serpApiKey = process.env.SERPAPI_KEY;
+      if (!serpApiKey) {
+        return res.status(503).json({ error: "SerpAPI not configured" });
+      }
+
+      const destination = encodeURIComponent(req.params.destination);
+      const response = await fetch(
+        `https://serpapi.com/search.json?engine=google_travel_explore&q=${destination}&api_key=${serpApiKey}`
+      );
+      
+      if (!response.ok) {
+        throw new Error("SerpAPI request failed");
+      }
+      
+      const data = await response.json();
+      res.json({ 
+        destination: req.params.destination, 
+        destinations: data.explore_destinations || [],
+        flights: data.flights_results || [],
+        source: "google_travel_explore"
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch travel explore results" });
+    }
+  });
+
+  // Public: Get Google Maps results via SerpAPI
+  app.get("/api/search/maps/:query", async (req, res) => {
+    try {
+      const serpApiKey = process.env.SERPAPI_KEY;
+      if (!serpApiKey) {
+        return res.status(503).json({ error: "SerpAPI not configured" });
+      }
+
+      const query = encodeURIComponent(req.params.query);
+      const ll = req.query.ll as string || "";
+      const url = ll 
+        ? `https://serpapi.com/search.json?engine=google_maps&q=${query}&ll=${ll}&api_key=${serpApiKey}`
+        : `https://serpapi.com/search.json?engine=google_maps&q=${query}&api_key=${serpApiKey}`;
+      
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        throw new Error("SerpAPI request failed");
+      }
+      
+      const data = await response.json();
+      const places = data.local_results?.slice(0, 10).map((p: any) => ({
+        name: p.title,
+        rating: p.rating,
+        reviewCount: p.reviews,
+        address: p.address,
+        phone: p.phone,
+        type: p.type,
+        thumbnail: p.thumbnail,
+        gpsCoordinates: p.gps_coordinates,
+        hours: p.hours,
+        link: p.link,
+      })) || [];
+      
+      res.json({ query: req.params.query, places, source: "google_maps" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch Google Maps results" });
+    }
+  });
+
+  // Public: Get Google Maps Autocomplete suggestions via SerpAPI
+  app.get("/api/search/maps-autocomplete/:query", async (req, res) => {
+    try {
+      const serpApiKey = process.env.SERPAPI_KEY;
+      if (!serpApiKey) {
+        return res.status(503).json({ error: "SerpAPI not configured" });
+      }
+
+      const query = encodeURIComponent(req.params.query);
+      const response = await fetch(
+        `https://serpapi.com/search.json?engine=google_maps_autocomplete&q=${query}&api_key=${serpApiKey}`
+      );
+      
+      if (!response.ok) {
+        throw new Error("SerpAPI request failed");
+      }
+      
+      const data = await response.json();
+      res.json({ 
+        query: req.params.query, 
+        suggestions: data.predictions || [],
+        source: "google_maps_autocomplete"
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch autocomplete suggestions" });
+    }
+  });
+
+  // Public: Get Google Forums results via SerpAPI
+  app.get("/api/search/forums/:query", async (req, res) => {
+    try {
+      const serpApiKey = process.env.SERPAPI_KEY;
+      if (!serpApiKey) {
+        return res.status(503).json({ error: "SerpAPI not configured" });
+      }
+
+      const query = encodeURIComponent(req.params.query);
+      const response = await fetch(
+        `https://serpapi.com/search.json?engine=google_forums&q=${query}&api_key=${serpApiKey}`
+      );
+      
+      if (!response.ok) {
+        throw new Error("SerpAPI request failed");
+      }
+      
+      const data = await response.json();
+      const forums = data.organic_results?.slice(0, 10).map((f: any) => ({
+        title: f.title,
+        link: f.link,
+        source: f.source,
+        snippet: f.snippet,
+        date: f.date,
+      })) || [];
+      
+      res.json({ query: req.params.query, forums, source: "google_forums" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch forum results" });
+    }
+  });
+
+  // Admin: Scrape Instagram via Apify
+  app.post("/api/admin/instagram/scrape", requireAdmin, async (req, res) => {
+    try {
+      const apifyToken = process.env.APIFY_TOKEN;
+      if (!apifyToken) {
+        return res.status(503).json({ error: "Apify not configured. Please add APIFY_TOKEN secret." });
+      }
+
+      const { taskId, input } = req.body;
+      const validTaskIds = ["gdr3OssRoI8BqjKhU", "zf2PT4E1ZTKfkkHaY"];
+      const actorId = "2chN8UQcH1CfxLRNE";
+      
+      let url: string;
+      if (taskId && validTaskIds.includes(taskId)) {
+        url = `https://api.apify.com/v2/actor-tasks/${taskId}/run-sync-get-dataset-items`;
+      } else {
+        url = `https://api.apify.com/v2/acts/${actorId}/run-sync-get-dataset-items`;
+      }
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apifyToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(input || {
+          directUrls: ["https://www.instagram.com/natgeotravel/"],
+          resultsType: "posts",
+          resultsLimit: 12
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(`Apify request failed: ${error}`);
+      }
+
+      const data = await response.json();
+      res.json({ success: true, posts: data, source: "instagram_apify" });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || "Failed to scrape Instagram" });
+    }
+  });
+
   // ============ WEATHER API ROUTES ============
   
   // Helper to convert WMO weather code to description
@@ -1332,6 +1543,13 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
         { programName: "SerpAPI Google Maps", website: "https://serpapi.com", status: "approved", notes: "Scrape Google Maps data via SerpAPI", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=google_maps | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
         { programName: "SerpAPI Google Images", website: "https://serpapi.com", status: "approved", notes: "Scrape results from Google Images via SerpAPI", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=google_images | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
         { programName: "SerpAPI Google Events", website: "https://serpapi.com", status: "approved", notes: "Scrape event results from Google Events via SerpAPI", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=google_events | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+        { programName: "SerpAPI OpenTable Reviews", website: "https://serpapi.com", status: "approved", notes: "Scrape reviews from OpenTable restaurant pages", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=open_table_reviews | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+        { programName: "SerpAPI Google Travel Explore", website: "https://serpapi.com", status: "approved", notes: "Scrape travel destinations and flights from Google Travel Explore", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=google_travel_explore | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+        { programName: "SerpAPI Google Maps Autocomplete", website: "https://serpapi.com", status: "approved", notes: "Get keyword suggestions from Google Maps", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=google_maps_autocomplete | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+        { programName: "SerpAPI Google Forums", website: "https://serpapi.com", status: "approved", notes: "Scrape forum results from Google Search Forums tab", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=google_forums | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
+        { programName: "Apify Instagram Scraper Task 1", website: "https://console.apify.com", status: "configured", notes: "Task for scraping Instagram profiles/posts", hasApiIntegration: true, apiNotes: "Task ID: gdr3OssRoI8BqjKhU | POST /v2/actor-tasks/{id}/run-sync-get-dataset-items | Auth: Bearer APIFY_TOKEN", apiBaseUrl: "https://api.apify.com", apiAuthType: "bearer", apiKeyName: "APIFY_TOKEN" },
+        { programName: "Apify Instagram Scraper Task 2", website: "https://console.apify.com", status: "configured", notes: "Task for scraping Instagram hashtags or multiple profiles", hasApiIntegration: true, apiNotes: "Task ID: zf2PT4E1ZTKfkkHaY | POST /v2/actor-tasks/{id}/run-sync-get-dataset-items | Auth: Bearer APIFY_TOKEN", apiBaseUrl: "https://api.apify.com", apiAuthType: "bearer", apiKeyName: "APIFY_TOKEN" },
+        { programName: "Apify Instagram Actor", website: "https://console.apify.com", status: "configured", notes: "Actor-level Instagram scraping configuration", hasApiIntegration: true, apiNotes: "Actor ID: 2chN8UQcH1CfxLRNE | POST /v2/acts/{id}/run-sync-get-dataset-items | Auth: Bearer APIFY_TOKEN", apiBaseUrl: "https://api.apify.com", apiAuthType: "bearer", apiKeyName: "APIFY_TOKEN" },
       ];
 
       const created = [];
