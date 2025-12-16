@@ -1327,7 +1327,7 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
     }
   });
 
-  // Admin: Scrape Instagram via Apify
+  // Admin: Scrape Instagram via Apify (using official apify~instagram-scraper actor)
   app.post("/api/admin/instagram/scrape", requireAdmin, async (req, res) => {
     try {
       const apifyToken = process.env.APIFY_TOKEN;
@@ -1335,28 +1335,32 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
         return res.status(503).json({ error: "Apify not configured. Please add APIFY_TOKEN secret." });
       }
 
-      const { taskId, input } = req.body;
-      const validTaskIds = ["gdr3OssRoI8BqjKhU", "zf2PT4E1ZTKfkkHaY"];
-      const actorId = "2chN8UQcH1CfxLRNE";
+      const { directUrls, resultsType, resultsLimit, search, searchType, searchLimit } = req.body;
       
-      let url: string;
-      if (taskId && validTaskIds.includes(taskId)) {
-        url = `https://api.apify.com/v2/actor-tasks/${taskId}/run-sync-get-dataset-items`;
-      } else {
-        url = `https://api.apify.com/v2/acts/${actorId}/run-sync-get-dataset-items`;
+      // Build request body based on input
+      const requestBody: any = {};
+      
+      if (directUrls && directUrls.length > 0) {
+        requestBody.directUrls = directUrls;
       }
+      if (search) {
+        requestBody.search = search;
+        requestBody.searchType = searchType || "hashtag";
+        requestBody.searchLimit = searchLimit || 10;
+      }
+      
+      requestBody.resultsType = resultsType || "posts";
+      requestBody.resultsLimit = resultsLimit || 12;
+
+      // Use the official Apify Instagram Scraper actor with token as query param
+      const url = `https://api.apify.com/v2/acts/apify~instagram-scraper/run-sync-get-dataset-items?token=${apifyToken}`;
 
       const response = await fetch(url, {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${apifyToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(input || {
-          directUrls: ["https://www.instagram.com/natgeotravel/"],
-          resultsType: "posts",
-          resultsLimit: 12
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {
