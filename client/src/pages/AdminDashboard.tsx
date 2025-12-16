@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap, Cloud, Thermometer, Droplets, Wind, Star, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap, Cloud, Thermometer, Droplets, Wind, Star, ChevronDown, ChevronUp, Sparkles, Instagram, Search, Hash, Play, Image } from "lucide-react";
 import { Booking, Tour, BlogPost, Client, ClientTrip, TripDay, TripActivity, AffiliateProgram } from "@shared/schema";
 import { format } from "date-fns";
 import { Link } from "wouter";
@@ -72,6 +72,18 @@ export default function AdminDashboard() {
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [editingTrip, setEditingTrip] = useState<ClientTrip | null>(null);
   const [showDestinationAssistant, setShowDestinationAssistant] = useState(true);
+  
+  // Instagram scraper state
+  const [instagramForm, setInstagramForm] = useState({
+    directUrls: "",
+    resultsType: "posts" as "posts" | "comments" | "details" | "mentions" | "reels",
+    resultsLimit: 12,
+    search: "",
+    searchType: "hashtag" as "user" | "hashtag" | "place",
+    searchLimit: 10,
+  });
+  const [instagramResults, setInstagramResults] = useState<any[]>([]);
+  const [instagramLoading, setInstagramLoading] = useState(false);
   
   const [blogForm, setBlogForm] = useState({
     title: "",
@@ -677,6 +689,10 @@ export default function AdminDashboard() {
             <TabsTrigger value="affiliates" data-testid="tab-affiliates">
               <Link2 className="w-4 h-4 mr-2" />
               API Pipeline
+            </TabsTrigger>
+            <TabsTrigger value="instagram" data-testid="tab-instagram">
+              <Instagram className="w-4 h-4 mr-2" />
+              Instagram
             </TabsTrigger>
           </TabsList>
 
@@ -1690,6 +1706,266 @@ export default function AdminDashboard() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="instagram">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card className="lg:col-span-1">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Instagram className="h-5 w-5 text-primary" />
+                    Instagram Scraper
+                  </CardTitle>
+                  <CardDescription>
+                    Scrape travel content for inspiration and social proof
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Link2 className="w-4 h-4" />
+                      Instagram URLs (one per line)
+                    </Label>
+                    <Textarea
+                      placeholder="https://www.instagram.com/natgeotravel/&#10;https://www.instagram.com/beautifuldestinations/"
+                      value={instagramForm.directUrls}
+                      onChange={(e) => setInstagramForm({ ...instagramForm, directUrls: e.target.value })}
+                      className="min-h-[80px]"
+                      data-testid="input-instagram-urls"
+                    />
+                    <p className="text-xs text-muted-foreground">Enter profile, post, or hashtag URLs</p>
+                  </div>
+
+                  <div className="border-t pt-4">
+                    <Label className="flex items-center gap-2 mb-2">
+                      <Search className="w-4 h-4" />
+                      Or Search Instagram
+                    </Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input
+                        placeholder="Search query..."
+                        value={instagramForm.search}
+                        onChange={(e) => setInstagramForm({ ...instagramForm, search: e.target.value })}
+                        data-testid="input-instagram-search"
+                      />
+                      <Select
+                        value={instagramForm.searchType}
+                        onValueChange={(v: "user" | "hashtag" | "place") => setInstagramForm({ ...instagramForm, searchType: v })}
+                      >
+                        <SelectTrigger data-testid="select-search-type">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="hashtag">
+                            <span className="flex items-center gap-2"><Hash className="w-3 h-3" /> Hashtag</span>
+                          </SelectItem>
+                          <SelectItem value="user">
+                            <span className="flex items-center gap-2"><Users className="w-3 h-3" /> User</span>
+                          </SelectItem>
+                          <SelectItem value="place">
+                            <span className="flex items-center gap-2"><MapPin className="w-3 h-3" /> Place</span>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="mt-2">
+                      <Label className="text-xs text-muted-foreground">Search results limit</Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={250}
+                        value={instagramForm.searchLimit}
+                        onChange={(e) => setInstagramForm({ ...instagramForm, searchLimit: parseInt(e.target.value) || 10 })}
+                        className="mt-1"
+                        data-testid="input-search-limit"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4 space-y-3">
+                    <div>
+                      <Label>What to scrape</Label>
+                      <Select
+                        value={instagramForm.resultsType}
+                        onValueChange={(v: "posts" | "comments" | "details" | "mentions" | "reels") => setInstagramForm({ ...instagramForm, resultsType: v })}
+                      >
+                        <SelectTrigger className="mt-1" data-testid="select-results-type">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="posts">
+                            <span className="flex items-center gap-2"><Image className="w-3 h-3" /> Posts</span>
+                          </SelectItem>
+                          <SelectItem value="reels">
+                            <span className="flex items-center gap-2"><Play className="w-3 h-3" /> Reels</span>
+                          </SelectItem>
+                          <SelectItem value="comments">
+                            <span className="flex items-center gap-2"><FileText className="w-3 h-3" /> Comments</span>
+                          </SelectItem>
+                          <SelectItem value="details">
+                            <span className="flex items-center gap-2"><Eye className="w-3 h-3" /> Profile Details</span>
+                          </SelectItem>
+                          <SelectItem value="mentions">
+                            <span className="flex items-center gap-2"><Users className="w-3 h-3" /> Mentions</span>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label>Results per URL (max)</Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={instagramForm.resultsLimit}
+                        onChange={(e) => setInstagramForm({ ...instagramForm, resultsLimit: parseInt(e.target.value) || 12 })}
+                        className="mt-1"
+                        data-testid="input-results-limit"
+                      />
+                    </div>
+                  </div>
+
+                  <Button
+                    className="w-full"
+                    onClick={async () => {
+                      setInstagramLoading(true);
+                      try {
+                        const body: any = {
+                          resultsType: instagramForm.resultsType,
+                          resultsLimit: instagramForm.resultsLimit,
+                        };
+                        
+                        if (instagramForm.directUrls.trim()) {
+                          body.directUrls = instagramForm.directUrls.split("\n").map(u => u.trim()).filter(Boolean);
+                        }
+                        
+                        if (instagramForm.search.trim()) {
+                          body.search = instagramForm.search.trim();
+                          body.searchType = instagramForm.searchType;
+                          body.searchLimit = instagramForm.searchLimit;
+                        }
+
+                        const response = await apiRequest("POST", "/api/admin/instagram/scrape", body);
+                        const data = await response.json();
+                        
+                        if (data.posts) {
+                          setInstagramResults(data.posts);
+                          toast({ title: "Success!", description: `Scraped ${data.posts.length} items from Instagram` });
+                        } else if (data.error) {
+                          toast({ title: "Error", description: data.error, variant: "destructive" });
+                        }
+                      } catch (error: any) {
+                        toast({ title: "Error", description: error.message || "Failed to scrape Instagram", variant: "destructive" });
+                      } finally {
+                        setInstagramLoading(false);
+                      }
+                    }}
+                    disabled={instagramLoading || (!instagramForm.directUrls.trim() && !instagramForm.search.trim())}
+                    data-testid="button-scrape-instagram"
+                  >
+                    {instagramLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Scraping...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        Start Scraping
+                      </>
+                    )}
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Image className="h-5 w-5 text-primary" />
+                    Scraped Content
+                    {instagramResults.length > 0 && (
+                      <Badge variant="secondary">{instagramResults.length} items</Badge>
+                    )}
+                  </CardTitle>
+                  <CardDescription>
+                    Preview scraped content for your website or inspiration
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {instagramResults.length > 0 ? (
+                    <ScrollArea className="h-[600px]">
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        {instagramResults.map((item: any, index: number) => (
+                          <div key={index} className="group relative rounded-md overflow-hidden border bg-card">
+                            {item.displayUrl || item.thumbnailUrl || item.previewUrl ? (
+                              <div className="aspect-square relative">
+                                <img
+                                  src={item.displayUrl || item.thumbnailUrl || item.previewUrl}
+                                  alt={item.caption?.slice(0, 50) || "Instagram post"}
+                                  className="w-full h-full object-cover"
+                                />
+                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end">
+                                  <p className="text-white text-xs line-clamp-4">
+                                    {item.caption || "No caption"}
+                                  </p>
+                                  <div className="flex items-center gap-3 mt-2 text-white/80 text-xs">
+                                    {item.likesCount !== undefined && (
+                                      <span className="flex items-center gap-1">
+                                        <Heart className="w-3 h-3" /> {item.likesCount?.toLocaleString()}
+                                      </span>
+                                    )}
+                                    {item.commentsCount !== undefined && (
+                                      <span className="flex items-center gap-1">
+                                        <FileText className="w-3 h-3" /> {item.commentsCount?.toLocaleString()}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="aspect-square bg-muted flex items-center justify-center">
+                                <Instagram className="w-8 h-8 text-muted-foreground" />
+                              </div>
+                            )}
+                            <div className="p-2 space-y-1">
+                              {item.ownerUsername && (
+                                <p className="text-xs font-medium truncate">@{item.ownerUsername}</p>
+                              )}
+                              {item.timestamp && (
+                                <p className="text-xs text-muted-foreground">
+                                  {new Date(item.timestamp).toLocaleDateString()}
+                                </p>
+                              )}
+                              {item.url && (
+                                <a
+                                  href={item.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs text-primary hover:underline flex items-center gap-1"
+                                >
+                                  View on IG <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  ) : (
+                    <div className="text-center py-16 text-muted-foreground">
+                      <Instagram className="h-16 w-16 mx-auto mb-4 opacity-30" />
+                      <p className="text-lg font-medium">No content scraped yet</p>
+                      <p className="text-sm mt-2">Enter Instagram URLs or search to get started</p>
+                      <div className="mt-6 text-xs space-y-1">
+                        <p>Try scraping travel inspiration accounts like:</p>
+                        <p className="font-mono text-primary">@natgeotravel, @beautifuldestinations, @travel</p>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
         </Tabs>
       </main>
