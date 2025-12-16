@@ -1798,5 +1798,246 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
     }
   });
 
+  // ==========================================
+  // MailerLite API Integration
+  // ==========================================
+  
+  const MAILERLITE_API_KEY = process.env.MAILERLITE_API_KEY;
+  const MAILERLITE_BASE_URL = "https://connect.mailerlite.com/api";
+  
+  async function mailerliteRequest(endpoint: string, method: string = "GET", body?: any) {
+    if (!MAILERLITE_API_KEY) {
+      throw new Error("MailerLite API key not configured");
+    }
+    
+    const response = await fetch(`${MAILERLITE_BASE_URL}${endpoint}`, {
+      method,
+      headers: {
+        "Authorization": `Bearer ${MAILERLITE_API_KEY}`,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`MailerLite API error: ${response.status} - ${error}`);
+    }
+    
+    return response.json();
+  }
+  
+  // Check MailerLite connection status
+  app.get("/api/admin/mailerlite/status", requireAdmin, async (req, res) => {
+    try {
+      if (!MAILERLITE_API_KEY) {
+        return res.json({ connected: false, message: "API key not configured" });
+      }
+      const account = await mailerliteRequest("/account");
+      res.json({ connected: true, account: account.data });
+    } catch (error: any) {
+      res.json({ connected: false, message: error.message });
+    }
+  });
+  
+  // Get all subscriber groups
+  app.get("/api/admin/mailerlite/groups", requireAdmin, async (req, res) => {
+    try {
+      const groups = await mailerliteRequest("/groups");
+      res.json(groups.data);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Get subscribers (with optional group filter)
+  app.get("/api/admin/mailerlite/subscribers", requireAdmin, async (req, res) => {
+    try {
+      const { group_id, limit = 100 } = req.query;
+      let endpoint = `/subscribers?limit=${limit}`;
+      if (group_id) {
+        endpoint = `/groups/${group_id}/subscribers?limit=${limit}`;
+      }
+      const subscribers = await mailerliteRequest(endpoint);
+      res.json(subscribers.data);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Add subscriber
+  app.post("/api/admin/mailerlite/subscribers", requireAdmin, async (req, res) => {
+    try {
+      const { email, fields, groups } = req.body;
+      const subscriber = await mailerliteRequest("/subscribers", "POST", {
+        email,
+        fields,
+        groups,
+      });
+      res.json(subscriber.data);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Get all campaigns
+  app.get("/api/admin/mailerlite/campaigns", requireAdmin, async (req, res) => {
+    try {
+      const { status } = req.query;
+      let endpoint = "/campaigns";
+      if (status) {
+        endpoint += `?filter[status]=${status}`;
+      }
+      const campaigns = await mailerliteRequest(endpoint);
+      res.json(campaigns.data);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Create and optionally send a campaign
+  app.post("/api/admin/mailerlite/campaigns", requireAdmin, async (req, res) => {
+    try {
+      const { name, subject, from_email, from_name, content, group_ids, send_immediately } = req.body;
+      
+      // Create campaign
+      const campaign = await mailerliteRequest("/campaigns", "POST", {
+        name,
+        type: "regular",
+        emails: [{
+          subject,
+          from: from_email || "esmeralakandis@soft-girl-living.com",
+          from_name: from_name || "Soft Girl Travels",
+          content,
+        }],
+        groups: group_ids || [],
+      });
+      
+      // Send if requested
+      if (send_immediately && campaign.data?.id) {
+        await mailerliteRequest(`/campaigns/${campaign.data.id}/schedule`, "POST", {
+          delivery: "instant",
+        });
+        return res.json({ ...campaign.data, sent: true });
+      }
+      
+      res.json(campaign.data);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // ==========================================
+  // Yul Admin Command Processing
+  // ==========================================
+  
+  // Admin-only Yul chat endpoint with command processing
+  app.post("/api/admin/yul/command", requireAdmin, async (req, res) => {
+    try {
+      const { message } = req.body;
+      
+      // Parse admin commands
+      const lowerMessage = message.toLowerCase().trim();
+      
+      // Command: Check MailerLite status
+      if (lowerMessage.includes("mailerlite status") || lowerMessage.includes("email status")) {
+        if (!MAILERLITE_API_KEY) {
+          return res.json({
+            response: "MailerLite is not connected yet. Please add your MAILERLITE_API_KEY in the Secrets tab to enable email campaigns.",
+            action: null,
+          });
+        }
+        try {
+          const account = await mailerliteRequest("/account");
+          const groups = await mailerliteRequest("/groups");
+          return res.json({
+            response: `MailerLite is connected! Account: ${account.data.email}. You have ${groups.data.length} subscriber groups. Would you like me to list them?`,
+            action: "mailerlite_status",
+            data: { account: account.data, groups: groups.data },
+          });
+        } catch (err: any) {
+          return res.json({
+            response: `There was an issue connecting to MailerLite: ${err.message}`,
+            action: null,
+          });
+        }
+      }
+      
+      // Command: List subscribers
+      if (lowerMessage.includes("list subscribers") || lowerMessage.includes("show subscribers")) {
+        if (!MAILERLITE_API_KEY) {
+          return res.json({
+            response: "MailerLite is not connected. Add your API key first!",
+            action: null,
+          });
+        }
+        const subscribers = await mailerliteRequest("/subscribers?limit=50");
+        return res.json({
+          response: `You have ${subscribers.data.length} subscribers. Here are the most recent ones: ${subscribers.data.slice(0, 5).map((s: any) => s.email).join(", ")}${subscribers.data.length > 5 ? "..." : ""}`,
+          action: "list_subscribers",
+          data: subscribers.data,
+        });
+      }
+      
+      // Command: Send campaign
+      if (lowerMessage.includes("send email") || lowerMessage.includes("send campaign") || lowerMessage.includes("email blast")) {
+        if (!MAILERLITE_API_KEY) {
+          return res.json({
+            response: "MailerLite is not connected. I need your API key to send emails!",
+            action: null,
+          });
+        }
+        return res.json({
+          response: "I can help you send an email campaign! To create one, I'll need:\n\n1. **Subject line** - What's the email about?\n2. **Content** - What should the email say?\n3. **Audience** - Who should receive it?\n\nTell me more about what you'd like to send!",
+          action: "campaign_wizard",
+          data: { step: "start" },
+        });
+      }
+      
+      // Command: Add subscriber from survey
+      if (lowerMessage.includes("add subscriber") || lowerMessage.includes("sync leads")) {
+        return res.json({
+          response: "I can sync your survey leads to MailerLite! Would you like me to:\n\n1. **Sync all leads** - Add everyone who's chatted with me\n2. **Sync qualified leads** - Only add people who completed the survey\n3. **Sync by destination** - Add leads interested in specific destinations",
+          action: "sync_leads_wizard",
+          data: { step: "choose_type" },
+        });
+      }
+      
+      // Default: Use OpenAI for general admin questions
+      const openai = new OpenAI();
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: `You are Yul, the admin assistant for Soft Girl Travels. You're helping Esmeralda manage her travel agency.
+
+You can help with:
+- Email marketing (MailerLite) - "check mailerlite status", "list subscribers", "send campaign"
+- Lead management - "sync leads", "add subscriber"
+- Client updates - "show clients", "update trip"
+
+If the user asks something you can't do, suggest one of your capabilities. Keep responses friendly and concise.
+
+Current capabilities status:
+- MailerLite: ${MAILERLITE_API_KEY ? "Connected" : "Not configured (needs API key)"}`,
+          },
+          { role: "user", content: message },
+        ],
+        max_tokens: 500,
+      });
+      
+      return res.json({
+        response: completion.choices[0]?.message?.content || "I'm not sure how to help with that. Try asking about email campaigns, subscribers, or lead syncing!",
+        action: null,
+      });
+      
+    } catch (error: any) {
+      console.error("Yul admin command error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   return httpServer;
 }

@@ -91,6 +91,14 @@ export default function AdminDashboard() {
   const [viatorLoading, setViatorLoading] = useState(false);
   const [selectedInspirationImages, setSelectedInspirationImages] = useState<any[]>([]);
   
+  // Yul Admin Assistant state
+  const [yulOpen, setYulOpen] = useState(false);
+  const [yulMessage, setYulMessage] = useState("");
+  const [yulHistory, setYulHistory] = useState<Array<{ role: "user" | "assistant"; content: string; action?: string; data?: any }>>([
+    { role: "assistant", content: "Hey Esmeralda! I'm Yul, your admin assistant. I can help you with:\n\n- **Email campaigns** - \"check mailerlite status\", \"send campaign\"\n- **Subscribers** - \"list subscribers\", \"sync leads\"\n- **Marketing** - \"email blast to prospects\"\n\nWhat would you like to do?" }
+  ]);
+  const [yulLoading, setYulLoading] = useState(false);
+  
   const [blogForm, setBlogForm] = useState({
     title: "",
     slug: "",
@@ -1814,6 +1822,144 @@ export default function AdminDashboard() {
           </TabsContent>
         </Tabs>
       </main>
+      
+      {/* Yul Admin Assistant Floating Chat */}
+      <div className="fixed bottom-6 right-6 z-50" data-testid="yul-admin-container">
+        {yulOpen ? (
+          <Card className="w-96 h-[500px] flex flex-col shadow-lg">
+            <CardHeader className="flex flex-row items-center justify-between gap-4 py-3 border-b bg-primary/5">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <CardTitle className="text-sm">Yul - Admin Mode</CardTitle>
+                  <CardDescription className="text-xs">Your marketing assistant</CardDescription>
+                </div>
+              </div>
+              <Button 
+                size="icon" 
+                variant="ghost" 
+                onClick={() => setYulOpen(false)}
+                data-testid="button-close-yul"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </CardHeader>
+            <ScrollArea className="flex-1 p-4">
+              <div className="space-y-4">
+                {yulHistory.map((msg, i) => (
+                  <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                    <div 
+                      className={`max-w-[85%] p-3 rounded-lg text-sm ${
+                        msg.role === "user" 
+                          ? "bg-primary text-primary-foreground" 
+                          : "bg-muted"
+                      }`}
+                      data-testid={`message-yul-${i}`}
+                    >
+                      <p className="whitespace-pre-wrap">{msg.content}</p>
+                      {msg.action === "list_subscribers" && msg.data && (
+                        <div className="mt-2 pt-2 border-t border-border/50">
+                          <p className="text-xs opacity-75">Subscribers loaded: {msg.data.length}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {yulLoading && (
+                  <div className="flex justify-start">
+                    <div className="bg-muted p-3 rounded-lg">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+            <div className="p-3 border-t">
+              <form 
+                className="flex gap-2"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!yulMessage.trim() || yulLoading) return;
+                  
+                  const userMsg = yulMessage.trim();
+                  setYulMessage("");
+                  setYulHistory(prev => [...prev, { role: "user", content: userMsg }]);
+                  setYulLoading(true);
+                  
+                  try {
+                    const response = await apiRequest("POST", "/api/admin/yul/command", { message: userMsg });
+                    const data = await response.json();
+                    setYulHistory(prev => [...prev, { 
+                      role: "assistant", 
+                      content: data.response,
+                      action: data.action,
+                      data: data.data,
+                    }]);
+                  } catch (err: any) {
+                    setYulHistory(prev => [...prev, { 
+                      role: "assistant", 
+                      content: "Oops! Something went wrong. Try again?" 
+                    }]);
+                  } finally {
+                    setYulLoading(false);
+                  }
+                }}
+              >
+                <Input
+                  value={yulMessage}
+                  onChange={(e) => setYulMessage(e.target.value)}
+                  placeholder="Ask Yul anything..."
+                  disabled={yulLoading}
+                  data-testid="input-yul-message"
+                />
+                <Button type="submit" size="icon" disabled={yulLoading} data-testid="button-send-yul">
+                  <Play className="w-4 h-4" />
+                </Button>
+              </form>
+              <div className="flex gap-1 mt-2 flex-wrap">
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="text-xs h-7"
+                  onClick={() => setYulMessage("check mailerlite status")}
+                  data-testid="button-yul-quick-status"
+                >
+                  Email Status
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="text-xs h-7"
+                  onClick={() => setYulMessage("list subscribers")}
+                  data-testid="button-yul-quick-subscribers"
+                >
+                  Subscribers
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="text-xs h-7"
+                  onClick={() => setYulMessage("sync leads")}
+                  data-testid="button-yul-quick-sync"
+                >
+                  Sync Leads
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ) : (
+          <Button 
+            size="lg" 
+            className="rounded-full h-14 w-14 shadow-lg"
+            onClick={() => setYulOpen(true)}
+            data-testid="button-open-yul"
+          >
+            <Sparkles className="w-6 h-6" />
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
