@@ -349,6 +349,85 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
     }
   });
 
+  // Helper function to detect destination mentions and fetch live data
+  async function fetchDestinationEnrichment(userMessage: string): Promise<string | null> {
+    const destinations = [
+      "maui", "hawaii", "aruba", "curacao", "bonaire", "rio", "brazil", "rio de janeiro",
+      "arizona", "sedona", "grand canyon", "asheville", "north carolina", "blue ridge",
+      "paris", "london", "tokyo", "bali", "maldives", "santorini", "greece", "italy",
+      "rome", "cancun", "mexico", "caribbean", "bahamas", "jamaica", "costa rica",
+      "thailand", "vietnam", "spain", "portugal", "iceland", "new zealand", "australia"
+    ];
+    
+    const messageLower = userMessage.toLowerCase();
+    const foundDestination = destinations.find(d => messageLower.includes(d));
+    
+    if (!foundDestination) return null;
+    
+    try {
+      const serpApiKey = process.env.SERPAPI_KEY;
+      let enrichmentData: string[] = [];
+      
+      // Fetch weather
+      try {
+        const weatherResponse = await fetch(`http://localhost:5000/api/weather/${encodeURIComponent(foundDestination)}`);
+        if (weatherResponse.ok) {
+          const weather = await weatherResponse.json();
+          if (weather.current) {
+            enrichmentData.push(`CURRENT WEATHER in ${foundDestination}: ${weather.current.temperature}°F, ${weather.current.conditions}, Humidity: ${weather.current.humidity}%`);
+          }
+        }
+      } catch (e) { /* ignore weather errors */ }
+      
+      // Fetch hotels if SerpAPI is available
+      if (serpApiKey) {
+        try {
+          const checkIn = new Date();
+          checkIn.setDate(checkIn.getDate() + 14);
+          const checkOut = new Date(checkIn);
+          checkOut.setDate(checkOut.getDate() + 3);
+          const formatDate = (d: Date) => d.toISOString().split('T')[0];
+          
+          const hotelResponse = await fetch(
+            `https://serpapi.com/search.json?engine=google_hotels&q=${encodeURIComponent(foundDestination)}&check_in_date=${formatDate(checkIn)}&check_out_date=${formatDate(checkOut)}&adults=2&currency=USD&api_key=${serpApiKey}`
+          );
+          if (hotelResponse.ok) {
+            const hotelData = await hotelResponse.json();
+            const hotels = hotelData.properties?.slice(0, 3).map((h: any) => 
+              `${h.name} - ${h.rate_per_night?.lowest || h.total_rate?.lowest || 'Price TBD'}/night, Rating: ${h.overall_rating || 'N/A'}`
+            ).join("; ");
+            if (hotels) {
+              enrichmentData.push(`AVAILABLE HOTELS: ${hotels}`);
+            }
+          }
+        } catch (e) { /* ignore hotel errors */ }
+        
+        // Fetch events
+        try {
+          const eventsResponse = await fetch(
+            `https://serpapi.com/search.json?engine=google_events&q=events+in+${encodeURIComponent(foundDestination)}&api_key=${serpApiKey}`
+          );
+          if (eventsResponse.ok) {
+            const eventsData = await eventsResponse.json();
+            const events = eventsData.events_results?.slice(0, 3).map((e: any) => 
+              `${e.title}${e.date?.when ? ` (${e.date.when})` : ''}`
+            ).join("; ");
+            if (events) {
+              enrichmentData.push(`UPCOMING EVENTS: ${events}`);
+            }
+          }
+        } catch (e) { /* ignore events errors */ }
+      }
+      
+      if (enrichmentData.length > 0) {
+        return `\n\n[LIVE DESTINATION DATA FOR ${foundDestination.toUpperCase()}]\n${enrichmentData.join("\n")}\n[Use this real-time data to provide helpful, specific information to the client about ${foundDestination}. Mention specific hotels with prices, current weather, or events when relevant.]`;
+      }
+    } catch (e) {
+      console.error("Error fetching destination enrichment:", e);
+    }
+    return null;
+  }
+
   // Send message and get AI response
   app.post("/api/survey/sessions/:sessionId/messages", async (req, res) => {
     try {
@@ -371,6 +450,9 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
         content: message
       });
       
+      // Check for destination mentions and fetch live data
+      const destinationEnrichment = await fetchDestinationEnrichment(message);
+      
       // Get conversation history
       const messages = await storage.getSurveyMessages(sessionId);
       const chatMessages = messages.map(m => ({
@@ -378,11 +460,19 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
         content: m.content
       }));
       
+      // If we have destination data, inject it into the context
+      if (destinationEnrichment) {
+        chatMessages.push({
+          role: "system",
+          content: destinationEnrichment
+        });
+      }
+      
       // Generate AI response
       const completion = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: chatMessages,
-        max_tokens: 200
+        max_tokens: 300
       });
       
       const reply = completion.choices[0]?.message?.content || "I'd love to hear more about your travel dreams!";

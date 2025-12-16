@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap } from "lucide-react";
+import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap, Cloud, Thermometer, Droplets, Wind, Star, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { Booking, Tour, BlogPost, Client, ClientTrip, TripDay, TripActivity, AffiliateProgram } from "@shared/schema";
 import { format } from "date-fns";
 import { Link } from "wouter";
@@ -20,6 +20,34 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 type TripWithDetails = ClientTrip & { days?: (TripDay & { activities?: TripActivity[] })[] };
+
+interface WeatherData {
+  destination: string;
+  current: {
+    temperature: number;
+    conditions: string;
+    humidity: number;
+    windSpeed: number;
+  };
+  forecast?: Array<{ date: string; high: number; low: number; conditions: string }>;
+}
+
+interface HotelData {
+  name: string;
+  price?: string;
+  rating?: number;
+  reviews?: number;
+  amenities?: string[];
+  images?: Array<{ thumbnail: string }>;
+  link?: string;
+}
+
+interface EventData {
+  title: string;
+  date?: string;
+  venue?: string;
+  link?: string;
+}
 
 const ACTIVITY_CATEGORIES = [
   { value: "flight", label: "Flight", icon: Plane },
@@ -43,6 +71,7 @@ export default function AdminDashboard() {
   const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [editingTrip, setEditingTrip] = useState<ClientTrip | null>(null);
+  const [showDestinationAssistant, setShowDestinationAssistant] = useState(true);
   
   const [blogForm, setBlogForm] = useState({
     title: "",
@@ -117,6 +146,23 @@ export default function AdminDashboard() {
   const { data: tripDetails } = useQuery<TripWithDetails>({
     queryKey: ["/api/admin/trips", selectedTrip?.id],
     enabled: !!selectedTrip?.id,
+  });
+
+  const tripDestination = selectedTrip?.destination || "";
+  
+  const { data: destinationWeather, isLoading: weatherLoading } = useQuery<WeatherData>({
+    queryKey: ['/api/weather', tripDestination],
+    enabled: !!tripDestination && showDestinationAssistant,
+  });
+
+  const { data: destinationHotels, isLoading: hotelsLoading } = useQuery<{ hotels: HotelData[] }>({
+    queryKey: ['/api/search/hotels', tripDestination],
+    enabled: !!tripDestination && showDestinationAssistant,
+  });
+
+  const { data: destinationEvents, isLoading: eventsLoading } = useQuery<{ events: EventData[] }>({
+    queryKey: ['/api/search/events', tripDestination],
+    enabled: !!tripDestination && showDestinationAssistant,
   });
 
   const { data: affiliates, isLoading: affiliatesLoading } = useQuery<AffiliateProgram[]>({
@@ -820,8 +866,109 @@ export default function AdminDashboard() {
                   )}
                 </CardHeader>
                 <CardContent>
+                  {selectedTrip && (
+                    <div className="mb-4 border rounded-md overflow-hidden">
+                      <button
+                        onClick={() => setShowDestinationAssistant(!showDestinationAssistant)}
+                        className="w-full flex items-center justify-between gap-2 p-3 bg-primary/5 hover-elevate"
+                        data-testid="button-toggle-assistant"
+                      >
+                        <span className="flex items-center gap-2 font-medium text-sm">
+                          <Sparkles className="w-4 h-4 text-primary" />
+                          Trip Planning Assistant - {tripDestination}
+                        </span>
+                        {showDestinationAssistant ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      </button>
+                      
+                      {showDestinationAssistant && (
+                        <div className="p-3 space-y-3 bg-muted/30">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div className="p-3 bg-background rounded-md border">
+                              <div className="flex items-center gap-2 text-sm font-medium mb-2">
+                                <Cloud className="w-4 h-4 text-primary" />
+                                Current Weather
+                              </div>
+                              {weatherLoading ? (
+                                <div className="text-xs text-muted-foreground">Loading...</div>
+                              ) : destinationWeather?.current ? (
+                                <div>
+                                  <div className="text-2xl font-bold text-primary">
+                                    {destinationWeather.current.temperature}°F
+                                  </div>
+                                  <p className="text-xs text-muted-foreground">{destinationWeather.current.conditions}</p>
+                                  <div className="flex gap-3 mt-1 text-xs text-muted-foreground">
+                                    <span className="flex items-center gap-1">
+                                      <Droplets className="w-3 h-3" />
+                                      {destinationWeather.current.humidity}%
+                                    </span>
+                                    <span className="flex items-center gap-1">
+                                      <Wind className="w-3 h-3" />
+                                      {destinationWeather.current.windSpeed} mph
+                                    </span>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="text-xs text-muted-foreground">No weather data</div>
+                              )}
+                            </div>
+                            
+                            <div className="p-3 bg-background rounded-md border md:col-span-2">
+                              <div className="flex items-center gap-2 text-sm font-medium mb-2">
+                                <Hotel className="w-4 h-4 text-primary" />
+                                Suggested Hotels
+                              </div>
+                              {hotelsLoading ? (
+                                <div className="text-xs text-muted-foreground">Loading hotels...</div>
+                              ) : destinationHotels?.hotels && destinationHotels.hotels.length > 0 ? (
+                                <div className="grid grid-cols-2 gap-2">
+                                  {destinationHotels.hotels.slice(0, 4).map((hotel, i) => (
+                                    <div key={i} className="text-xs p-2 bg-muted/50 rounded">
+                                      <p className="font-medium truncate">{hotel.name}</p>
+                                      <div className="flex items-center gap-2 mt-1">
+                                        {hotel.rating && (
+                                          <span className="flex items-center gap-1">
+                                            <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />
+                                            {hotel.rating}
+                                          </span>
+                                        )}
+                                        {hotel.price && <span className="text-primary font-medium">{hotel.price}</span>}
+                                      </div>
+                                      {hotel.link && (
+                                        <a href={hotel.link} target="_blank" rel="noopener noreferrer" className="text-primary flex items-center gap-1 mt-1">
+                                          View <ExternalLink className="w-3 h-3" />
+                                        </a>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div className="text-xs text-muted-foreground">No hotel suggestions</div>
+                              )}
+                            </div>
+                          </div>
+                          
+                          {destinationEvents?.events && destinationEvents.events.length > 0 && (
+                            <div className="p-3 bg-background rounded-md border">
+                              <div className="flex items-center gap-2 text-sm font-medium mb-2">
+                                <Calendar className="w-4 h-4 text-primary" />
+                                Local Events
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                {destinationEvents.events.slice(0, 4).map((event, i) => (
+                                  <Badge key={i} variant="secondary" className="text-xs">
+                                    {event.title.slice(0, 30)}{event.title.length > 30 ? '...' : ''}
+                                    {event.date && <span className="ml-1 opacity-70">({event.date})</span>}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {selectedTrip ? (
-                    <ScrollArea className="h-[400px]">
+                    <ScrollArea className="h-[350px]">
                       {tripDetails?.days && tripDetails.days.length > 0 ? (
                         <div className="space-y-4">
                           {tripDetails.days.map((day) => (

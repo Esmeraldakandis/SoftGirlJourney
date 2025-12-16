@@ -87,6 +87,10 @@ MVP Complete with AI features and trip planning:
 - Email: esmeralakandis@soft-girl-living.com
 
 ## Recent Changes
+- December 2024: Added Destination Discovery page (/discover) with live weather, hotels, images, events, and reviews
+- December 2024: Enhanced Client Portal with real-time destination enrichment (weather, hotels, events, photos)
+- December 2024: Upgraded Yul AI chat to fetch and display live destination data when users mention destinations
+- December 2024: Added Trip Planning Assistant in admin dashboard with weather, hotel suggestions, and events
 - December 2024: Added API Pipeline management tab in admin dashboard with affiliate program tracking
 - December 2024: Integrated NOAA Weather API for real-time US destination weather
 - December 2024: Added SerpAPI integration for destination enrichment (hotels, images, events, TripAdvisor)

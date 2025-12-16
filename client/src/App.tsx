@@ -15,6 +15,7 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import Blog from "@/pages/Blog";
 import BlogPostPage from "@/pages/BlogPost";
 import ClientPortal from "@/pages/ClientPortal";
+import DestinationDiscovery from "@/pages/DestinationDiscovery";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { ChatProvider } from "@/lib/chatContext";
@@ -28,6 +29,7 @@ function Router() {
       <Route path="/booking-confirmation/:id" component={BookingConfirmation} />
       <Route path="/payment-success" component={PaymentSuccess} />
       <Route path="/payment-cancelled" component={PaymentCancelled} />
+      <Route path="/discover" component={DestinationDiscovery} />
       <Route path="/blog" component={Blog} />
       <Route path="/blog/:slug" component={BlogPostPage} />
       <Route path="/portal/:tripId" component={ClientPortal} />

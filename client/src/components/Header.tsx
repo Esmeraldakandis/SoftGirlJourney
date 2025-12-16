@@ -9,7 +9,7 @@ export function Header() {
 
   const navLinks = [
     { href: "/", label: "Home" },
-    { href: "#destinations", label: "Destinations" },
+    { href: "/discover", label: "Discover", isRoute: true },
     { href: "#services", label: "Services" },
     { href: "#deals", label: "Deals" },
     { href: "/blog", label: "Blog", isRoute: true },

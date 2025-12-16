@@ -4,9 +4,57 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Heart, MapPin, Calendar, DollarSign, Plane, Clock, Sparkles } from "lucide-react";
+import { 
+  Heart, MapPin, Calendar, DollarSign, Plane, Clock, Sparkles,
+  Cloud, Thermometer, Droplets, Wind, Hotel, Star, Image, AlertTriangle, ExternalLink
+} from "lucide-react";
 import type { ClientTrip, TripDay, TripActivity, DestinationVideo, Client } from "@shared/schema";
 import logoMascot from "@assets/generated_images/soft_girl_mascot_logo.png";
+
+interface WeatherData {
+  destination: string;
+  current: {
+    temperature: number;
+    conditions: string;
+    humidity: number;
+    windSpeed: number;
+  };
+  forecast: Array<{
+    date: string;
+    high: number;
+    low: number;
+    conditions: string;
+  }>;
+  alerts?: Array<{
+    event: string;
+    headline: string;
+    severity: string;
+  }>;
+}
+
+interface HotelData {
+  name: string;
+  description?: string;
+  price?: string;
+  rating?: number;
+  reviews?: number;
+  amenities?: string[];
+  images?: Array<{ thumbnail: string }>;
+  link?: string;
+}
+
+interface ImageData {
+  title: string;
+  thumbnail: string;
+}
+
+interface EventData {
+  title: string;
+  date?: string;
+  venue?: string;
+  link?: string;
+  thumbnail?: string;
+}
 
 interface TripWithDetails extends ClientTrip {
   days?: (TripDay & { activities?: TripActivity[] })[];
@@ -38,6 +86,28 @@ export default function ClientPortal() {
   const { data: trip, isLoading, error } = useQuery<TripWithDetails>({
     queryKey: ['/api/portal/trips', tripId],
     enabled: !!tripId,
+  });
+
+  const destination = trip?.destination || "";
+  
+  const { data: weatherData } = useQuery<WeatherData>({
+    queryKey: ['/api/weather', destination],
+    enabled: !!destination,
+  });
+
+  const { data: hotelsData } = useQuery<{ hotels: HotelData[] }>({
+    queryKey: ['/api/search/hotels', destination],
+    enabled: !!destination,
+  });
+
+  const { data: imagesData } = useQuery<{ images: ImageData[] }>({
+    queryKey: ['/api/search/images', destination],
+    enabled: !!destination,
+  });
+
+  const { data: eventsData } = useQuery<{ events: EventData[] }>({
+    queryKey: ['/api/search/events', destination],
+    enabled: !!destination,
   });
 
   if (isLoading) {
@@ -244,7 +314,165 @@ export default function ClientPortal() {
           </Card>
         )}
 
-        <Card className="bg-gradient-to-r from-primary/5 to-primary/10 border-primary/20">
+        <h2 className="text-2xl font-bold mt-8 mb-4 flex items-center gap-2">
+          <MapPin className="w-6 h-6 text-primary" />
+          Explore {trip.destination}
+        </h2>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {weatherData?.current && (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Cloud className="w-4 h-4 text-primary" />
+                  Current Weather
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-4">
+                  <div className="text-3xl font-bold text-primary">
+                    {weatherData.current.temperature}°F
+                  </div>
+                  <div className="text-muted-foreground text-sm">
+                    {weatherData.current.conditions}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
+                  <div className="flex items-center gap-1">
+                    <Droplets className="w-3 h-3 text-blue-500" />
+                    <span>Humidity: {weatherData.current.humidity}%</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Wind className="w-3 h-3 text-gray-500" />
+                    <span>Wind: {weatherData.current.windSpeed} mph</span>
+                  </div>
+                </div>
+                {weatherData.alerts && weatherData.alerts.length > 0 && (
+                  <div className="mt-3 p-2 bg-destructive/10 rounded text-xs">
+                    <div className="flex items-center gap-1 text-destructive font-medium">
+                      <AlertTriangle className="w-3 h-3" />
+                      {weatherData.alerts[0].event}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {imagesData?.images && imagesData.images.length > 0 && (
+            <Card className="lg:col-span-2">
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Image className="w-4 h-4 text-primary" />
+                  Destination Photos
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-4 gap-2">
+                  {imagesData.images.slice(0, 4).map((img, i) => (
+                    <div key={i} className="aspect-square rounded overflow-hidden">
+                      <img
+                        src={img.thumbnail}
+                        alt={img.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        {hotelsData?.hotels && hotelsData.hotels.length > 0 && (
+          <Card className="mt-4">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Hotel className="w-4 h-4 text-primary" />
+                Suggested Accommodations
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {hotelsData.hotels.slice(0, 3).map((hotel, i) => (
+                  <div key={i} className="border rounded p-3 hover-elevate">
+                    {hotel.images?.[0] && (
+                      <img
+                        src={hotel.images[0].thumbnail}
+                        alt={hotel.name}
+                        className="w-full h-24 object-cover rounded mb-2"
+                      />
+                    )}
+                    <h4 className="font-medium text-sm truncate">{hotel.name}</h4>
+                    <div className="flex items-center gap-2 mt-1">
+                      {hotel.rating && (
+                        <div className="flex items-center gap-1 text-xs">
+                          <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />
+                          {hotel.rating}
+                        </div>
+                      )}
+                      {hotel.price && (
+                        <span className="text-xs text-primary font-medium">{hotel.price}/night</span>
+                      )}
+                    </div>
+                    {hotel.link && (
+                      <a
+                        href={hotel.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-primary flex items-center gap-1 mt-2"
+                      >
+                        View <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {eventsData?.events && eventsData.events.length > 0 && (
+          <Card className="mt-4">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-primary" />
+                Local Events
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {eventsData.events.slice(0, 4).map((event, i) => (
+                  <div key={i} className="flex gap-3 p-2 border rounded hover-elevate">
+                    {event.thumbnail && (
+                      <img
+                        src={event.thumbnail}
+                        alt={event.title}
+                        className="w-14 h-14 rounded object-cover flex-shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <h4 className="font-medium text-sm truncate">{event.title}</h4>
+                      {event.date && <p className="text-xs text-muted-foreground">{event.date}</p>}
+                      {event.link && (
+                        <a
+                          href={event.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-primary"
+                        >
+                          Learn more
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        <Card className="bg-gradient-to-r from-primary/5 to-primary/10 border-primary/20 mt-6">
           <CardContent className="p-6 text-center">
             <Heart className="w-8 h-8 text-primary mx-auto mb-3" />
             <h3 className="text-lg font-semibold mb-2">Questions About Your Trip?</h3>
