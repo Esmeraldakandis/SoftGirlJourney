@@ -1825,7 +1825,22 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
       throw new Error(`Brevo API error: ${response.status} - ${error}`);
     }
     
-    return response.json();
+    // Handle 204 No Content or empty responses
+    if (response.status === 204) {
+      return { success: true };
+    }
+    
+    const contentLength = response.headers.get("content-length");
+    if (contentLength === "0") {
+      return { success: true };
+    }
+    
+    const text = await response.text();
+    if (!text || text.trim() === "") {
+      return { success: true };
+    }
+    
+    return JSON.parse(text);
   }
   
   // Check Brevo connection status
