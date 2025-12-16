@@ -8,10 +8,10 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { href: "/", label: "Home" },
+    { href: "/", label: "Home", isRoute: true },
     { href: "/discover", label: "Discover", isRoute: true },
-    { href: "#services", label: "Services" },
-    { href: "#deals", label: "Deals" },
+    { href: "/services", label: "Services", isRoute: true },
+    { href: "/deals", label: "Deals", isRoute: true },
     { href: "/blog", label: "Blog", isRoute: true },
   ];
 

@@ -85,6 +85,12 @@ export default function AdminDashboard() {
   const [instagramResults, setInstagramResults] = useState<any[]>([]);
   const [instagramLoading, setInstagramLoading] = useState(false);
   
+  // Dream to Deal state
+  const [dreamDestination, setDreamDestination] = useState("");
+  const [viatorProducts, setViatorProducts] = useState<any[]>([]);
+  const [viatorLoading, setViatorLoading] = useState(false);
+  const [selectedInspirationImages, setSelectedInspirationImages] = useState<any[]>([]);
+  
   const [blogForm, setBlogForm] = useState({
     title: "",
     slug: "",
@@ -693,6 +699,10 @@ export default function AdminDashboard() {
             <TabsTrigger value="instagram" data-testid="tab-instagram">
               <Instagram className="w-4 h-4 mr-2" />
               Instagram
+            </TabsTrigger>
+            <TabsTrigger value="dream-to-deal" data-testid="tab-dream-to-deal">
+              <Sparkles className="w-4 h-4 mr-2" />
+              Dream to Deal
             </TabsTrigger>
           </TabsList>
 
@@ -1960,6 +1970,228 @@ export default function AdminDashboard() {
                       <div className="mt-6 text-xs space-y-1">
                         <p>Try scraping travel inspiration accounts like:</p>
                         <p className="font-mono text-primary">@natgeotravel, @beautifuldestinations, @travel</p>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="dream-to-deal">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card className="lg:col-span-1">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5 text-primary" />
+                    Dream to Deal Engine
+                  </CardTitle>
+                  <CardDescription>
+                    Turn inspiration into bookable experiences with Viator
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Destination</Label>
+                    <Input
+                      placeholder="Enter destination (e.g., Paris, Bali, Hawaii)"
+                      value={dreamDestination}
+                      onChange={(e) => setDreamDestination(e.target.value)}
+                      data-testid="input-dream-destination"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Search for tours and activities at this destination
+                    </p>
+                  </div>
+
+                  <Button
+                    className="w-full"
+                    onClick={async () => {
+                      if (!dreamDestination.trim()) return;
+                      setViatorLoading(true);
+                      try {
+                        const response = await fetch(`/api/viator/products/search?destination=${encodeURIComponent(dreamDestination)}`);
+                        const data = await response.json();
+                        if (data.products) {
+                          setViatorProducts(data.products);
+                          toast({ 
+                            title: "Found experiences!", 
+                            description: `${data.products.length} tours and activities available` 
+                          });
+                        } else if (data.error) {
+                          toast({ title: "Error", description: data.error, variant: "destructive" });
+                        }
+                      } catch (error: any) {
+                        toast({ 
+                          title: "API Error", 
+                          description: error.message || "Failed to fetch Viator products", 
+                          variant: "destructive" 
+                        });
+                      } finally {
+                        setViatorLoading(false);
+                      }
+                    }}
+                    disabled={viatorLoading || !dreamDestination.trim()}
+                    data-testid="button-search-viator"
+                  >
+                    {viatorLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Searching...
+                      </>
+                    ) : (
+                      <>
+                        <Search className="w-4 h-4 mr-2" />
+                        Find Experiences
+                      </>
+                    )}
+                  </Button>
+
+                  {instagramResults.length > 0 && (
+                    <div className="border-t pt-4 mt-4">
+                      <Label className="flex items-center gap-2 mb-2">
+                        <Instagram className="w-4 h-4" />
+                        Use Scraped Images ({instagramResults.length})
+                      </Label>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        Select images from your Instagram scrapes to create shoppable galleries
+                      </p>
+                      <div className="grid grid-cols-3 gap-2 max-h-[200px] overflow-y-auto">
+                        {instagramResults.slice(0, 9).map((item, index) => (
+                          <button
+                            key={index}
+                            onClick={() => {
+                              if (selectedInspirationImages.includes(item)) {
+                                setSelectedInspirationImages(prev => prev.filter(i => i !== item));
+                              } else {
+                                setSelectedInspirationImages(prev => [...prev, item]);
+                              }
+                            }}
+                            className={`relative aspect-square rounded overflow-hidden border-2 transition-all ${
+                              selectedInspirationImages.includes(item) 
+                                ? 'border-primary ring-2 ring-primary/30' 
+                                : 'border-transparent hover:border-muted-foreground/30'
+                            }`}
+                          >
+                            <img
+                              src={item.displayUrl || item.thumbnailUrl}
+                              alt="Instagram content"
+                              className="w-full h-full object-cover"
+                            />
+                            {selectedInspirationImages.includes(item) && (
+                              <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                                <Check className="w-6 h-6 text-white" />
+                              </div>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                      {selectedInspirationImages.length > 0 && (
+                        <p className="text-xs text-primary mt-2">
+                          {selectedInspirationImages.length} image(s) selected
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Globe className="h-5 w-5 text-primary" />
+                    Bookable Experiences
+                    {viatorProducts.length > 0 && (
+                      <Badge variant="secondary">{viatorProducts.length} products</Badge>
+                    )}
+                  </CardTitle>
+                  <CardDescription>
+                    Click any experience to get an affiliate link for invoices
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {viatorProducts.length > 0 ? (
+                    <ScrollArea className="h-[600px]">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {viatorProducts.map((product: any, index: number) => (
+                          <Card key={index} className="overflow-hidden hover-elevate">
+                            {product.images?.[0]?.variants?.[0]?.url && (
+                              <div className="aspect-video relative">
+                                <img
+                                  src={product.images[0].variants[0].url}
+                                  alt={product.title}
+                                  className="w-full h-full object-cover"
+                                />
+                                {product.rating && (
+                                  <Badge className="absolute top-2 left-2 gap-1">
+                                    <Star className="w-3 h-3 fill-current" />
+                                    {product.rating.toFixed(1)}
+                                  </Badge>
+                                )}
+                              </div>
+                            )}
+                            <div className="p-4 space-y-2">
+                              <h4 className="font-semibold line-clamp-2 text-sm">
+                                {product.title}
+                              </h4>
+                              {product.duration && (
+                                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                  <Clock className="w-3 h-3" />
+                                  {product.duration.fixedDurationInMinutes 
+                                    ? `${Math.round(product.duration.fixedDurationInMinutes / 60)} hours`
+                                    : 'Varies'
+                                  }
+                                </p>
+                              )}
+                              {product.pricing && (
+                                <p className="text-lg font-bold text-primary">
+                                  ${product.pricing.summary?.fromPrice?.toFixed(2) || 'Price varies'}
+                                </p>
+                              )}
+                              <div className="flex gap-2 pt-2">
+                                <Button 
+                                  size="sm" 
+                                  className="flex-1"
+                                  onClick={() => {
+                                    const link = `https://www.viator.com/tours/${product.productCode}`;
+                                    navigator.clipboard.writeText(link);
+                                    toast({ 
+                                      title: "Affiliate link copied!", 
+                                      description: "Paste this link in your invoice to earn commission" 
+                                    });
+                                  }}
+                                >
+                                  <Link2 className="w-3 h-3 mr-1" />
+                                  Copy Link
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  onClick={() => window.open(`https://www.viator.com/tours/${product.productCode}`, '_blank')}
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                </Button>
+                              </div>
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                    </ScrollArea>
+                  ) : (
+                    <div className="text-center py-16 text-muted-foreground">
+                      <Sparkles className="h-16 w-16 mx-auto mb-4 opacity-30" />
+                      <p className="text-lg font-medium">No experiences loaded</p>
+                      <p className="text-sm mt-2">
+                        Enter a destination and search to find bookable tours
+                      </p>
+                      <div className="mt-6 p-4 bg-muted/50 rounded-md text-left max-w-md mx-auto">
+                        <p className="text-sm font-medium mb-2">How Dream to Deal works:</p>
+                        <ol className="text-xs space-y-1 list-decimal list-inside">
+                          <li>Scrape travel inspiration from Instagram</li>
+                          <li>Search for real tours at that destination</li>
+                          <li>Copy affiliate links for your invoices</li>
+                          <li>Earn commission when clients book!</li>
+                        </ol>
                       </div>
                     </div>
                   )}

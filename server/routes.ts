@@ -1375,6 +1375,228 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
     }
   });
 
+  // ============ VIATOR API ROUTES ============
+  
+  const VIATOR_API_BASE = "https://api.viator.com/partner";
+  
+  // Helper function for Viator API calls
+  async function viatorFetch(endpoint: string, options: RequestInit = {}) {
+    const viatorApiKey = process.env.VIATOR_API_KEY;
+    if (!viatorApiKey) {
+      throw new Error("Viator API not configured");
+    }
+    
+    const response = await fetch(`${VIATOR_API_BASE}${endpoint}`, {
+      ...options,
+      headers: {
+        "Accept": "application/json;version=2.0",
+        "Accept-Language": "en-US",
+        "exp-api-key": viatorApiKey,
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+    });
+    
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`Viator API error: ${response.status} - ${error}`);
+    }
+    
+    return response.json();
+  }
+
+  // Public: Search Viator products by destination
+  app.get("/api/viator/products/search", async (req, res) => {
+    try {
+      const { destination, startDate, endDate, currency = "USD" } = req.query;
+      
+      if (!destination) {
+        return res.status(400).json({ error: "Destination is required" });
+      }
+      
+      const searchBody: any = {
+        filtering: {
+          destination: destination as string,
+        },
+        sorting: {
+          sort: "TRAVELER_RATING",
+          order: "DESCENDING"
+        },
+        pagination: {
+          start: 1,
+          count: 20
+        },
+        currency: currency as string
+      };
+      
+      if (startDate) {
+        searchBody.filtering.startDate = startDate;
+      }
+      if (endDate) {
+        searchBody.filtering.endDate = endDate;
+      }
+      
+      const data = await viatorFetch("/products/search", {
+        method: "POST",
+        body: JSON.stringify(searchBody),
+      });
+      
+      res.json({
+        products: data.products || [],
+        totalCount: data.totalCount || 0,
+        source: "viator"
+      });
+    } catch (error: any) {
+      if (error.message === "Viator API not configured") {
+        return res.status(503).json({ error: "Viator API not configured. Please add VIATOR_API_KEY secret." });
+      }
+      res.status(500).json({ error: error.message || "Failed to search Viator products" });
+    }
+  });
+
+  // Public: Get Viator destinations list
+  app.get("/api/viator/destinations", async (req, res) => {
+    try {
+      const data = await viatorFetch("/destinations", { method: "GET" });
+      
+      res.json({
+        destinations: data.destinations || data || [],
+        source: "viator"
+      });
+    } catch (error: any) {
+      if (error.message === "Viator API not configured") {
+        return res.status(503).json({ error: "Viator API not configured. Please add VIATOR_API_KEY secret." });
+      }
+      res.status(500).json({ error: error.message || "Failed to fetch Viator destinations" });
+    }
+  });
+
+  // Public: Get Viator product details
+  app.get("/api/viator/products/:productCode", async (req, res) => {
+    try {
+      const { productCode } = req.params;
+      
+      const data = await viatorFetch(`/products/${productCode}`, { method: "GET" });
+      
+      res.json({
+        product: data,
+        source: "viator"
+      });
+    } catch (error: any) {
+      if (error.message === "Viator API not configured") {
+        return res.status(503).json({ error: "Viator API not configured. Please add VIATOR_API_KEY secret." });
+      }
+      res.status(500).json({ error: error.message || "Failed to fetch Viator product" });
+    }
+  });
+
+  // Public: Search Viator attractions
+  app.get("/api/viator/attractions/search", async (req, res) => {
+    try {
+      const { destination, searchTerm } = req.query;
+      
+      if (!destination) {
+        return res.status(400).json({ error: "Destination is required" });
+      }
+      
+      const searchBody: any = {
+        destId: destination as string,
+        searchTerm: searchTerm as string || "",
+        pagination: {
+          start: 1,
+          count: 20
+        }
+      };
+      
+      const data = await viatorFetch("/attractions/search", {
+        method: "POST",
+        body: JSON.stringify(searchBody),
+      });
+      
+      res.json({
+        attractions: data.attractions || [],
+        totalCount: data.totalCount || 0,
+        source: "viator"
+      });
+    } catch (error: any) {
+      if (error.message === "Viator API not configured") {
+        return res.status(503).json({ error: "Viator API not configured. Please add VIATOR_API_KEY secret." });
+      }
+      res.status(500).json({ error: error.message || "Failed to search Viator attractions" });
+    }
+  });
+
+  // Public: Get Viator attraction details with products
+  app.get("/api/viator/attractions/:attractionId", async (req, res) => {
+    try {
+      const { attractionId } = req.params;
+      
+      const data = await viatorFetch(`/attractions/${attractionId}`, { method: "GET" });
+      
+      res.json({
+        attraction: data,
+        source: "viator"
+      });
+    } catch (error: any) {
+      if (error.message === "Viator API not configured") {
+        return res.status(503).json({ error: "Viator API not configured. Please add VIATOR_API_KEY secret." });
+      }
+      res.status(500).json({ error: error.message || "Failed to fetch Viator attraction" });
+    }
+  });
+
+  // Public: Check availability for a Viator product
+  app.post("/api/viator/availability/check", async (req, res) => {
+    try {
+      const { productCode, travelDate, currency = "USD" } = req.body;
+      
+      if (!productCode || !travelDate) {
+        return res.status(400).json({ error: "productCode and travelDate are required" });
+      }
+      
+      const data = await viatorFetch("/availability/schedules", {
+        method: "POST",
+        body: JSON.stringify({
+          productCode,
+          travelDate,
+          currency
+        }),
+      });
+      
+      res.json({
+        availability: data.bookableItems || [],
+        productCode,
+        travelDate,
+        source: "viator"
+      });
+    } catch (error: any) {
+      if (error.message === "Viator API not configured") {
+        return res.status(503).json({ error: "Viator API not configured. Please add VIATOR_API_KEY secret." });
+      }
+      res.status(500).json({ error: error.message || "Failed to check Viator availability" });
+    }
+  });
+
+  // Admin: Generate affiliate link for a Viator product (for invoices)
+  app.get("/api/viator/affiliate-link/:productCode", async (req, res) => {
+    try {
+      const { productCode } = req.params;
+      const { campaign } = req.query;
+      
+      // Viator affiliate links follow this pattern
+      const affiliateLink = `https://www.viator.com/tours/${productCode}${campaign ? `?campaign=${campaign}` : ''}`;
+      
+      res.json({
+        productCode,
+        affiliateLink,
+        embedCode: `<a href="${affiliateLink}" target="_blank" rel="noopener noreferrer">Book on Viator</a>`,
+        source: "viator"
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || "Failed to generate affiliate link" });
+    }
+  });
+
   // ============ WEATHER API ROUTES ============
   
   // Helper to convert WMO weather code to description
@@ -1553,6 +1775,11 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
         { programName: "SerpAPI Google Forums", website: "https://serpapi.com", status: "approved", notes: "Scrape forum results from Google Search Forums tab", hasApiIntegration: true, apiNotes: "Endpoint: /search?engine=google_forums | Auth: API Key", apiBaseUrl: "https://serpapi.com", apiAuthType: "api_key", apiKeyName: "SERPAPI_KEY" },
         { programName: "Apify Instagram Scraper Task 1", website: "https://console.apify.com", status: "configured", notes: "Task for scraping Instagram profiles/posts", hasApiIntegration: true, apiNotes: "Task ID: gdr3OssRoI8BqjKhU | POST /v2/actor-tasks/{id}/run-sync-get-dataset-items | Auth: Bearer APIFY_TOKEN", apiBaseUrl: "https://api.apify.com", apiAuthType: "bearer", apiKeyName: "APIFY_TOKEN" },
         { programName: "Apify Instagram Scraper Task 2", website: "https://console.apify.com", status: "configured", notes: "Task for scraping Instagram hashtags or multiple profiles", hasApiIntegration: true, apiNotes: "Task ID: zf2PT4E1ZTKfkkHaY | POST /v2/actor-tasks/{id}/run-sync-get-dataset-items | Auth: Bearer APIFY_TOKEN", apiBaseUrl: "https://api.apify.com", apiAuthType: "bearer", apiKeyName: "APIFY_TOKEN" },
+        { programName: "Viator Products Search", website: "https://www.viator.com", status: "approved", notes: "Search for tours and activities by destination", hasApiIntegration: true, apiNotes: "POST /products/search | Auth: exp-api-key header", apiBaseUrl: "https://api.viator.com/partner", apiAuthType: "api_key", apiKeyName: "VIATOR_API_KEY" },
+        { programName: "Viator Destinations", website: "https://www.viator.com", status: "approved", notes: "Get list of all Viator destinations", hasApiIntegration: true, apiNotes: "GET /destinations | Auth: exp-api-key header", apiBaseUrl: "https://api.viator.com/partner", apiAuthType: "api_key", apiKeyName: "VIATOR_API_KEY" },
+        { programName: "Viator Attractions", website: "https://www.viator.com", status: "approved", notes: "Search attractions with bookable products", hasApiIntegration: true, apiNotes: "POST /attractions/search | Auth: exp-api-key header", apiBaseUrl: "https://api.viator.com/partner", apiAuthType: "api_key", apiKeyName: "VIATOR_API_KEY" },
+        { programName: "Viator Availability", website: "https://www.viator.com", status: "approved", notes: "Check real-time availability for products", hasApiIntegration: true, apiNotes: "POST /availability/schedules | Auth: exp-api-key header", apiBaseUrl: "https://api.viator.com/partner", apiAuthType: "api_key", apiKeyName: "VIATOR_API_KEY" },
+        { programName: "Viator Affiliate Links", website: "https://www.viator.com", status: "approved", notes: "Generate affiliate links for commission on bookings", hasApiIntegration: true, apiNotes: "Format: https://www.viator.com/tours/{productCode} | Earn commission on referrals", apiBaseUrl: "https://www.viator.com", apiAuthType: "affiliate", apiKeyName: "VIATOR_API_KEY" },
         { programName: "Apify Instagram Actor", website: "https://console.apify.com", status: "configured", notes: "Actor-level Instagram scraping configuration", hasApiIntegration: true, apiNotes: "Actor ID: 2chN8UQcH1CfxLRNE | POST /v2/acts/{id}/run-sync-get-dataset-items | Auth: Bearer APIFY_TOKEN", apiBaseUrl: "https://api.apify.com", apiAuthType: "bearer", apiKeyName: "APIFY_TOKEN" },
       ];
 

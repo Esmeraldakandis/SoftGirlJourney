@@ -70,6 +70,7 @@ MVP Complete with AI features and trip planning:
 - SerpAPI Search: `GET /api/search/destinations/:query`, `GET /api/search/hotels/:destination`, `GET /api/search/images/:destination`, `GET /api/search/events/:destination`, `GET /api/search/tripadvisor/:query`
 - SerpAPI Extended: `GET /api/search/yelp/:query`, `GET /api/search/travel-explore/:destination`, `GET /api/search/maps/:query`, `GET /api/search/maps-autocomplete/:query`, `GET /api/search/forums/:query`
 - Apify Instagram: `POST /api/admin/instagram/scrape` (requires APIFY_TOKEN)
+- Viator Partner API: `GET /api/viator/products/search`, `GET /api/viator/destinations`, `GET /api/viator/products/:productCode`, `GET /api/viator/attractions/search`, `GET /api/viator/availability/:productCode`
 - Client Portal: `GET /api/portal/trips/:tripId`
 
 ## Design Theme
@@ -89,6 +90,11 @@ MVP Complete with AI features and trip planning:
 - Email: esmeralakandis@soft-girl-living.com
 
 ## Recent Changes
+- December 2024: Added "Dream to Deal" engine - combines Instagram scrapes with Viator API for shoppable travel galleries with affiliate links
+- December 2024: Integrated Viator Partner API for tours, activities, and attractions with affiliate revenue model
+- December 2024: Added MuseumGallery component - Afar magazine-style immersive destination gallery with Framer Motion
+- December 2024: Created dedicated /deals and /services pages with proper routing
+- December 2024: Re-added Cultural Tours and Medical Trips categories with "Coming Soon" lock badges
 - December 2024: Expanded weather API to work globally for ANY city using Open-Meteo (free, no API key)
 - December 2024: Created interactive "Soft Girl Travel Studio" for Services with personas and step flow
 - December 2024: Enhanced Deals section with countdown timers, scarcity badges, testimonials, and email capture
