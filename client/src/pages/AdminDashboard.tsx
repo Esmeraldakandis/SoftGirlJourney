@@ -1931,19 +1931,24 @@ export default function AdminDashboard() {
 
                   <div className="border-t pt-4 space-y-3">
                     <Label>Direct Flight Search</Label>
+                    <p className="text-xs text-muted-foreground mb-2">
+                      Use 3-letter airport codes (e.g., JFK, LAX, EWR, MIA)
+                    </p>
                     <div className="grid grid-cols-2 gap-2">
                       <Input
-                        placeholder="From (JFK)"
+                        placeholder="EWR"
                         value={flightSearch.from}
-                        onChange={(e) => setFlightSearch({ ...flightSearch, from: e.target.value.toUpperCase() })}
-                        className="font-mono"
+                        onChange={(e) => setFlightSearch({ ...flightSearch, from: e.target.value.toUpperCase().slice(0, 3) })}
+                        className="font-mono uppercase"
+                        maxLength={3}
                         data-testid="input-flight-from"
                       />
                       <Input
-                        placeholder="To (LAX)"
+                        placeholder="LAX"
                         value={flightSearch.to}
-                        onChange={(e) => setFlightSearch({ ...flightSearch, to: e.target.value.toUpperCase() })}
-                        className="font-mono"
+                        onChange={(e) => setFlightSearch({ ...flightSearch, to: e.target.value.toUpperCase().slice(0, 3) })}
+                        className="font-mono uppercase"
+                        maxLength={3}
                         data-testid="input-flight-to"
                       />
                     </div>

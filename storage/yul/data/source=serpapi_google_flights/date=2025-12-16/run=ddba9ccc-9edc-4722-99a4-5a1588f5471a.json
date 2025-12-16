@@ -1,0 +1,1511 @@
+{
+  "provenance": {
+    "source": "serpapi_google_flights",
+    "run_id": "ddba9ccc-9edc-4722-99a4-5a1588f5471a",
+    "query": {
+      "departure_id": "JFK",
+      "arrival_id": "LAX",
+      "outbound_date": "2026-01-15",
+      "currency": "USD",
+      "hl": "en",
+      "gl": "us"
+    },
+    "called_at": "2025-12-16T22:51:16.569Z",
+    "endpoint": "https://serpapi.com/search?engine=google_flights"
+  },
+  "response": {
+    "search_metadata": {
+      "id": "6941e263f73581166e58cb26",
+      "status": "Success",
+      "json_endpoint": "https://serpapi.com/searches/f94ae4d944140f4d/6941e263f73581166e58cb26.json",
+      "created_at": "2025-12-16 22:51:15 UTC",
+      "processed_at": "2025-12-16 22:51:15 UTC",
+      "google_flights_url": "https://www.google.com/travel/flights?hl=en&gl=us&curr=USD&tfs=CBwQAhoeEgoyMDI2LTAxLTE1agcIARIDSkZLcgcIARIDTEFYQgEBSAFwAZgBAg&tfu=EgIIAQ",
+      "raw_html_file": "https://serpapi.com/searches/f94ae4d944140f4d/6941e263f73581166e58cb26.html",
+      "prettify_html_file": "https://serpapi.com/searches/f94ae4d944140f4d/6941e263f73581166e58cb26.prettify",
+      "total_time_taken": 0.61
+    },
+    "search_parameters": {
+      "engine": "google_flights",
+      "hl": "en",
+      "gl": "us",
+      "type": "2",
+      "departure_id": "JFK",
+      "arrival_id": "LAX",
+      "outbound_date": "2026-01-15",
+      "currency": "USD"
+    },
+    "best_flights": [
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 06:25"
+            },
+            "arrival_airport": {
+              "name": "Hartsfield-Jackson Atlanta International Airport",
+              "id": "ATL",
+              "time": "2026-01-15 09:28"
+            },
+            "duration": 183,
+            "airplane": "Airbus A321neo",
+            "airline": "Frontier",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/F9.png",
+            "travel_class": "Economy",
+            "flight_number": "F9 4817",
+            "legroom": "28 in",
+            "extensions": [
+              "Below average legroom (28 in)",
+              "Carbon emissions estimate: 91 kg"
+            ],
+            "often_delayed_by_over_30_min": true
+          },
+          {
+            "departure_airport": {
+              "name": "Hartsfield-Jackson Atlanta International Airport",
+              "id": "ATL",
+              "time": "2026-01-15 10:33"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 12:53"
+            },
+            "duration": 320,
+            "airplane": "Airbus A321neo",
+            "airline": "Frontier",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/F9.png",
+            "travel_class": "Economy",
+            "flight_number": "F9 4315",
+            "legroom": "28 in",
+            "extensions": [
+              "Below average legroom (28 in)",
+              "Carbon emissions estimate: 177 kg"
+            ]
+          }
+        ],
+        "layovers": [
+          {
+            "duration": 65,
+            "name": "Hartsfield-Jackson Atlanta International Airport",
+            "id": "ATL"
+          }
+        ],
+        "total_duration": 568,
+        "carbon_emissions": {
+          "this_flight": 268000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -26
+        },
+        "price": 92,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/F9.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZzFHT1RRNE1UZDhSamswTXpFMUdnb0lqVWNRQWhvRFZWTkVPQnh3alVjPSIsW1siSkZLIiwiMjAyNi0wMS0xNSIsIkFUTCIsbnVsbCwiRjkiLCI0ODE3Il0sWyJBVEwiLCIyMDI2LTAxLTE1IiwiTEFYIixudWxsLCJGOSIsIjQzMTUiXV1d"
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 11:00"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 14:37"
+            },
+            "duration": 397,
+            "airplane": "Airbus A321neo",
+            "airline": "Frontier",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/F9.png",
+            "travel_class": "Economy",
+            "flight_number": "F9 2503",
+            "legroom": "28 in",
+            "extensions": [
+              "Below average legroom (28 in)",
+              "Carbon emissions estimate: 256 kg"
+            ]
+          }
+        ],
+        "total_duration": 397,
+        "carbon_emissions": {
+          "this_flight": 257000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -29
+        },
+        "price": 130,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/F9.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1pHT1RJMU1ETWFDZ2pIWlJBQ0dnTlZVMFE0SEhESFpRPT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkY5IiwiMjUwMyJdXV0="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 21:29"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-16 00:50"
+            },
+            "duration": 381,
+            "airplane": "Airbus A320",
+            "airline": "JetBlue",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+            "travel_class": "Economy",
+            "flight_number": "B6 823",
+            "legroom": "33 in",
+            "extensions": [
+              "Above average legroom (33 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "Live TV",
+              "Carbon emissions estimate: 437 kg"
+            ],
+            "often_delayed_by_over_30_min": true
+          }
+        ],
+        "total_duration": 381,
+        "carbon_emissions": {
+          "this_flight": 437000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 21
+        },
+        "price": 154,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZDTmpneU14b0tDUFIzRUFJYUExVlRSRGdjY1BSMyIsW1siSkZLIiwiMjAyNi0wMS0xNSIsIkxBWCIsbnVsbCwiQjYiLCI4MjMiXV1d"
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 13:30"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 16:58"
+            },
+            "duration": 388,
+            "airplane": "Boeing 767",
+            "airline": "Delta",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+            "travel_class": "Economy",
+            "flight_number": "DL 747",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 244 kg"
+            ]
+          }
+        ],
+        "total_duration": 388,
+        "carbon_emissions": {
+          "this_flight": 245000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -32
+        },
+        "price": 179,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZFVERjME54b0xDTG1MQVJBQ0dnTlZVMFE0SEhDNWl3RT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkRMIiwiNzQ3Il1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 11:00"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 14:37"
+            },
+            "duration": 397,
+            "airplane": "Airbus A321",
+            "airline": "Volaris",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/Y4.png",
+            "travel_class": "Economy",
+            "flight_number": "Y4 2443",
+            "extensions": [
+              "Stream media to your device",
+              "Carbon emissions estimate: 359 kg"
+            ]
+          }
+        ],
+        "total_duration": 397,
+        "carbon_emissions": {
+          "this_flight": 360000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -1
+        },
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/Y4.png",
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1paTkRJME5ETTRIQT09IixbWyJKRksiLCIyMDI2LTAxLTE1IiwiTEFYIixudWxsLCJZNCIsIjI0NDMiXV1d"
+      }
+    ],
+    "other_flights": [
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 06:00"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 09:30"
+            },
+            "duration": 390,
+            "airplane": "Airbus A321 (Sharklets)",
+            "airline": "American",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+            "travel_class": "Economy",
+            "flight_number": "AA 171",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Wi-Fi for a fee",
+              "In-seat power & USB outlets",
+              "Stream media to your device",
+              "Carbon emissions estimate: 567 kg"
+            ]
+          }
+        ],
+        "total_duration": 390,
+        "carbon_emissions": {
+          "this_flight": 568000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 57
+        },
+        "price": 174,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZCUVRFM01Sb0xDTVdIQVJBQ0dnTlZVMFE0SEhERmh3RT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkFBIiwiMTcxIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 06:00"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 09:15"
+            },
+            "duration": 375,
+            "airplane": "Airbus A321neo",
+            "airline": "JetBlue",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+            "travel_class": "Economy",
+            "flight_number": "B6 123",
+            "legroom": "32 in",
+            "extensions": [
+              "Above average legroom (32 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 394 kg"
+            ]
+          }
+        ],
+        "total_duration": 375,
+        "carbon_emissions": {
+          "this_flight": 395000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 9
+        },
+        "price": 179,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZDTmpFeU14b0xDTG1MQVJBQ0dnTlZVMFE0SEhDNWl3RT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkI2IiwiMTIzIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 07:00"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 10:35"
+            },
+            "duration": 395,
+            "airplane": "Boeing 767",
+            "airline": "Delta",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+            "travel_class": "Economy",
+            "flight_number": "DL 742",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 244 kg"
+            ]
+          }
+        ],
+        "total_duration": 395,
+        "carbon_emissions": {
+          "this_flight": 245000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -32
+        },
+        "price": 199,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZFVERjME1ob0xDSWliQVJBQ0dnTlZVMFE0SEhDSW13RT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkRMIiwiNzQyIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 08:35"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 12:05"
+            },
+            "duration": 390,
+            "airplane": "Airbus A330",
+            "airline": "Delta",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+            "travel_class": "Economy",
+            "flight_number": "DL 713",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 316 kg"
+            ]
+          }
+        ],
+        "total_duration": 390,
+        "carbon_emissions": {
+          "this_flight": 316000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -13
+        },
+        "price": 199,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZFVERjeE14b0xDSWliQVJBQ0dnTlZVMFE0SEhDSW13RT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkRMIiwiNzEzIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 09:40"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 13:20"
+            },
+            "duration": 400,
+            "airplane": "Boeing 767",
+            "airline": "Delta",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+            "travel_class": "Economy",
+            "flight_number": "DL 773",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 244 kg"
+            ]
+          }
+        ],
+        "total_duration": 400,
+        "carbon_emissions": {
+          "this_flight": 245000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -32
+        },
+        "price": 199,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZFVERjM014b0xDSWliQVJBQ0dnTlZVMFE0SEhDSW13RT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkRMIiwiNzczIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 10:59"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 14:25"
+            },
+            "duration": 386,
+            "airplane": "Airbus A330",
+            "airline": "Delta",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+            "travel_class": "Economy",
+            "flight_number": "DL 767",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 316 kg"
+            ]
+          }
+        ],
+        "total_duration": 386,
+        "carbon_emissions": {
+          "this_flight": 316000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -13
+        },
+        "price": 199,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZFVERjMk54b0xDSWliQVJBQ0dnTlZVMFE0SEhDSW13RT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkRMIiwiNzY3Il1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 11:00"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 14:17"
+            },
+            "duration": 377,
+            "airplane": "Boeing 777",
+            "airline": "American",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+            "travel_class": "Economy",
+            "flight_number": "AA 3",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Wi-Fi for a fee",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 287 kg"
+            ]
+          }
+        ],
+        "total_duration": 377,
+        "carbon_emissions": {
+          "this_flight": 288000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -20
+        },
+        "price": 199,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ05CUVRNYUN3aUltd0VRQWhvRFZWTkVPQnh3aUpzQiIsW1siSkZLIiwiMjAyNi0wMS0xNSIsIkxBWCIsbnVsbCwiQUEiLCIzIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 21:00"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-16 00:31"
+            },
+            "duration": 391,
+            "airplane": "Airbus A321 (Sharklets)",
+            "airline": "American",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+            "travel_class": "Economy",
+            "flight_number": "AA 300",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Wi-Fi for a fee",
+              "In-seat power & USB outlets",
+              "Stream media to your device",
+              "Carbon emissions estimate: 567 kg"
+            ]
+          }
+        ],
+        "total_duration": 391,
+        "carbon_emissions": {
+          "this_flight": 568000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 57
+        },
+        "price": 199,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZCUVRNd01Cb0xDSWliQVJBQ0dnTlZVMFE0SEhDSW13RT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkFBIiwiMzAwIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 15:25"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 18:53"
+            },
+            "duration": 388,
+            "airplane": "Airbus A330",
+            "airline": "Delta",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+            "travel_class": "Economy",
+            "flight_number": "DL 738",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 316 kg"
+            ]
+          }
+        ],
+        "total_duration": 388,
+        "carbon_emissions": {
+          "this_flight": 316000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -13
+        },
+        "price": 229,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZFVERjek9Cb0xDTUN5QVJBQ0dnTlZVMFE0SEhEQXNnRT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkRMIiwiNzM4Il1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 08:01"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 11:25"
+            },
+            "duration": 384,
+            "airplane": "Airbus A320",
+            "airline": "JetBlue",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+            "travel_class": "Economy",
+            "flight_number": "B6 2223",
+            "legroom": "33 in",
+            "extensions": [
+              "Above average legroom (33 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "Live TV",
+              "Carbon emissions estimate: 437 kg"
+            ]
+          }
+        ],
+        "total_duration": 384,
+        "carbon_emissions": {
+          "this_flight": 437000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 21
+        },
+        "price": 244,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1pDTmpJeU1qTWFDd2ljdmdFUUFob0RWVk5FT0J4d25MNEIiLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkI2IiwiMjIyMyJdXV0="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 20:29"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 23:50"
+            },
+            "duration": 381,
+            "airplane": "Airbus A320",
+            "airline": "JetBlue",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+            "travel_class": "Economy",
+            "flight_number": "B6 1723",
+            "legroom": "32 in",
+            "extensions": [
+              "Above average legroom (32 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "Live TV",
+              "Carbon emissions estimate: 434 kg"
+            ],
+            "often_delayed_by_over_30_min": true
+          }
+        ],
+        "total_duration": 381,
+        "carbon_emissions": {
+          "this_flight": 435000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 20
+        },
+        "price": 244,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1pDTmpFM01qTWFDd2ljdmdFUUFob0RWVk5FT0J4d25MNEIiLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkI2IiwiMTcyMyJdXV0="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 09:30"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 12:53"
+            },
+            "duration": 383,
+            "airplane": "Airbus A321neo",
+            "airline": "American",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+            "travel_class": "Economy",
+            "flight_number": "AA 255",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Wi-Fi for a fee",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 330 kg"
+            ]
+          }
+        ],
+        "total_duration": 383,
+        "carbon_emissions": {
+          "this_flight": 330000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -9
+        },
+        "price": 259,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZCUVRJMU5Sb0xDUG5KQVJBQ0dnTlZVMFE0SEhENXlRRT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkFBIiwiMjU1Il1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 17:00"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 20:23"
+            },
+            "duration": 383,
+            "airplane": "Airbus A321 (Sharklets)",
+            "airline": "American",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+            "travel_class": "Economy",
+            "flight_number": "AA 302",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Wi-Fi for a fee",
+              "In-seat power & USB outlets",
+              "Stream media to your device",
+              "Carbon emissions estimate: 567 kg"
+            ],
+            "often_delayed_by_over_30_min": true
+          }
+        ],
+        "total_duration": 383,
+        "carbon_emissions": {
+          "this_flight": 568000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 57
+        },
+        "price": 259,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZCUVRNd01ob0xDUG5KQVJBQ0dnTlZVMFE0SEhENXlRRT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkFBIiwiMzAyIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 14:30"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 17:49"
+            },
+            "duration": 379,
+            "airplane": "Airbus A320",
+            "airline": "JetBlue",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+            "travel_class": "Economy",
+            "flight_number": "B6 723",
+            "legroom": "33 in",
+            "extensions": [
+              "Above average legroom (33 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "Live TV",
+              "Carbon emissions estimate: 437 kg"
+            ]
+          }
+        ],
+        "total_duration": 379,
+        "carbon_emissions": {
+          "this_flight": 437000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 21
+        },
+        "price": 289,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZDTmpjeU14b0xDTERoQVJBQ0dnTlZVMFE0SEhDdzRRRT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkI2IiwiNzIzIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 17:29"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 20:58"
+            },
+            "duration": 389,
+            "airplane": "Airbus A320",
+            "airline": "JetBlue",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+            "travel_class": "Economy",
+            "flight_number": "B6 2715",
+            "legroom": "33 in",
+            "extensions": [
+              "Above average legroom (33 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "Live TV",
+              "Carbon emissions estimate: 437 kg"
+            ]
+          }
+        ],
+        "total_duration": 389,
+        "carbon_emissions": {
+          "this_flight": 437000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 21
+        },
+        "price": 289,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1pDTmpJM01UVWFDd2l3NFFFUUFob0RWVk5FT0J4d3NPRUIiLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkI2IiwiMjcxNSJdXV0="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 18:20"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 22:05"
+            },
+            "duration": 405,
+            "airplane": "Boeing 767",
+            "airline": "Delta",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+            "travel_class": "Economy",
+            "flight_number": "DL 353",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 244 kg"
+            ],
+            "often_delayed_by_over_30_min": true
+          }
+        ],
+        "total_duration": 405,
+        "carbon_emissions": {
+          "this_flight": 245000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -32
+        },
+        "price": 289,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZFVERNMU14b0xDTERoQVJBQ0dnTlZVMFE0SEhDdzRRRT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkRMIiwiMzUzIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 19:29"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 22:51"
+            },
+            "duration": 382,
+            "airplane": "Airbus A320",
+            "airline": "JetBlue",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+            "travel_class": "Economy",
+            "flight_number": "B6 423",
+            "legroom": "33 in",
+            "extensions": [
+              "Above average legroom (33 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "Live TV",
+              "Carbon emissions estimate: 437 kg"
+            ],
+            "often_delayed_by_over_30_min": true
+          }
+        ],
+        "total_duration": 382,
+        "carbon_emissions": {
+          "this_flight": 437000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 21
+        },
+        "price": 289,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZDTmpReU14b0xDTERoQVJBQ0dnTlZVMFE0SEhDdzRRRT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkI2IiwiNDIzIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 19:45"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 23:21"
+            },
+            "duration": 396,
+            "airplane": "Boeing 767",
+            "airline": "Delta",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+            "travel_class": "Economy",
+            "flight_number": "DL 707",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 230 kg"
+            ]
+          }
+        ],
+        "total_duration": 396,
+        "carbon_emissions": {
+          "this_flight": 231000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -36
+        },
+        "price": 289,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZFVERjd054b0xDTERoQVJBQ0dnTlZVMFE0SEhDdzRRRT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkRMIiwiNzA3Il1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 15:30"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 18:53"
+            },
+            "duration": 383,
+            "airplane": "Airbus A321neo",
+            "airline": "American",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+            "travel_class": "Economy",
+            "flight_number": "AA 341",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Wi-Fi for a fee",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 330 kg"
+            ]
+          }
+        ],
+        "total_duration": 383,
+        "carbon_emissions": {
+          "this_flight": 330000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -9
+        },
+        "price": 318,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZCUVRNME1Sb0xDSVQ0QVJBQ0dnTlZVMFE0SEhDRStBRT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkFBIiwiMzQxIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 19:40"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 23:11"
+            },
+            "duration": 391,
+            "airplane": "Airbus A321 (Sharklets)",
+            "airline": "American",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+            "travel_class": "Economy",
+            "flight_number": "AA 117",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Wi-Fi for a fee",
+              "In-seat power & USB outlets",
+              "Stream media to your device",
+              "Carbon emissions estimate: 567 kg"
+            ],
+            "often_delayed_by_over_30_min": true
+          }
+        ],
+        "total_duration": 391,
+        "carbon_emissions": {
+          "this_flight": 568000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 57
+        },
+        "price": 318,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZCUVRFeE54b0xDSVQ0QVJBQ0dnTlZVMFE0SEhDRStBRT0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkFBIiwiMTE3Il1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 11:00"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 14:15"
+            },
+            "duration": 375,
+            "airplane": "Airbus A320",
+            "airline": "JetBlue",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+            "travel_class": "Economy",
+            "flight_number": "B6 223",
+            "legroom": "32 in",
+            "extensions": [
+              "Above average legroom (32 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "Live TV",
+              "Carbon emissions estimate: 434 kg"
+            ]
+          }
+        ],
+        "total_duration": 375,
+        "carbon_emissions": {
+          "this_flight": 435000,
+          "typical_for_this_route": 362000,
+          "difference_percent": 20
+        },
+        "price": 344,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZDTmpJeU14b0xDSzJNQWhBQ0dnTlZVMFE0SEhDdGpBST0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkI2IiwiMjIzIl1dXQ=="
+      },
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "John F. Kennedy International Airport",
+              "id": "JFK",
+              "time": "2026-01-15 16:55"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2026-01-15 20:15"
+            },
+            "duration": 380,
+            "airplane": "Airbus A330-900neo",
+            "airline": "Delta",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+            "travel_class": "Economy",
+            "flight_number": "DL 771",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Free Wi-Fi",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 208 kg"
+            ]
+          }
+        ],
+        "total_duration": 380,
+        "carbon_emissions": {
+          "this_flight": 208000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -43
+        },
+        "price": 369,
+        "type": "One way",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/DL.png",
+        "extensions": [
+          "Checked baggage for a fee"
+        ],
+        "booking_token": "WyJDalJJZWxObFUyeHlUV05LY1ZsQlFrRnpjM2RDUnkwdExTMHRMUzB0TFc5NVkyWXpPVUZCUVVGQlIyeENORzFSUlZOTGQwMUJFZ1ZFVERjM01Sb0xDUENmQWhBQ0dnTlZVMFE0SEhEd253ST0iLFtbIkpGSyIsIjIwMjYtMDEtMTUiLCJMQVgiLG51bGwsIkRMIiwiNzcxIl1dXQ=="
+      }
+    ],
+    "price_insights": {
+      "lowest_price": 92,
+      "price_level": "typical",
+      "typical_price_range": [
+        65,
+        200
+      ],
+      "price_history": [
+        [
+          1760673600,
+          124
+        ],
+        [
+          1760760000,
+          124
+        ],
+        [
+          1760846400,
+          124
+        ],
+        [
+          1760932800,
+          124
+        ],
+        [
+          1761019200,
+          124
+        ],
+        [
+          1761105600,
+          124
+        ],
+        [
+          1761192000,
+          124
+        ],
+        [
+          1761278400,
+          124
+        ],
+        [
+          1761364800,
+          124
+        ],
+        [
+          1761451200,
+          124
+        ],
+        [
+          1761537600,
+          124
+        ],
+        [
+          1761624000,
+          124
+        ],
+        [
+          1761710400,
+          124
+        ],
+        [
+          1761796800,
+          65
+        ],
+        [
+          1761883200,
+          65
+        ],
+        [
+          1761969600,
+          65
+        ],
+        [
+          1762056000,
+          65
+        ],
+        [
+          1762146000,
+          65
+        ],
+        [
+          1762232400,
+          65
+        ],
+        [
+          1762318800,
+          54
+        ],
+        [
+          1762405200,
+          54
+        ],
+        [
+          1762491600,
+          54
+        ],
+        [
+          1762578000,
+          54
+        ],
+        [
+          1762664400,
+          54
+        ],
+        [
+          1762750800,
+          54
+        ],
+        [
+          1762837200,
+          65
+        ],
+        [
+          1762923600,
+          54
+        ],
+        [
+          1763010000,
+          54
+        ],
+        [
+          1763096400,
+          54
+        ],
+        [
+          1763182800,
+          54
+        ],
+        [
+          1763269200,
+          54
+        ],
+        [
+          1763355600,
+          54
+        ],
+        [
+          1763442000,
+          54
+        ],
+        [
+          1763528400,
+          54
+        ],
+        [
+          1763614800,
+          54
+        ],
+        [
+          1763701200,
+          54
+        ],
+        [
+          1763787600,
+          97
+        ],
+        [
+          1763874000,
+          97
+        ],
+        [
+          1763960400,
+          97
+        ],
+        [
+          1764046800,
+          97
+        ],
+        [
+          1764133200,
+          97
+        ],
+        [
+          1764219600,
+          97
+        ],
+        [
+          1764306000,
+          97
+        ],
+        [
+          1764392400,
+          97
+        ],
+        [
+          1764478800,
+          97
+        ],
+        [
+          1764565200,
+          97
+        ],
+        [
+          1764651600,
+          97
+        ],
+        [
+          1764738000,
+          97
+        ],
+        [
+          1764824400,
+          97
+        ],
+        [
+          1764910800,
+          97
+        ],
+        [
+          1764997200,
+          97
+        ],
+        [
+          1765083600,
+          97
+        ],
+        [
+          1765170000,
+          55
+        ],
+        [
+          1765256400,
+          55
+        ],
+        [
+          1765342800,
+          55
+        ],
+        [
+          1765429200,
+          55
+        ],
+        [
+          1765515600,
+          44
+        ],
+        [
+          1765602000,
+          44
+        ],
+        [
+          1765688400,
+          44
+        ],
+        [
+          1765774800,
+          44
+        ],
+        [
+          1765861200,
+          92
+        ]
+      ]
+    },
+    "airports": [
+      {
+        "departure": [
+          {
+            "airport": {
+              "id": "JFK",
+              "name": "John F. Kennedy International Airport"
+            },
+            "city": "New York",
+            "country": "United States",
+            "country_code": "US",
+            "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcRa1dwH1NZQk4dsbPiyA9Vrq2RX75jXSZ-OkHn7NkLHl-11HercqDXoZ4p2cDxJkH6vca2degawrCzHEQ",
+            "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQEaUa9NsdPWGpAUGkTApkZDT_4M6_6V8wTcC0v1b1wJAJX-BuMSiipXbsoznGgcI1xLOc5QiTcR_xovexgjdOz0gqQe0tRQ9h0bUkZ07Q"
+          }
+        ],
+        "arrival": [
+          {
+            "airport": {
+              "id": "LAX",
+              "name": "Los Angeles International Airport"
+            },
+            "city": "Los Angeles",
+            "country": "United States",
+            "country_code": "US",
+            "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTFuS2Y5_b7ZIl-g2Hm7jnG7zoi2uk0CQltF_DFbp6gIzfYznnOB6uJm9d6ePT5PJO5XM1j8vigwCNxRA",
+            "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT4B0K7etaN3KgEgtU5dJajdcmLtB5QSDRYr4KqcwH1iWxMm7TIqwtcUTTHD5AmNyeeFIpVpTnbSDeuD_HVlkYzOam-TO9w1worRSGRTUo"
+          }
+        ]
+      }
+    ]
+  }
+}

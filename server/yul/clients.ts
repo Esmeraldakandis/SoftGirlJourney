@@ -28,11 +28,62 @@ export interface InstagramScraperParams {
   proxyConfig?: { useApifyProxy: boolean };
 }
 
+// Common airport codes for validation hints
+const AIRPORT_EXAMPLES: Record<string, string> = {
+  "new york": "JFK, LGA, EWR",
+  "newark": "EWR",
+  "new jersey": "EWR, TTN",
+  "los angeles": "LAX, BUR, SNA",
+  "chicago": "ORD, MDW",
+  "miami": "MIA, FLL",
+  "san francisco": "SFO, OAK, SJC",
+  "atlanta": "ATL",
+  "boston": "BOS",
+  "seattle": "SEA",
+  "denver": "DEN",
+  "las vegas": "LAS",
+  "orlando": "MCO",
+  "dallas": "DFW, DAL",
+  "houston": "IAH, HOU",
+  "phoenix": "PHX",
+  "honolulu": "HNL",
+  "maui": "OGG",
+  "aruba": "AUA",
+  "rio": "GIG, SDU",
+};
+
+// Validate IATA airport code format
+function validateAirportCode(code: string, fieldName: string): void {
+  const trimmed = code.trim().toUpperCase();
+  
+  // Check for 3-letter uppercase pattern or /m/ Google Maps ID
+  if (/^[A-Z]{3}$/.test(trimmed)) {
+    return; // Valid IATA code
+  }
+  if (trimmed.startsWith("/M/")) {
+    return; // Valid Google Maps location ID
+  }
+  
+  // Check if it's a common city name and suggest the code
+  const lower = code.toLowerCase().trim();
+  const suggestion = AIRPORT_EXAMPLES[lower];
+  
+  if (suggestion) {
+    throw new Error(`"${code}" is a city name. Use airport code instead: ${suggestion}`);
+  }
+  
+  throw new Error(`"${code}" is not a valid airport code for ${fieldName}. Use 3-letter IATA codes like JFK, LAX, EWR, etc.`);
+}
+
 // SerpAPI Google Flights Client
 export async function googleFlights(params: GoogleFlightsParams): Promise<any> {
   if (!SERPAPI_KEY) {
     throw new Error("SERPAPI_KEY not configured");
   }
+
+  // Validate airport codes before making API call
+  validateAirportCode(params.departure_id, "departure");
+  validateAirportCode(params.arrival_id, "arrival");
 
   const queryParams = new URLSearchParams({
     engine: "google_flights",
