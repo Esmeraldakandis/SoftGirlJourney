@@ -72,7 +72,7 @@ MVP Complete with AI features and trip planning:
 - Apify Instagram: `POST /api/admin/instagram/scrape` (requires APIFY_TOKEN)
 - Viator Partner API: `GET /api/viator/products/search`, `GET /api/viator/destinations`, `GET /api/viator/products/:productCode`, `GET /api/viator/attractions/search`, `GET /api/viator/availability/:productCode`
 - Client Portal: `GET /api/portal/trips/:tripId`
-- MailerLite: `GET /api/admin/mailerlite/status`, `GET /api/admin/mailerlite/groups`, `GET/POST /api/admin/mailerlite/subscribers`, `GET/POST /api/admin/mailerlite/campaigns`
+- Brevo (via mailerlite routes): `GET /api/admin/mailerlite/status`, `GET /api/admin/mailerlite/groups`, `GET/POST /api/admin/mailerlite/subscribers`, `GET/POST /api/admin/mailerlite/campaigns`
 - Yul Admin: `POST /api/admin/yul/command` - AI-powered admin commands for email marketing
 
 ## Design Theme
@@ -92,8 +92,8 @@ MVP Complete with AI features and trip planning:
 - Email: esmeralakandis@soft-girl-living.com
 
 ## Recent Changes
-- December 2024: Added Yul Smart Admin - floating chat assistant in admin dashboard for email marketing via MailerLite
-- December 2024: Integrated MailerLite API for bulk email campaigns, subscriber management, and lead syncing
+- December 2024: Added Yul Smart Admin - floating chat assistant in admin dashboard for email marketing via Brevo
+- December 2024: Integrated Brevo API (free tier: 300 emails/day) for bulk email campaigns, contact management, and lead syncing
 - December 2024: Streamlined admin dashboard to 6 tabs (removed standalone API Pipeline and Instagram tabs)
 - December 2024: Added "Dream to Deal" engine - combines Instagram scrapes with Viator API for shoppable travel galleries with affiliate links
 - December 2024: Integrated Viator Partner API for tours, activities, and attractions with affiliate revenue model

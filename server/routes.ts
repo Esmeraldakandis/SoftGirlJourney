@@ -1799,21 +1799,21 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
   });
 
   // ==========================================
-  // MailerLite API Integration
+  // Brevo (Sendinblue) API Integration
   // ==========================================
   
-  const MAILERLITE_API_KEY = process.env.MAILERLITE_API_KEY;
-  const MAILERLITE_BASE_URL = "https://connect.mailerlite.com/api";
+  const BREVO_API_KEY = process.env.BREVO_API_KEY;
+  const BREVO_BASE_URL = "https://api.brevo.com/v3";
   
-  async function mailerliteRequest(endpoint: string, method: string = "GET", body?: any) {
-    if (!MAILERLITE_API_KEY) {
-      throw new Error("MailerLite API key not configured");
+  async function brevoRequest(endpoint: string, method: string = "GET", body?: any) {
+    if (!BREVO_API_KEY) {
+      throw new Error("Brevo API key not configured");
     }
     
-    const response = await fetch(`${MAILERLITE_BASE_URL}${endpoint}`, {
+    const response = await fetch(`${BREVO_BASE_URL}${endpoint}`, {
       method,
       headers: {
-        "Authorization": `Bearer ${MAILERLITE_API_KEY}`,
+        "api-key": BREVO_API_KEY,
         "Content-Type": "application/json",
         "Accept": "application/json",
       },
@@ -1822,60 +1822,61 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
     
     if (!response.ok) {
       const error = await response.text();
-      throw new Error(`MailerLite API error: ${response.status} - ${error}`);
+      throw new Error(`Brevo API error: ${response.status} - ${error}`);
     }
     
     return response.json();
   }
   
-  // Check MailerLite connection status
+  // Check Brevo connection status
   app.get("/api/admin/mailerlite/status", requireAdmin, async (req, res) => {
     try {
-      if (!MAILERLITE_API_KEY) {
+      if (!BREVO_API_KEY) {
         return res.json({ connected: false, message: "API key not configured" });
       }
-      const account = await mailerliteRequest("/account");
-      res.json({ connected: true, account: account.data });
+      const account = await brevoRequest("/account");
+      res.json({ connected: true, account: { email: account.email, name: account.companyName } });
     } catch (error: any) {
       res.json({ connected: false, message: error.message });
     }
   });
   
-  // Get all subscriber groups
+  // Get all contact lists (Brevo calls them lists, not groups)
   app.get("/api/admin/mailerlite/groups", requireAdmin, async (req, res) => {
     try {
-      const groups = await mailerliteRequest("/groups");
-      res.json(groups.data);
+      const lists = await brevoRequest("/contacts/lists?limit=50");
+      res.json(lists.lists || []);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
   
-  // Get subscribers (with optional group filter)
+  // Get contacts (with optional list filter)
   app.get("/api/admin/mailerlite/subscribers", requireAdmin, async (req, res) => {
     try {
       const { group_id, limit = 100 } = req.query;
-      let endpoint = `/subscribers?limit=${limit}`;
+      let endpoint = `/contacts?limit=${limit}`;
       if (group_id) {
-        endpoint = `/groups/${group_id}/subscribers?limit=${limit}`;
+        endpoint = `/contacts/lists/${group_id}/contacts?limit=${limit}`;
       }
-      const subscribers = await mailerliteRequest(endpoint);
-      res.json(subscribers.data);
+      const contacts = await brevoRequest(endpoint);
+      res.json(contacts.contacts || []);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
   
-  // Add subscriber
+  // Add contact
   app.post("/api/admin/mailerlite/subscribers", requireAdmin, async (req, res) => {
     try {
-      const { email, fields, groups } = req.body;
-      const subscriber = await mailerliteRequest("/subscribers", "POST", {
+      const { email, attributes, listIds } = req.body;
+      const contact = await brevoRequest("/contacts", "POST", {
         email,
-        fields,
-        groups,
+        attributes: attributes || {},
+        listIds: listIds || [],
+        updateEnabled: true,
       });
-      res.json(subscriber.data);
+      res.json(contact);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1885,12 +1886,12 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
   app.get("/api/admin/mailerlite/campaigns", requireAdmin, async (req, res) => {
     try {
       const { status } = req.query;
-      let endpoint = "/campaigns";
+      let endpoint = "/emailCampaigns?limit=50";
       if (status) {
-        endpoint += `?filter[status]=${status}`;
+        endpoint += `&status=${status}`;
       }
-      const campaigns = await mailerliteRequest(endpoint);
-      res.json(campaigns.data);
+      const campaigns = await brevoRequest(endpoint);
+      res.json(campaigns.campaigns || []);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1899,30 +1900,29 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
   // Create and optionally send a campaign
   app.post("/api/admin/mailerlite/campaigns", requireAdmin, async (req, res) => {
     try {
-      const { name, subject, from_email, from_name, content, group_ids, send_immediately } = req.body;
+      const { name, subject, from_email, from_name, content, list_ids, send_immediately } = req.body;
       
       // Create campaign
-      const campaign = await mailerliteRequest("/campaigns", "POST", {
-        name,
-        type: "regular",
-        emails: [{
-          subject,
-          from: from_email || "esmeralakandis@soft-girl-living.com",
-          from_name: from_name || "Soft Girl Travels",
-          content,
-        }],
-        groups: group_ids || [],
+      const campaign = await brevoRequest("/emailCampaigns", "POST", {
+        name: name || `Campaign ${new Date().toLocaleDateString()}`,
+        subject,
+        sender: {
+          email: from_email || "esmeralakandis@soft-girl-living.com",
+          name: from_name || "Soft Girl Travels",
+        },
+        htmlContent: content,
+        recipients: {
+          listIds: list_ids || [],
+        },
       });
       
       // Send if requested
-      if (send_immediately && campaign.data?.id) {
-        await mailerliteRequest(`/campaigns/${campaign.data.id}/schedule`, "POST", {
-          delivery: "instant",
-        });
-        return res.json({ ...campaign.data, sent: true });
+      if (send_immediately && campaign.id) {
+        await brevoRequest(`/emailCampaigns/${campaign.id}/sendNow`, "POST");
+        return res.json({ ...campaign, sent: true });
       }
       
-      res.json(campaign.data);
+      res.json(campaign);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1940,65 +1940,66 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
       // Parse admin commands
       const lowerMessage = message.toLowerCase().trim();
       
-      // Command: Check MailerLite status
-      if (lowerMessage.includes("mailerlite status") || lowerMessage.includes("email status")) {
-        if (!MAILERLITE_API_KEY) {
+      // Command: Check Brevo status
+      if (lowerMessage.includes("brevo status") || lowerMessage.includes("email status") || lowerMessage.includes("mailerlite status")) {
+        if (!BREVO_API_KEY) {
           return res.json({
-            response: "MailerLite is not connected yet. Please add your MAILERLITE_API_KEY in the Secrets tab to enable email campaigns.",
+            response: "Brevo is not connected yet. Please add your BREVO_API_KEY in the Secrets tab to enable email campaigns. You can get it from your Brevo dashboard at SMTP & API > API Keys.",
             action: null,
           });
         }
         try {
-          const account = await mailerliteRequest("/account");
-          const groups = await mailerliteRequest("/groups");
+          const account = await brevoRequest("/account");
+          const lists = await brevoRequest("/contacts/lists?limit=50");
           return res.json({
-            response: `MailerLite is connected! Account: ${account.data.email}. You have ${groups.data.length} subscriber groups. Would you like me to list them?`,
-            action: "mailerlite_status",
-            data: { account: account.data, groups: groups.data },
+            response: `Brevo is connected! Account: ${account.email}. You have ${(lists.lists || []).length} contact lists. Would you like me to list them?`,
+            action: "brevo_status",
+            data: { account, lists: lists.lists || [] },
           });
         } catch (err: any) {
           return res.json({
-            response: `There was an issue connecting to MailerLite: ${err.message}`,
+            response: `There was an issue connecting to Brevo: ${err.message}`,
             action: null,
           });
         }
       }
       
       // Command: List subscribers
-      if (lowerMessage.includes("list subscribers") || lowerMessage.includes("show subscribers")) {
-        if (!MAILERLITE_API_KEY) {
+      if (lowerMessage.includes("list subscribers") || lowerMessage.includes("show subscribers") || lowerMessage.includes("list contacts")) {
+        if (!BREVO_API_KEY) {
           return res.json({
-            response: "MailerLite is not connected. Add your API key first!",
+            response: "Brevo is not connected. Add your API key first!",
             action: null,
           });
         }
-        const subscribers = await mailerliteRequest("/subscribers?limit=50");
+        const contacts = await brevoRequest("/contacts?limit=50");
+        const contactList = contacts.contacts || [];
         return res.json({
-          response: `You have ${subscribers.data.length} subscribers. Here are the most recent ones: ${subscribers.data.slice(0, 5).map((s: any) => s.email).join(", ")}${subscribers.data.length > 5 ? "..." : ""}`,
+          response: `You have ${contactList.length} contacts. Here are the most recent ones: ${contactList.slice(0, 5).map((s: any) => s.email).join(", ")}${contactList.length > 5 ? "..." : ""}`,
           action: "list_subscribers",
-          data: subscribers.data,
+          data: contactList,
         });
       }
       
       // Command: Send campaign
       if (lowerMessage.includes("send email") || lowerMessage.includes("send campaign") || lowerMessage.includes("email blast")) {
-        if (!MAILERLITE_API_KEY) {
+        if (!BREVO_API_KEY) {
           return res.json({
-            response: "MailerLite is not connected. I need your API key to send emails!",
+            response: "Brevo is not connected. I need your API key to send emails!",
             action: null,
           });
         }
         return res.json({
-          response: "I can help you send an email campaign! To create one, I'll need:\n\n1. **Subject line** - What's the email about?\n2. **Content** - What should the email say?\n3. **Audience** - Who should receive it?\n\nTell me more about what you'd like to send!",
+          response: "I can help you send an email campaign! To create one, I'll need:\n\n1. **Subject line** - What's the email about?\n2. **Content** - What should the email say?\n3. **Audience** - Which contact list should receive it?\n\nTell me more about what you'd like to send!",
           action: "campaign_wizard",
           data: { step: "start" },
         });
       }
       
       // Command: Add subscriber from survey
-      if (lowerMessage.includes("add subscriber") || lowerMessage.includes("sync leads")) {
+      if (lowerMessage.includes("add subscriber") || lowerMessage.includes("sync leads") || lowerMessage.includes("add contact")) {
         return res.json({
-          response: "I can sync your survey leads to MailerLite! Would you like me to:\n\n1. **Sync all leads** - Add everyone who's chatted with me\n2. **Sync qualified leads** - Only add people who completed the survey\n3. **Sync by destination** - Add leads interested in specific destinations",
+          response: "I can sync your survey leads to Brevo! Would you like me to:\n\n1. **Sync all leads** - Add everyone who's chatted with me\n2. **Sync qualified leads** - Only add people who completed the survey\n3. **Sync by destination** - Add leads interested in specific destinations",
           action: "sync_leads_wizard",
           data: { step: "choose_type" },
         });
@@ -2014,14 +2015,14 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
             content: `You are Yul, the admin assistant for Soft Girl Travels. You're helping Esmeralda manage her travel agency.
 
 You can help with:
-- Email marketing (MailerLite) - "check mailerlite status", "list subscribers", "send campaign"
-- Lead management - "sync leads", "add subscriber"
+- Email marketing (Brevo) - "check email status", "list contacts", "send campaign"
+- Lead management - "sync leads", "add contact"
 - Client updates - "show clients", "update trip"
 
 If the user asks something you can't do, suggest one of your capabilities. Keep responses friendly and concise.
 
 Current capabilities status:
-- MailerLite: ${MAILERLITE_API_KEY ? "Connected" : "Not configured (needs API key)"}`,
+- Brevo Email: ${BREVO_API_KEY ? "Connected" : "Not configured (needs API key)"}`,
           },
           { role: "user", content: message },
         ],

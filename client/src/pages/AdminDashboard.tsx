@@ -95,7 +95,7 @@ export default function AdminDashboard() {
   const [yulOpen, setYulOpen] = useState(false);
   const [yulMessage, setYulMessage] = useState("");
   const [yulHistory, setYulHistory] = useState<Array<{ role: "user" | "assistant"; content: string; action?: string; data?: any }>>([
-    { role: "assistant", content: "Hey Esmeralda! I'm Yul, your admin assistant. I can help you with:\n\n- **Email campaigns** - \"check mailerlite status\", \"send campaign\"\n- **Subscribers** - \"list subscribers\", \"sync leads\"\n- **Marketing** - \"email blast to prospects\"\n\nWhat would you like to do?" }
+    { role: "assistant", content: "Hey Esmeralda! I'm Yul, your admin assistant. I can help you with:\n\n- **Email campaigns** - \"check email status\", \"send campaign\"\n- **Contacts** - \"list contacts\", \"sync leads\"\n- **Marketing** - \"email blast to prospects\"\n\nPowered by Brevo (free tier: 300 emails/day)!" }
   ]);
   const [yulLoading, setYulLoading] = useState(false);
   
