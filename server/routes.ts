@@ -876,6 +876,120 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
     }
   });
 
+  // ============ WEATHER API ROUTES ============
+  
+  // Public: Get weather for a destination
+  app.get("/api/weather/:destination", async (req, res) => {
+    try {
+      const destination = req.params.destination.toLowerCase();
+      
+      // Map destinations to coordinates (lat, lon)
+      const destinationCoords: Record<string, { lat: number; lon: number; gridpoint?: string }> = {
+        "arizona": { lat: 34.87, lon: -111.76 }, // Sedona
+        "sedona": { lat: 34.87, lon: -111.76 },
+        "north carolina": { lat: 35.60, lon: -82.55 }, // Asheville
+        "asheville": { lat: 35.60, lon: -82.55 },
+        "hawaii": { lat: 21.31, lon: -157.86 }, // Honolulu
+        "oahu": { lat: 21.31, lon: -157.86 },
+        "maui": { lat: 20.80, lon: -156.32 },
+        "aruba": { lat: 12.52, lon: -69.97 },
+        "curacao": { lat: 12.17, lon: -68.99 },
+        "bonaire": { lat: 12.20, lon: -68.26 },
+        "brazil": { lat: -22.91, lon: -43.17 }, // Rio
+        "rio": { lat: -22.91, lon: -43.17 },
+        "rio de janeiro": { lat: -22.91, lon: -43.17 },
+      };
+
+      const coords = destinationCoords[destination];
+      if (!coords) {
+        return res.status(404).json({ error: "Destination not found", available: Object.keys(destinationCoords) });
+      }
+
+      // For US locations, use weather.gov
+      // For international, we'll return simulated data (NOAA only covers US)
+      const isUS = ["arizona", "sedona", "north carolina", "asheville", "hawaii", "oahu", "maui"].includes(destination);
+
+      if (isUS) {
+        try {
+          // First get the grid point for the location
+          const pointsResponse = await fetch(
+            `https://api.weather.gov/points/${coords.lat},${coords.lon}`,
+            { headers: { "User-Agent": "(Soft Girl Travels, esmeralakandis@soft-girl-living.com)" } }
+          );
+          
+          if (!pointsResponse.ok) {
+            throw new Error("Failed to get weather grid point");
+          }
+          
+          const pointsData = await pointsResponse.json();
+          const forecastUrl = pointsData.properties?.forecast;
+          
+          if (!forecastUrl) {
+            throw new Error("No forecast URL available");
+          }
+
+          // Get the forecast
+          const forecastResponse = await fetch(forecastUrl, {
+            headers: { "User-Agent": "(Soft Girl Travels, esmeralakandis@soft-girl-living.com)" }
+          });
+          
+          if (!forecastResponse.ok) {
+            throw new Error("Failed to get forecast");
+          }
+          
+          const forecastData = await forecastResponse.json();
+          const currentPeriod = forecastData.properties?.periods?.[0];
+          
+          res.json({
+            destination: req.params.destination,
+            location: currentPeriod?.name || destination,
+            temperature: currentPeriod?.temperature,
+            temperatureUnit: currentPeriod?.temperatureUnit,
+            conditions: currentPeriod?.shortForecast,
+            detailedForecast: currentPeriod?.detailedForecast,
+            isDaytime: currentPeriod?.isDaytime,
+            windSpeed: currentPeriod?.windSpeed,
+            windDirection: currentPeriod?.windDirection,
+            icon: currentPeriod?.icon,
+            source: "NOAA/NWS"
+          });
+        } catch (weatherError) {
+          // Fallback to simulated data if API fails
+          res.json({
+            destination: req.params.destination,
+            temperature: destination.includes("hawaii") || destination.includes("maui") ? 78 : destination.includes("arizona") ? 85 : 72,
+            temperatureUnit: "F",
+            conditions: destination.includes("hawaii") ? "Partly Cloudy with Tropical Breezes" : 
+                        destination.includes("arizona") ? "Sunny and Warm" : "Pleasant Mountain Weather",
+            source: "simulated"
+          });
+        }
+      } else {
+        // International destinations - simulated weather (NOAA doesn't cover these)
+        const weatherData: Record<string, { temp: number; conditions: string }> = {
+          "aruba": { temp: 84, conditions: "Sunny with Gentle Trade Winds" },
+          "curacao": { temp: 82, conditions: "Warm with Light Clouds" },
+          "bonaire": { temp: 83, conditions: "Clear Skies, Perfect for Diving" },
+          "brazil": { temp: 79, conditions: "Warm and Humid, Beach Weather" },
+          "rio": { temp: 79, conditions: "Sunny with Coastal Breeze" },
+          "rio de janeiro": { temp: 79, conditions: "Sunny with Coastal Breeze" },
+        };
+        
+        const data = weatherData[destination] || { temp: 75, conditions: "Pleasant" };
+        
+        res.json({
+          destination: req.params.destination,
+          temperature: data.temp,
+          temperatureUnit: "F",
+          conditions: data.conditions,
+          source: "simulated"
+        });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch weather data" });
+    }
+  });
+
   // ============ AFFILIATE PROGRAM ROUTES ============
   
   // Admin: Get all affiliate programs

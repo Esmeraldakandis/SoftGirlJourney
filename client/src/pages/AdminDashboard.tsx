@@ -11,8 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X } from "lucide-react";
-import { Booking, Tour, BlogPost, Client, ClientTrip, TripDay, TripActivity } from "@shared/schema";
+import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap } from "lucide-react";
+import { Booking, Tour, BlogPost, Client, ClientTrip, TripDay, TripActivity, AffiliateProgram } from "@shared/schema";
 import { format } from "date-fns";
 import { Link } from "wouter";
 import { useState } from "react";
@@ -117,6 +117,38 @@ export default function AdminDashboard() {
   const { data: tripDetails } = useQuery<TripWithDetails>({
     queryKey: ["/api/admin/trips", selectedTrip?.id],
     enabled: !!selectedTrip?.id,
+  });
+
+  const { data: affiliates, isLoading: affiliatesLoading } = useQuery<AffiliateProgram[]>({
+    queryKey: ["/api/admin/affiliates"],
+  });
+
+  const seedAffiliatesMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/admin/affiliates/seed", {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/affiliates"] });
+      toast({ title: `Pipeline loaded! ${data.created?.length || 0} programs imported.` });
+    },
+    onError: () => {
+      toast({ title: "Failed to seed affiliates", variant: "destructive" });
+    },
+  });
+
+  const updateAffiliateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const response = await apiRequest("PATCH", `/api/admin/affiliates/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/affiliates"] });
+      toast({ title: "Affiliate program updated!" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update affiliate", variant: "destructive" });
+    },
   });
 
   const createBlogMutation = useMutation({
@@ -595,6 +627,10 @@ export default function AdminDashboard() {
             <TabsTrigger value="blog" data-testid="tab-blog">
               <FileText className="w-4 h-4 mr-2" />
               Blog
+            </TabsTrigger>
+            <TabsTrigger value="affiliates" data-testid="tab-affiliates">
+              <Link2 className="w-4 h-4 mr-2" />
+              API Pipeline
             </TabsTrigger>
           </TabsList>
 
@@ -1336,6 +1372,173 @@ export default function AdminDashboard() {
                     <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
                     <p>No blog posts yet</p>
                     <p className="text-sm">Click "New Post" to create your first post!</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="affiliates">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Link2 className="h-5 w-5 text-primary" />
+                    API & Affiliate Pipeline
+                  </CardTitle>
+                  <CardDescription>Manage your travel API integrations and affiliate partnerships</CardDescription>
+                </div>
+                <Button 
+                  onClick={() => seedAffiliatesMutation.mutate()}
+                  disabled={seedAffiliatesMutation.isPending}
+                  data-testid="button-seed-affiliates"
+                >
+                  {seedAffiliatesMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Zap className="w-4 h-4 mr-2" />
+                  )}
+                  Load Pipeline Data
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {affiliatesLoading ? (
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  </div>
+                ) : affiliates && affiliates.length > 0 ? (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                      <Card className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
+                        <CardContent className="p-4">
+                          <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+                            {affiliates.filter(a => a.status === "approved").length}
+                          </div>
+                          <p className="text-sm text-green-600 dark:text-green-400">Approved</p>
+                        </CardContent>
+                      </Card>
+                      <Card className="bg-yellow-50 dark:bg-yellow-950/20 border-yellow-200 dark:border-yellow-800">
+                        <CardContent className="p-4">
+                          <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">
+                            {affiliates.filter(a => a.status === "not_applied").length}
+                          </div>
+                          <p className="text-sm text-yellow-600 dark:text-yellow-400">Not Applied</p>
+                        </CardContent>
+                      </Card>
+                      <Card className="bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800">
+                        <CardContent className="p-4">
+                          <div className="text-2xl font-bold text-red-600 dark:text-red-400">
+                            {affiliates.filter(a => a.status === "declined").length}
+                          </div>
+                          <p className="text-sm text-red-600 dark:text-red-400">Declined</p>
+                        </CardContent>
+                      </Card>
+                      <Card className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                        <CardContent className="p-4">
+                          <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                            {affiliates.filter(a => a.hasApiIntegration).length}
+                          </div>
+                          <p className="text-sm text-blue-600 dark:text-blue-400">With API</p>
+                        </CardContent>
+                      </Card>
+                    </div>
+                    
+                    <ScrollArea className="h-[500px]">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Program</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>API</TableHead>
+                            <TableHead>Notes</TableHead>
+                            <TableHead>Actions</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {affiliates.map((program) => (
+                            <TableRow key={program.id} data-testid={`row-affiliate-${program.id}`}>
+                              <TableCell>
+                                <div className="flex flex-col gap-1">
+                                  <span className="font-medium">{program.programName}</span>
+                                  <a 
+                                    href={program.website} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer" 
+                                    className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1"
+                                  >
+                                    <Globe className="w-3 h-3" />
+                                    Visit Site
+                                    <ExternalLink className="w-3 h-3" />
+                                  </a>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <Badge 
+                                  variant={
+                                    program.status === "approved" ? "default" :
+                                    program.status === "declined" ? "destructive" :
+                                    "secondary"
+                                  }
+                                  className={program.status === "approved" ? "bg-green-500" : ""}
+                                >
+                                  {program.status === "not_applied" ? "Not Applied" : program.status}
+                                </Badge>
+                                {program.declineReason && (
+                                  <p className="text-xs text-muted-foreground mt-1">{program.declineReason}</p>
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                {program.hasApiIntegration ? (
+                                  <div className="flex flex-col gap-1">
+                                    <Badge variant="outline" className="text-green-600 border-green-300 w-fit">
+                                      <Check className="w-3 h-3 mr-1" /> API Ready
+                                    </Badge>
+                                    <span className="text-xs text-muted-foreground">{program.apiAuthType}</span>
+                                    {program.apiKeyName && (
+                                      <code className="text-xs bg-muted px-1 rounded">{program.apiKeyName}</code>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <Badge variant="outline" className="text-muted-foreground">
+                                    <X className="w-3 h-3 mr-1" /> No API
+                                  </Badge>
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                <p className="text-sm max-w-[200px] truncate">{program.notes}</p>
+                                {program.apiNotes && (
+                                  <p className="text-xs text-muted-foreground max-w-[200px] truncate mt-1">{program.apiNotes}</p>
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-1">
+                                  {program.hasApiIntegration && (
+                                    <Button
+                                      size="sm"
+                                      variant={program.isActive ? "default" : "outline"}
+                                      onClick={() => updateAffiliateMutation.mutate({ 
+                                        id: program.id, 
+                                        data: { isActive: !program.isActive } 
+                                      })}
+                                      disabled={updateAffiliateMutation.isPending}
+                                      data-testid={`button-toggle-${program.id}`}
+                                    >
+                                      {program.isActive ? "Active" : "Activate"}
+                                    </Button>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </ScrollArea>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Link2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                    <p>No affiliate programs loaded</p>
+                    <p className="text-sm">Click "Load Pipeline Data" to import your CSV data!</p>
                   </div>
                 )}
               </CardContent>
