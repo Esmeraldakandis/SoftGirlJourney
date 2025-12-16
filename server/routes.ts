@@ -2168,6 +2168,198 @@ Current capabilities status:
       res.status(500).json({ error: error.message });
     }
   });
+  
+  // =====================
+  // Zero Dry Weeks Policy Endpoints
+  // =====================
+  
+  // Import Zero Dry Weeks module
+  const zdw = await import("./yul/zero-dry-weeks");
+  
+  // Get Zero Dry Weeks status and stats
+  app.get("/api/admin/yul/zdw/status", requireAdmin, async (req, res) => {
+    try {
+      const stats = zdw.getExecutionStats();
+      const config = zdw.getConfig();
+      const healthCheck = zdw.checkArmHealth();
+      
+      res.json({
+        config,
+        stats,
+        armHealth: {
+          needsInjection: healthCheck.needsInjection,
+          lowPerformingCount: healthCheck.lowPerformingArms.length,
+          category: healthCheck.category,
+        },
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Generate 7-day weekly plan
+  app.post("/api/admin/yul/zdw/plan", requireAdmin, async (req, res) => {
+    try {
+      const bandit = yulOrchestrator.getBandit();
+      const config = req.body.config ? { ...zdw.DEFAULT_ZDW_CONFIG, ...req.body.config } : undefined;
+      const plans = zdw.generateWeeklyPlan(bandit, config);
+      
+      res.json({
+        success: true,
+        plans: plans.map(p => ({
+          date: p.date,
+          totalAllocations: p.allocations.length,
+          flights: p.allocations.filter(a => a.category === "flights").length,
+          instagram: p.allocations.filter(a => a.category === "instagram").length,
+          explorations: p.allocations.filter(a => a.isExploration).length,
+        })),
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Execute next allocation from today's plan
+  app.post("/api/admin/yul/zdw/execute-next", requireAdmin, async (req, res) => {
+    try {
+      const allocation = zdw.getNextAllocation();
+      
+      if (!allocation) {
+        return res.json({ 
+          success: false, 
+          message: "No pending allocations for today. Generate a new plan or wait for tomorrow.",
+          stats: zdw.getExecutionStats(),
+        });
+      }
+      
+      const startTime = Date.now();
+      let success = true;
+      let reward = 0;
+      let details = "";
+      
+      try {
+        // Execute the specific arm from the allocation (not bandit-selected)
+        const result = await yulOrchestrator.executeArm(allocation.armId);
+        reward = result.reward || 0;
+        details = result.details || "Executed successfully";
+      } catch (err: any) {
+        success = false;
+        details = err.message;
+      }
+      
+      const latencyMs = Date.now() - startTime;
+      zdw.recordExecution(allocation, success, reward, details, latencyMs);
+      
+      res.json({
+        success,
+        allocation,
+        reward,
+        details,
+        latencyMs,
+        stats: zdw.getExecutionStats(),
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Execute batch of allocations (auto-run mode)
+  app.post("/api/admin/yul/zdw/execute-batch", requireAdmin, async (req, res) => {
+    try {
+      const { count = 5 } = req.body;
+      const results: any[] = [];
+      
+      for (let i = 0; i < Math.min(count, 20); i++) {
+        const allocation = zdw.getNextAllocation();
+        if (!allocation) break;
+        
+        const startTime = Date.now();
+        let success = true;
+        let reward = 0;
+        let details = "";
+        
+        try {
+          // Execute the specific arm from the allocation
+          const result = await yulOrchestrator.executeArm(allocation.armId);
+          reward = result.reward || 0;
+          details = result.details || "OK";
+        } catch (err: any) {
+          success = false;
+          details = err.message;
+        }
+        
+        const latencyMs = Date.now() - startTime;
+        zdw.recordExecution(allocation, success, reward, details, latencyMs);
+        
+        results.push({ allocation, success, reward, latencyMs });
+        
+        // Small delay to avoid rate limits
+        await new Promise(r => setTimeout(r, 500));
+      }
+      
+      res.json({
+        executed: results.length,
+        results,
+        stats: zdw.getExecutionStats(),
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Check arm health and inject new arms if needed
+  app.post("/api/admin/yul/zdw/check-health", requireAdmin, async (req, res) => {
+    try {
+      const healthCheck = zdw.checkArmHealth();
+      
+      if (!healthCheck.needsInjection) {
+        return res.json({
+          needsInjection: false,
+          message: "All arms are performing well",
+        });
+      }
+      
+      // Generate and inject new arms
+      const newArms = zdw.generateNewArms(healthCheck.category!, 3);
+      
+      for (const arm of newArms) {
+        yulOrchestrator.addCustomArm(arm.id, arm.config);
+      }
+      
+      res.json({
+        needsInjection: true,
+        injectedArms: newArms.map(a => ({ id: a.id, label: a.config.label })),
+        lowPerformingArms: healthCheck.lowPerformingArms.map(h => ({
+          armId: h.armId,
+          avgReward: h.avgReward,
+          consecutiveFailures: h.consecutiveFailures,
+        })),
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Get run ledger (execution history)
+  app.get("/api/admin/yul/zdw/ledger", requireAdmin, async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const ledger = zdw.getRunLedger(limit);
+      res.json({ ledger });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Update ZDW config
+  app.patch("/api/admin/yul/zdw/config", requireAdmin, async (req, res) => {
+    try {
+      zdw.updateConfig(req.body);
+      res.json({ success: true, config: zdw.getConfig() });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
 
   return httpServer;
 }

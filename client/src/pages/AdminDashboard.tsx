@@ -107,6 +107,11 @@ export default function AdminDashboard() {
   const [flightLoading, setFlightLoading] = useState(false);
   const [banditResults, setBanditResults] = useState<any[]>([]);
   
+  // Zero Dry Weeks state
+  const [zdwStatus, setZdwStatus] = useState<any>(null);
+  const [zdwLoading, setZdwLoading] = useState(false);
+  const [weeklyPlan, setWeeklyPlan] = useState<any>(null);
+  
   const [blogForm, setBlogForm] = useState({
     title: "",
     slug: "",
@@ -2111,6 +2116,242 @@ export default function AdminDashboard() {
                       )}
                     </TabsContent>
                   </Tabs>
+                </CardContent>
+              </Card>
+              
+              {/* Zero Dry Weeks Control Panel */}
+              <Card className="lg:col-span-3 mt-6">
+                <CardHeader className="flex flex-row items-center justify-between gap-4">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Calendar className="h-5 w-5 text-primary" />
+                      Zero Dry Weeks Scheduler
+                    </CardTitle>
+                    <CardDescription>
+                      Automated daily optimization with 7-day planning
+                    </CardDescription>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={async () => {
+                      setZdwLoading(true);
+                      try {
+                        const res = await apiRequest("GET", "/api/admin/yul/zdw/status");
+                        const data = await res.json();
+                        setZdwStatus(data);
+                      } catch (err: any) {
+                        toast({ title: "Error", description: err.message, variant: "destructive" });
+                      } finally {
+                        setZdwLoading(false);
+                      }
+                    }}
+                    disabled={zdwLoading}
+                    data-testid="button-refresh-zdw"
+                  >
+                    {zdwLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Refresh Status"}
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {/* Stats Panel */}
+                    <Card className="bg-muted/30">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm">Daily Progress</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {zdwStatus?.stats ? (
+                          <>
+                            <div>
+                              <div className="flex justify-between text-sm mb-1">
+                                <span>Flights</span>
+                                <span className="font-mono">{zdwStatus.stats.quotaStatus?.flights?.used || 0}/{zdwStatus.stats.quotaStatus?.flights?.daily || 20}</span>
+                              </div>
+                              <Progress value={(zdwStatus.stats.quotaStatus?.flights?.used / zdwStatus.stats.quotaStatus?.flights?.daily) * 100 || 0} className="h-2" />
+                            </div>
+                            <div>
+                              <div className="flex justify-between text-sm mb-1">
+                                <span>Instagram</span>
+                                <span className="font-mono">{zdwStatus.stats.quotaStatus?.instagram?.used || 0}/{zdwStatus.stats.quotaStatus?.instagram?.daily || 20}</span>
+                              </div>
+                              <Progress value={(zdwStatus.stats.quotaStatus?.instagram?.used / zdwStatus.stats.quotaStatus?.instagram?.daily) * 100 || 0} className="h-2" />
+                            </div>
+                            <div className="pt-2 border-t text-xs text-muted-foreground space-y-1">
+                              <p>Explorations: {zdwStatus.stats.todayExplorations || 0}</p>
+                              <p>Exploitations: {zdwStatus.stats.todayExploitations || 0}</p>
+                            </div>
+                          </>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">Click Refresh to load status</p>
+                        )}
+                      </CardContent>
+                    </Card>
+                    
+                    {/* Arm Health */}
+                    <Card className="bg-muted/30">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm">Arm Health</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {zdwStatus?.armHealth ? (
+                          <>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm">Status:</span>
+                              <Badge variant={zdwStatus.armHealth.needsInjection ? "destructive" : "default"}>
+                                {zdwStatus.armHealth.needsInjection ? "Needs Injection" : "Healthy"}
+                              </Badge>
+                            </div>
+                            {zdwStatus.armHealth.lowPerformingCount > 0 && (
+                              <p className="text-sm text-amber-600">
+                                {zdwStatus.armHealth.lowPerformingCount} underperforming arms
+                              </p>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="w-full mt-2"
+                              onClick={async () => {
+                                setZdwLoading(true);
+                                try {
+                                  const res = await apiRequest("POST", "/api/admin/yul/zdw/check-health");
+                                  const data = await res.json();
+                                  if (data.injectedArms?.length > 0) {
+                                    toast({ 
+                                      title: "Arms Injected", 
+                                      description: `Added ${data.injectedArms.length} new arms` 
+                                    });
+                                  } else {
+                                    toast({ title: "All Clear", description: data.message });
+                                  }
+                                } catch (err: any) {
+                                  toast({ title: "Error", description: err.message, variant: "destructive" });
+                                } finally {
+                                  setZdwLoading(false);
+                                }
+                              }}
+                              disabled={zdwLoading}
+                              data-testid="button-check-health"
+                            >
+                              Check & Auto-Inject
+                            </Button>
+                          </>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">No health data yet</p>
+                        )}
+                      </CardContent>
+                    </Card>
+                    
+                    {/* Quick Actions */}
+                    <Card className="bg-muted/30">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm">Quick Actions</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2">
+                        <Button
+                          className="w-full"
+                          onClick={async () => {
+                            setZdwLoading(true);
+                            try {
+                              const res = await apiRequest("POST", "/api/admin/yul/zdw/plan");
+                              const data = await res.json();
+                              setWeeklyPlan(data.plans);
+                              toast({ 
+                                title: "Plan Generated", 
+                                description: `Created 7-day plan with ${data.plans?.reduce((a: number, p: any) => a + p.totalAllocations, 0)} allocations` 
+                              });
+                            } catch (err: any) {
+                              toast({ title: "Error", description: err.message, variant: "destructive" });
+                            } finally {
+                              setZdwLoading(false);
+                            }
+                          }}
+                          disabled={zdwLoading}
+                          data-testid="button-generate-plan"
+                        >
+                          {zdwLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Calendar className="w-4 h-4 mr-2" />}
+                          Generate 7-Day Plan
+                        </Button>
+                        
+                        <Button
+                          variant="secondary"
+                          className="w-full"
+                          onClick={async () => {
+                            setZdwLoading(true);
+                            try {
+                              const res = await apiRequest("POST", "/api/admin/yul/zdw/execute-next");
+                              const data = await res.json();
+                              if (data.success) {
+                                toast({ 
+                                  title: "Executed", 
+                                  description: `${data.allocation?.armId}: reward ${data.reward?.toFixed(2)}` 
+                                });
+                              } else {
+                                toast({ title: "No Allocations", description: data.message });
+                              }
+                              // Refresh status
+                              const statusRes = await apiRequest("GET", "/api/admin/yul/zdw/status");
+                              setZdwStatus(await statusRes.json());
+                            } catch (err: any) {
+                              toast({ title: "Error", description: err.message, variant: "destructive" });
+                            } finally {
+                              setZdwLoading(false);
+                            }
+                          }}
+                          disabled={zdwLoading}
+                          data-testid="button-execute-next"
+                        >
+                          <Play className="w-4 h-4 mr-2" />
+                          Execute Next
+                        </Button>
+                        
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          onClick={async () => {
+                            setZdwLoading(true);
+                            try {
+                              const res = await apiRequest("POST", "/api/admin/yul/zdw/execute-batch", { count: 5 });
+                              const data = await res.json();
+                              toast({ 
+                                title: "Batch Complete", 
+                                description: `Executed ${data.executed} allocations` 
+                              });
+                              const statusRes = await apiRequest("GET", "/api/admin/yul/zdw/status");
+                              setZdwStatus(await statusRes.json());
+                            } catch (err: any) {
+                              toast({ title: "Error", description: err.message, variant: "destructive" });
+                            } finally {
+                              setZdwLoading(false);
+                            }
+                          }}
+                          disabled={zdwLoading}
+                          data-testid="button-execute-batch"
+                        >
+                          Run Batch (5)
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </div>
+                  
+                  {/* Weekly Plan Preview */}
+                  {weeklyPlan && (
+                    <div className="mt-6">
+                      <h4 className="text-sm font-medium mb-3">Weekly Plan Preview</h4>
+                      <div className="grid grid-cols-7 gap-2">
+                        {weeklyPlan.map((day: any, i: number) => (
+                          <Card key={i} className="p-3 text-center">
+                            <p className="text-xs font-medium mb-1">
+                              {new Date(day.date).toLocaleDateString("en-US", { weekday: "short" })}
+                            </p>
+                            <p className="text-lg font-bold">{day.totalAllocations}</p>
+                            <div className="text-xs text-muted-foreground">
+                              <p>{day.flights} flights</p>
+                              <p>{day.instagram} insta</p>
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>

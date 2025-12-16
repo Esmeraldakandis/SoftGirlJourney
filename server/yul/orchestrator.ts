@@ -238,3 +238,96 @@ export function getOrchestratorStatus(): {
 export function addCustomArm(armId: string, config: ArmConfig): void {
   getBandit().addArm(armId, config);
 }
+
+// Execute a specific arm by ID (for ZDW scheduled execution)
+export async function executeArm(armId: string): Promise<YulDecision> {
+  const b = getBandit();
+  const arms = b.getArms();
+  const config = arms[armId];
+  
+  if (!config) {
+    throw new Error(`Unknown arm: ${armId}`);
+  }
+  
+  const runId = generateRunId();
+  
+  try {
+    let reward: number;
+    let details: string;
+    let decision: any;
+    
+    if (config.kind === "flights") {
+      const response = await googleFlights(config.payload as GoogleFlightsParams);
+      saveRawJson("serpapi_google_flights", runId, config.payload, response);
+      
+      const flightReward = rewardFlights(response);
+      reward = flightReward.reward;
+      details = flightReward.details;
+      decision = {
+        trueTotal: flightReward.trueTotal,
+        stops: flightReward.stops,
+        bestFlights: response.best_flights?.slice(0, 3),
+      };
+      
+      const normalized = normalizeFlightData(response, config.payload);
+      if (normalized.length > 0) {
+        saveNormalizedData("flights", runId, normalized);
+      }
+    } else {
+      const posts = await instagramScraperSync(config.payload);
+      saveRawJson("apify_instagram", runId, config.payload, posts);
+      
+      const instaReward = rewardInstagram(posts);
+      reward = instaReward.reward;
+      details = instaReward.details;
+      decision = {
+        avgEngagement: instaReward.avgEngagement,
+        postCount: instaReward.postCount,
+        topPosts: posts.slice(0, 5).map((p: any) => ({
+          url: p.url,
+          likes: p.likesCount,
+          comments: p.commentsCount,
+        })),
+      };
+      
+      const normalized = normalizeInstagramData(posts);
+      if (normalized.length > 0) {
+        saveNormalizedData("instagram_posts", runId, normalized);
+      }
+    }
+    
+    b.update(armId, reward);
+    
+    const yulDecision: YulDecision = {
+      source: config.kind === "flights" ? "serpapi_google_flights" : "apify_instagram",
+      run_id: runId,
+      arm_id: armId,
+      query: config.payload,
+      reward,
+      details,
+      decision,
+      called_at: new Date().toISOString(),
+    };
+    
+    logDecision(yulDecision);
+    await deliverWebhook(yulDecision);
+    
+    return yulDecision;
+    
+  } catch (error: any) {
+    b.update(armId, -0.1);
+    
+    const errorDecision: YulDecision = {
+      source: config.kind === "flights" ? "serpapi_google_flights" : "apify_instagram",
+      run_id: runId,
+      arm_id: armId,
+      query: config.payload,
+      reward: -0.1,
+      details: `Error: ${error.message}`,
+      called_at: new Date().toISOString(),
+    };
+    
+    logDecision(errorDecision);
+    return errorDecision;
+  }
+}

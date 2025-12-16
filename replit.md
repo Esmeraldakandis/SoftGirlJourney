@@ -90,6 +90,24 @@ Located in `server/yul/`:
 - `clients.ts` - SerpAPI Google Flights and Apify Instagram scraper clients
 - `storage.ts` - Raw JSON audit trails and normalized data storage
 - `orchestrator.ts` - Main coordination: bandit selection, API calls, webhook delivery
+- `zero-dry-weeks.ts` - ZDW scheduler with daily quotas, 7-day planning, arm health monitoring
+
+### Zero Dry Weeks Policy
+Ensures continuous API optimization with no idle periods:
+- **Daily Quotas**: 20 flight searches + 20 Instagram scrapes per day
+- **30% Forced Exploration**: Guaranteed exploration of less-tried arms
+- **7-Day Planning**: Pre-generated weekly allocation schedule
+- **Arm Health Monitoring**: Rolling 7-day reward averages with auto-cooldown for failing arms
+- **Dynamic Arm Injection**: Automatic generation of new arms when performance drops
+
+ZDW API Endpoints:
+- `GET /api/admin/yul/zdw/status` - Get ZDW status, config, arm health
+- `POST /api/admin/yul/zdw/plan` - Generate 7-day weekly plan
+- `POST /api/admin/yul/zdw/execute-next` - Execute next scheduled allocation
+- `POST /api/admin/yul/zdw/execute-batch` - Execute batch of allocations
+- `POST /api/admin/yul/zdw/check-health` - Check arm health, inject new arms
+- `GET /api/admin/yul/zdw/ledger` - Get execution history
+- `PATCH /api/admin/yul/zdw/config` - Update ZDW configuration
 
 Storage paths:
 - `./storage/yul/data/source=serpapi_google_flights/date=YYYY-MM-DD/` - Raw flight responses
