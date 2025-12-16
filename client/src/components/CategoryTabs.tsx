@@ -14,7 +14,7 @@ const categories: { value: TourCategory; label: string; icon: typeof Globe; comi
   { value: "mountain", label: "Mountain", icon: Mountain },
   { value: "city", label: "City", icon: Building2 },
   { value: "forest", label: "Forest", icon: TreePine },
-  { value: "cultural", label: "Cultural Tours", icon: Landmark, comingSoon: true },
+  { value: "cultural", label: "Cultural Tours", icon: Landmark },
   { value: "medical", label: "Medical Trips", icon: Stethoscope, comingSoon: true },
 ];
 

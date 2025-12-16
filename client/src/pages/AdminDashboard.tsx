@@ -671,7 +671,7 @@ export default function AdminDashboard() {
         </div>
 
         <Tabs defaultValue="trips" className="space-y-4">
-          <TabsList className="flex-wrap">
+          <TabsList className="h-auto flex-wrap gap-1 p-1">
             <TabsTrigger value="trips" data-testid="tab-trips">
               <Plane className="w-4 h-4 mr-2" />
               Trip Planner
@@ -691,14 +691,6 @@ export default function AdminDashboard() {
             <TabsTrigger value="blog" data-testid="tab-blog">
               <FileText className="w-4 h-4 mr-2" />
               Blog
-            </TabsTrigger>
-            <TabsTrigger value="affiliates" data-testid="tab-affiliates">
-              <Link2 className="w-4 h-4 mr-2" />
-              API Pipeline
-            </TabsTrigger>
-            <TabsTrigger value="instagram" data-testid="tab-instagram">
-              <Instagram className="w-4 h-4 mr-2" />
-              Instagram
             </TabsTrigger>
             <TabsTrigger value="dream-to-deal" data-testid="tab-dream-to-deal">
               <Sparkles className="w-4 h-4 mr-2" />
@@ -1551,432 +1543,6 @@ export default function AdminDashboard() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="affiliates">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Link2 className="h-5 w-5 text-primary" />
-                    API & Affiliate Pipeline
-                  </CardTitle>
-                  <CardDescription>Manage your travel API integrations and affiliate partnerships</CardDescription>
-                </div>
-                <Button 
-                  onClick={() => seedAffiliatesMutation.mutate()}
-                  disabled={seedAffiliatesMutation.isPending}
-                  data-testid="button-seed-affiliates"
-                >
-                  {seedAffiliatesMutation.isPending ? (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  ) : (
-                    <Zap className="w-4 h-4 mr-2" />
-                  )}
-                  Load Pipeline Data
-                </Button>
-              </CardHeader>
-              <CardContent>
-                {affiliatesLoading ? (
-                  <div className="flex justify-center py-8">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  </div>
-                ) : affiliates && affiliates.length > 0 ? (
-                  <div className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                      <Card className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
-                        <CardContent className="p-4">
-                          <div className="text-2xl font-bold text-green-600 dark:text-green-400">
-                            {affiliates.filter(a => a.status === "approved").length}
-                          </div>
-                          <p className="text-sm text-green-600 dark:text-green-400">Approved</p>
-                        </CardContent>
-                      </Card>
-                      <Card className="bg-yellow-50 dark:bg-yellow-950/20 border-yellow-200 dark:border-yellow-800">
-                        <CardContent className="p-4">
-                          <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">
-                            {affiliates.filter(a => a.status === "not_applied").length}
-                          </div>
-                          <p className="text-sm text-yellow-600 dark:text-yellow-400">Not Applied</p>
-                        </CardContent>
-                      </Card>
-                      <Card className="bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800">
-                        <CardContent className="p-4">
-                          <div className="text-2xl font-bold text-red-600 dark:text-red-400">
-                            {affiliates.filter(a => a.status === "declined").length}
-                          </div>
-                          <p className="text-sm text-red-600 dark:text-red-400">Declined</p>
-                        </CardContent>
-                      </Card>
-                      <Card className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
-                        <CardContent className="p-4">
-                          <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-                            {affiliates.filter(a => a.hasApiIntegration).length}
-                          </div>
-                          <p className="text-sm text-blue-600 dark:text-blue-400">With API</p>
-                        </CardContent>
-                      </Card>
-                    </div>
-                    
-                    <ScrollArea className="h-[500px]">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Program</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead>API</TableHead>
-                            <TableHead>Notes</TableHead>
-                            <TableHead>Actions</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {affiliates.map((program) => (
-                            <TableRow key={program.id} data-testid={`row-affiliate-${program.id}`}>
-                              <TableCell>
-                                <div className="flex flex-col gap-1">
-                                  <span className="font-medium">{program.programName}</span>
-                                  <a 
-                                    href={program.website} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer" 
-                                    className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1"
-                                  >
-                                    <Globe className="w-3 h-3" />
-                                    Visit Site
-                                    <ExternalLink className="w-3 h-3" />
-                                  </a>
-                                </div>
-                              </TableCell>
-                              <TableCell>
-                                <Badge 
-                                  variant={
-                                    program.status === "approved" ? "default" :
-                                    program.status === "declined" ? "destructive" :
-                                    "secondary"
-                                  }
-                                  className={program.status === "approved" ? "bg-green-500" : ""}
-                                >
-                                  {program.status === "not_applied" ? "Not Applied" : program.status}
-                                </Badge>
-                                {program.declineReason && (
-                                  <p className="text-xs text-muted-foreground mt-1">{program.declineReason}</p>
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                {program.hasApiIntegration ? (
-                                  <div className="flex flex-col gap-1">
-                                    <Badge variant="outline" className="text-green-600 border-green-300 w-fit">
-                                      <Check className="w-3 h-3 mr-1" /> API Ready
-                                    </Badge>
-                                    <span className="text-xs text-muted-foreground">{program.apiAuthType}</span>
-                                    {program.apiKeyName && (
-                                      <code className="text-xs bg-muted px-1 rounded">{program.apiKeyName}</code>
-                                    )}
-                                  </div>
-                                ) : (
-                                  <Badge variant="outline" className="text-muted-foreground">
-                                    <X className="w-3 h-3 mr-1" /> No API
-                                  </Badge>
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                <p className="text-sm max-w-[200px] truncate">{program.notes}</p>
-                                {program.apiNotes && (
-                                  <p className="text-xs text-muted-foreground max-w-[200px] truncate mt-1">{program.apiNotes}</p>
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                <div className="flex items-center gap-1">
-                                  {program.hasApiIntegration && (
-                                    <Button
-                                      size="sm"
-                                      variant={program.isActive ? "default" : "outline"}
-                                      onClick={() => updateAffiliateMutation.mutate({ 
-                                        id: program.id, 
-                                        data: { isActive: !program.isActive } 
-                                      })}
-                                      disabled={updateAffiliateMutation.isPending}
-                                      data-testid={`button-toggle-${program.id}`}
-                                    >
-                                      {program.isActive ? "Active" : "Activate"}
-                                    </Button>
-                                  )}
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </ScrollArea>
-                  </div>
-                ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <Link2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                    <p>No affiliate programs loaded</p>
-                    <p className="text-sm">Click "Load Pipeline Data" to import your CSV data!</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="instagram">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <Card className="lg:col-span-1">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Instagram className="h-5 w-5 text-primary" />
-                    Instagram Scraper
-                  </CardTitle>
-                  <CardDescription>
-                    Scrape travel content for inspiration and social proof
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      <Link2 className="w-4 h-4" />
-                      Instagram URLs (one per line)
-                    </Label>
-                    <Textarea
-                      placeholder="https://www.instagram.com/natgeotravel/&#10;https://www.instagram.com/beautifuldestinations/"
-                      value={instagramForm.directUrls}
-                      onChange={(e) => setInstagramForm({ ...instagramForm, directUrls: e.target.value })}
-                      className="min-h-[80px]"
-                      data-testid="input-instagram-urls"
-                    />
-                    <p className="text-xs text-muted-foreground">Enter profile, post, or hashtag URLs</p>
-                  </div>
-
-                  <div className="border-t pt-4">
-                    <Label className="flex items-center gap-2 mb-2">
-                      <Search className="w-4 h-4" />
-                      Or Search Instagram
-                    </Label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Input
-                        placeholder="Search query..."
-                        value={instagramForm.search}
-                        onChange={(e) => setInstagramForm({ ...instagramForm, search: e.target.value })}
-                        data-testid="input-instagram-search"
-                      />
-                      <Select
-                        value={instagramForm.searchType}
-                        onValueChange={(v: "user" | "hashtag" | "place") => setInstagramForm({ ...instagramForm, searchType: v })}
-                      >
-                        <SelectTrigger data-testid="select-search-type">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="hashtag">
-                            <span className="flex items-center gap-2"><Hash className="w-3 h-3" /> Hashtag</span>
-                          </SelectItem>
-                          <SelectItem value="user">
-                            <span className="flex items-center gap-2"><Users className="w-3 h-3" /> User</span>
-                          </SelectItem>
-                          <SelectItem value="place">
-                            <span className="flex items-center gap-2"><MapPin className="w-3 h-3" /> Place</span>
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="mt-2">
-                      <Label className="text-xs text-muted-foreground">Search results limit</Label>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={250}
-                        value={instagramForm.searchLimit}
-                        onChange={(e) => setInstagramForm({ ...instagramForm, searchLimit: parseInt(e.target.value) || 10 })}
-                        className="mt-1"
-                        data-testid="input-search-limit"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="border-t pt-4 space-y-3">
-                    <div>
-                      <Label>What to scrape</Label>
-                      <Select
-                        value={instagramForm.resultsType}
-                        onValueChange={(v: "posts" | "comments" | "details" | "mentions" | "reels") => setInstagramForm({ ...instagramForm, resultsType: v })}
-                      >
-                        <SelectTrigger className="mt-1" data-testid="select-results-type">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="posts">
-                            <span className="flex items-center gap-2"><Image className="w-3 h-3" /> Posts</span>
-                          </SelectItem>
-                          <SelectItem value="reels">
-                            <span className="flex items-center gap-2"><Play className="w-3 h-3" /> Reels</span>
-                          </SelectItem>
-                          <SelectItem value="comments">
-                            <span className="flex items-center gap-2"><FileText className="w-3 h-3" /> Comments</span>
-                          </SelectItem>
-                          <SelectItem value="details">
-                            <span className="flex items-center gap-2"><Eye className="w-3 h-3" /> Profile Details</span>
-                          </SelectItem>
-                          <SelectItem value="mentions">
-                            <span className="flex items-center gap-2"><Users className="w-3 h-3" /> Mentions</span>
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div>
-                      <Label>Results per URL (max)</Label>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={instagramForm.resultsLimit}
-                        onChange={(e) => setInstagramForm({ ...instagramForm, resultsLimit: parseInt(e.target.value) || 12 })}
-                        className="mt-1"
-                        data-testid="input-results-limit"
-                      />
-                    </div>
-                  </div>
-
-                  <Button
-                    className="w-full"
-                    onClick={async () => {
-                      setInstagramLoading(true);
-                      try {
-                        const body: any = {
-                          resultsType: instagramForm.resultsType,
-                          resultsLimit: instagramForm.resultsLimit,
-                        };
-                        
-                        if (instagramForm.directUrls.trim()) {
-                          body.directUrls = instagramForm.directUrls.split("\n").map(u => u.trim()).filter(Boolean);
-                        }
-                        
-                        if (instagramForm.search.trim()) {
-                          body.search = instagramForm.search.trim();
-                          body.searchType = instagramForm.searchType;
-                          body.searchLimit = instagramForm.searchLimit;
-                        }
-
-                        const response = await apiRequest("POST", "/api/admin/instagram/scrape", body);
-                        const data = await response.json();
-                        
-                        if (data.posts) {
-                          setInstagramResults(data.posts);
-                          toast({ title: "Success!", description: `Scraped ${data.posts.length} items from Instagram` });
-                        } else if (data.error) {
-                          toast({ title: "Error", description: data.error, variant: "destructive" });
-                        }
-                      } catch (error: any) {
-                        toast({ title: "Error", description: error.message || "Failed to scrape Instagram", variant: "destructive" });
-                      } finally {
-                        setInstagramLoading(false);
-                      }
-                    }}
-                    disabled={instagramLoading || (!instagramForm.directUrls.trim() && !instagramForm.search.trim())}
-                    data-testid="button-scrape-instagram"
-                  >
-                    {instagramLoading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Scraping...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        Start Scraping
-                      </>
-                    )}
-                  </Button>
-                </CardContent>
-              </Card>
-
-              <Card className="lg:col-span-2">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Image className="h-5 w-5 text-primary" />
-                    Scraped Content
-                    {instagramResults.length > 0 && (
-                      <Badge variant="secondary">{instagramResults.length} items</Badge>
-                    )}
-                  </CardTitle>
-                  <CardDescription>
-                    Preview scraped content for your website or inspiration
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {instagramResults.length > 0 ? (
-                    <ScrollArea className="h-[600px]">
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                        {instagramResults.map((item: any, index: number) => (
-                          <div key={index} className="group relative rounded-md overflow-hidden border bg-card">
-                            {item.displayUrl || item.thumbnailUrl || item.previewUrl ? (
-                              <div className="aspect-square relative">
-                                <img
-                                  src={item.displayUrl || item.thumbnailUrl || item.previewUrl}
-                                  alt={item.caption?.slice(0, 50) || "Instagram post"}
-                                  className="w-full h-full object-cover"
-                                />
-                                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end">
-                                  <p className="text-white text-xs line-clamp-4">
-                                    {item.caption || "No caption"}
-                                  </p>
-                                  <div className="flex items-center gap-3 mt-2 text-white/80 text-xs">
-                                    {item.likesCount !== undefined && (
-                                      <span className="flex items-center gap-1">
-                                        <Heart className="w-3 h-3" /> {item.likesCount?.toLocaleString()}
-                                      </span>
-                                    )}
-                                    {item.commentsCount !== undefined && (
-                                      <span className="flex items-center gap-1">
-                                        <FileText className="w-3 h-3" /> {item.commentsCount?.toLocaleString()}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="aspect-square bg-muted flex items-center justify-center">
-                                <Instagram className="w-8 h-8 text-muted-foreground" />
-                              </div>
-                            )}
-                            <div className="p-2 space-y-1">
-                              {item.ownerUsername && (
-                                <p className="text-xs font-medium truncate">@{item.ownerUsername}</p>
-                              )}
-                              {item.timestamp && (
-                                <p className="text-xs text-muted-foreground">
-                                  {new Date(item.timestamp).toLocaleDateString()}
-                                </p>
-                              )}
-                              {item.url && (
-                                <a
-                                  href={item.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-xs text-primary hover:underline flex items-center gap-1"
-                                >
-                                  View on IG <ExternalLink className="w-3 h-3" />
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </ScrollArea>
-                  ) : (
-                    <div className="text-center py-16 text-muted-foreground">
-                      <Instagram className="h-16 w-16 mx-auto mb-4 opacity-30" />
-                      <p className="text-lg font-medium">No content scraped yet</p>
-                      <p className="text-sm mt-2">Enter Instagram URLs or search to get started</p>
-                      <div className="mt-6 text-xs space-y-1">
-                        <p>Try scraping travel inspiration accounts like:</p>
-                        <p className="font-mono text-primary">@natgeotravel, @beautifuldestinations, @travel</p>
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
 
           <TabsContent value="dream-to-deal">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -2047,15 +1613,62 @@ export default function AdminDashboard() {
                     )}
                   </Button>
 
+                  <div className="border-t pt-4 mt-4">
+                    <Label className="flex items-center gap-2 mb-2">
+                      <Instagram className="w-4 h-4" />
+                      Scrape Inspiration
+                    </Label>
+                    <div className="space-y-2">
+                      <Input
+                        placeholder="@natgeotravel or #balitravel"
+                        value={instagramForm.search}
+                        onChange={(e) => setInstagramForm({ ...instagramForm, search: e.target.value })}
+                        data-testid="input-dream-instagram"
+                      />
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={async () => {
+                          if (!instagramForm.search.trim()) return;
+                          setInstagramLoading(true);
+                          try {
+                            const response = await fetch("/api/admin/instagram/scrape", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                search: instagramForm.search,
+                                searchType: instagramForm.search.startsWith("@") ? "user" : "hashtag",
+                                resultsLimit: 12
+                              })
+                            });
+                            const data = await response.json();
+                            if (data.results) {
+                              setInstagramResults(data.results);
+                              toast({ title: "Scraped!", description: `Found ${data.results.length} posts` });
+                            } else if (data.error) {
+                              toast({ title: "Error", description: data.error, variant: "destructive" });
+                            }
+                          } catch (error: any) {
+                            toast({ title: "Scrape failed", description: error.message, variant: "destructive" });
+                          } finally {
+                            setInstagramLoading(false);
+                          }
+                        }}
+                        disabled={instagramLoading || !instagramForm.search.trim()}
+                        data-testid="button-dream-scrape"
+                      >
+                        {instagramLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Instagram className="w-4 h-4 mr-1" />}
+                        Scrape
+                      </Button>
+                    </div>
+                  </div>
+
                   {instagramResults.length > 0 && (
                     <div className="border-t pt-4 mt-4">
                       <Label className="flex items-center gap-2 mb-2">
-                        <Instagram className="w-4 h-4" />
-                        Use Scraped Images ({instagramResults.length})
+                        Scraped Images ({instagramResults.length})
                       </Label>
-                      <p className="text-xs text-muted-foreground mb-2">
-                        Select images from your Instagram scrapes to create shoppable galleries
-                      </p>
                       <div className="grid grid-cols-3 gap-2 max-h-[200px] overflow-y-auto">
                         {instagramResults.slice(0, 9).map((item, index) => (
                           <button
