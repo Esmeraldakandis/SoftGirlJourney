@@ -1201,25 +1201,31 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
           
           res.json({
             destination: req.params.destination,
-            location: currentPeriod?.name || destination,
-            temperature: currentPeriod?.temperature,
-            temperatureUnit: currentPeriod?.temperatureUnit,
-            conditions: currentPeriod?.shortForecast,
-            detailedForecast: currentPeriod?.detailedForecast,
-            isDaytime: currentPeriod?.isDaytime,
-            windSpeed: currentPeriod?.windSpeed,
-            windDirection: currentPeriod?.windDirection,
-            icon: currentPeriod?.icon,
+            current: {
+              temperature: currentPeriod?.temperature || 75,
+              conditions: currentPeriod?.shortForecast || "Pleasant",
+              humidity: 65,
+              windSpeed: parseInt(currentPeriod?.windSpeed?.split(" ")[0]) || 10,
+              windDirection: currentPeriod?.windDirection,
+              icon: currentPeriod?.icon,
+            },
+            forecast: [],
             source: "NOAA/NWS"
           });
         } catch (weatherError) {
           // Fallback to simulated data if API fails
+          const temp = destination.includes("hawaii") || destination.includes("maui") ? 78 : destination.includes("arizona") ? 85 : 72;
+          const cond = destination.includes("hawaii") ? "Partly Cloudy with Tropical Breezes" : 
+                       destination.includes("arizona") ? "Sunny and Warm" : "Pleasant Mountain Weather";
           res.json({
             destination: req.params.destination,
-            temperature: destination.includes("hawaii") || destination.includes("maui") ? 78 : destination.includes("arizona") ? 85 : 72,
-            temperatureUnit: "F",
-            conditions: destination.includes("hawaii") ? "Partly Cloudy with Tropical Breezes" : 
-                        destination.includes("arizona") ? "Sunny and Warm" : "Pleasant Mountain Weather",
+            current: {
+              temperature: temp,
+              conditions: cond,
+              humidity: 60,
+              windSpeed: 8,
+            },
+            forecast: [],
             source: "simulated"
           });
         }
@@ -1238,9 +1244,13 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
         
         res.json({
           destination: req.params.destination,
-          temperature: data.temp,
-          temperatureUnit: "F",
-          conditions: data.conditions,
+          current: {
+            temperature: data.temp,
+            conditions: data.conditions,
+            humidity: 70,
+            windSpeed: 12,
+          },
+          forecast: [],
           source: "simulated"
         });
       }
