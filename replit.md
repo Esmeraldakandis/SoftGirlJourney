@@ -74,6 +74,29 @@ MVP Complete with AI features and trip planning:
 - Client Portal: `GET /api/portal/trips/:tripId`
 - Brevo (via mailerlite routes): `GET /api/admin/mailerlite/status`, `GET /api/admin/mailerlite/groups`, `GET/POST /api/admin/mailerlite/subscribers`, `GET/POST /api/admin/mailerlite/campaigns`
 - Yul Admin: `POST /api/admin/yul/command` - AI-powered admin commands for email marketing
+- Yul Discovery (Endpoint Maximizer):
+  - `GET /api/admin/yul/status` - Get bandit status, API keys, usage stats
+  - `POST /api/admin/yul/run-step` - Run single UCB1 bandit iteration
+  - `POST /api/admin/yul/run-batch` - Run multiple bandit iterations
+  - `GET /api/admin/yul/flights?from=JFK&to=LAX&outbound=2026-01-15&return=2026-01-20` - Direct flight search
+  - `GET /api/admin/yul/instagram?hashtags=luxurytravel,wanderlust&limit=30` - Direct Instagram scrape
+  - `POST /api/admin/yul/reset-bandit` - Reset bandit with default arms
+  - `POST /api/admin/yul/add-arm` - Add custom arm to bandit
+
+## Yul Endpoint Maximizer Architecture
+Located in `server/yul/`:
+- `scheduler.ts` - UCB1 multi-armed bandit for query optimization
+- `rewards.ts` - Reward calculation (flights: -true_total, Instagram: avg engagement)
+- `clients.ts` - SerpAPI Google Flights and Apify Instagram scraper clients
+- `storage.ts` - Raw JSON audit trails and normalized data storage
+- `orchestrator.ts` - Main coordination: bandit selection, API calls, webhook delivery
+
+Storage paths:
+- `./storage/yul/data/source=serpapi_google_flights/date=YYYY-MM-DD/` - Raw flight responses
+- `./storage/yul/data/source=apify_instagram/date=YYYY-MM-DD/` - Raw Instagram responses
+- `./storage/yul/normalized/flights/` - Normalized flight data
+- `./storage/yul/normalized/instagram_posts/` - Normalized post data
+- `./storage/yul/decisions/` - Decision audit log
 
 ## Design Theme
 - **Primary Color**: Vibrant Pink (hsl 350)
@@ -92,6 +115,7 @@ MVP Complete with AI features and trip planning:
 - Email: esmeralakandis@soft-girl-living.com
 
 ## Recent Changes
+- December 2024: Added Yul Discovery (Endpoint Maximizer) - UCB1 bandit-optimized flight search and Instagram scraping with audit trails
 - December 2024: Added Yul Smart Admin - floating chat assistant in admin dashboard for email marketing via Brevo
 - December 2024: Integrated Brevo API (free tier: 300 emails/day) for bulk email campaigns, contact management, and lead syncing
 - December 2024: Streamlined admin dashboard to 6 tabs (removed standalone API Pipeline and Instagram tabs)

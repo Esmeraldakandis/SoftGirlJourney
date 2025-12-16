@@ -2055,5 +2055,119 @@ Current capabilities status:
     }
   });
 
+  // ============================================
+  // YUL ENDPOINT MAXIMIZER API ROUTES
+  // ============================================
+  
+  const yulOrchestrator = await import("./yul/orchestrator");
+  
+  // Get Yul orchestrator status
+  app.get("/api/admin/yul/status", requireAdmin, async (req, res) => {
+    try {
+      const status = yulOrchestrator.getOrchestratorStatus();
+      res.json(status);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Run a single bandit step
+  app.post("/api/admin/yul/run-step", requireAdmin, async (req, res) => {
+    try {
+      const decision = await yulOrchestrator.runBanditStep();
+      res.json(decision);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Run batch of bandit steps
+  app.post("/api/admin/yul/run-batch", requireAdmin, async (req, res) => {
+    try {
+      const { iterations = 5 } = req.body;
+      const decisions = await yulOrchestrator.runBanditBatch(Math.min(iterations, 20));
+      res.json({ decisions, count: decisions.length });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Direct flight search (bypasses bandit)
+  app.get("/api/admin/yul/flights", requireAdmin, async (req, res) => {
+    try {
+      const { from, to, outbound, return: returnDate, currency } = req.query;
+      
+      if (!from || !to || !outbound) {
+        return res.status(400).json({ error: "Required: from, to, outbound" });
+      }
+      
+      const result = await yulOrchestrator.searchFlights({
+        departure_id: from as string,
+        arrival_id: to as string,
+        outbound_date: outbound as string,
+        return_date: returnDate as string | undefined,
+        currency: (currency as string) || "USD",
+      });
+      
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Direct Instagram search (bypasses bandit)
+  app.get("/api/admin/yul/instagram", requireAdmin, async (req, res) => {
+    try {
+      const { hashtags, profiles, limit } = req.query;
+      
+      const hashtagList = hashtags ? (hashtags as string).split(",") : undefined;
+      const profileList = profiles ? (profiles as string).split(",") : undefined;
+      
+      if (!hashtagList && !profileList) {
+        return res.status(400).json({ error: "Required: hashtags or profiles" });
+      }
+      
+      const result = await yulOrchestrator.searchInstagram({
+        hashtags: hashtagList,
+        profiles: profileList,
+        limit: limit ? parseInt(limit as string) : 30,
+      });
+      
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Reset bandit with default arms
+  app.post("/api/admin/yul/reset-bandit", requireAdmin, async (req, res) => {
+    try {
+      yulOrchestrator.resetBandit();
+      res.json({ success: true, message: "Bandit reset with default arms" });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Add custom arm to bandit
+  app.post("/api/admin/yul/add-arm", requireAdmin, async (req, res) => {
+    try {
+      const { armId, kind, payload, label } = req.body;
+      
+      if (!armId || !kind || !payload || !label) {
+        return res.status(400).json({ error: "Required: armId, kind, payload, label" });
+      }
+      
+      if (kind !== "flights" && kind !== "instagram") {
+        return res.status(400).json({ error: "kind must be 'flights' or 'instagram'" });
+      }
+      
+      yulOrchestrator.addCustomArm(armId, { kind, payload, label });
+      res.json({ success: true, message: `Arm '${armId}' added to bandit` });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   return httpServer;
 }

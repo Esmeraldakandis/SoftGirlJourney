@@ -99,6 +99,14 @@ export default function AdminDashboard() {
   ]);
   const [yulLoading, setYulLoading] = useState(false);
   
+  // Yul Discovery state (Endpoint Maximizer)
+  const [discoveryStatus, setDiscoveryStatus] = useState<any>(null);
+  const [discoveryLoading, setDiscoveryLoading] = useState(false);
+  const [flightSearch, setFlightSearch] = useState({ from: "", to: "", outbound: "", return: "" });
+  const [flightResults, setFlightResults] = useState<any>(null);
+  const [flightLoading, setFlightLoading] = useState(false);
+  const [banditResults, setBanditResults] = useState<any[]>([]);
+  
   const [blogForm, setBlogForm] = useState({
     title: "",
     slug: "",
@@ -703,6 +711,10 @@ export default function AdminDashboard() {
             <TabsTrigger value="dream-to-deal" data-testid="tab-dream-to-deal">
               <Sparkles className="w-4 h-4 mr-2" />
               Dream to Deal
+            </TabsTrigger>
+            <TabsTrigger value="yul-discovery" data-testid="tab-yul-discovery">
+              <Search className="w-4 h-4 mr-2" />
+              Yul Discovery
             </TabsTrigger>
           </TabsList>
 
@@ -1816,6 +1828,284 @@ export default function AdminDashboard() {
                       </div>
                     </div>
                   )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="yul-discovery">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card className="lg:col-span-1">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Zap className="h-5 w-5 text-primary" />
+                    Endpoint Maximizer
+                  </CardTitle>
+                  <CardDescription>
+                    AI-optimized flight and content discovery
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Bandit Status</span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        setDiscoveryLoading(true);
+                        try {
+                          const res = await apiRequest("GET", "/api/admin/yul/status");
+                          const data = await res.json();
+                          setDiscoveryStatus(data);
+                        } catch (err: any) {
+                          toast({ title: "Error", description: err.message, variant: "destructive" });
+                        } finally {
+                          setDiscoveryLoading(false);
+                        }
+                      }}
+                      disabled={discoveryLoading}
+                      data-testid="button-refresh-status"
+                    >
+                      {discoveryLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Refresh"}
+                    </Button>
+                  </div>
+
+                  {discoveryStatus && (
+                    <div className="space-y-3 p-3 bg-muted/50 rounded-md text-sm">
+                      <div className="flex items-center gap-2">
+                        <span className="text-muted-foreground">SerpAPI:</span>
+                        <Badge variant={discoveryStatus.api_keys?.serpapi ? "default" : "destructive"}>
+                          {discoveryStatus.api_keys?.serpapi ? "Connected" : "Not configured"}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-muted-foreground">Apify:</span>
+                        <Badge variant={discoveryStatus.api_keys?.apify ? "default" : "destructive"}>
+                          {discoveryStatus.api_keys?.apify ? "Connected" : "Not configured"}
+                        </Badge>
+                      </div>
+                      {discoveryStatus.usage && (
+                        <div className="pt-2 border-t space-y-1">
+                          <p className="text-xs text-muted-foreground">
+                            Today: {discoveryStatus.usage.serpapi_calls} flight searches, {discoveryStatus.usage.apify_calls} Instagram scrapes
+                          </p>
+                          {discoveryStatus.usage.best_flight_deal && (
+                            <p className="text-xs text-green-600">
+                              Best deal: ${discoveryStatus.usage.best_flight_deal.price} ({discoveryStatus.usage.best_flight_deal.route})
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="border-t pt-4">
+                    <Button
+                      className="w-full"
+                      onClick={async () => {
+                        setDiscoveryLoading(true);
+                        try {
+                          const res = await apiRequest("POST", "/api/admin/yul/run-step");
+                          const data = await res.json();
+                          setBanditResults(prev => [data, ...prev].slice(0, 10));
+                          toast({ 
+                            title: "Bandit step complete", 
+                            description: `${data.arm_id}: ${data.details}` 
+                          });
+                        } catch (err: any) {
+                          toast({ title: "Error", description: err.message, variant: "destructive" });
+                        } finally {
+                          setDiscoveryLoading(false);
+                        }
+                      }}
+                      disabled={discoveryLoading}
+                      data-testid="button-run-step"
+                    >
+                      {discoveryLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Play className="w-4 h-4 mr-2" />}
+                      Run Bandit Step
+                    </Button>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      UCB1 selects the best query to explore
+                    </p>
+                  </div>
+
+                  <div className="border-t pt-4 space-y-3">
+                    <Label>Direct Flight Search</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input
+                        placeholder="From (JFK)"
+                        value={flightSearch.from}
+                        onChange={(e) => setFlightSearch({ ...flightSearch, from: e.target.value.toUpperCase() })}
+                        className="font-mono"
+                        data-testid="input-flight-from"
+                      />
+                      <Input
+                        placeholder="To (LAX)"
+                        value={flightSearch.to}
+                        onChange={(e) => setFlightSearch({ ...flightSearch, to: e.target.value.toUpperCase() })}
+                        className="font-mono"
+                        data-testid="input-flight-to"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input
+                        type="date"
+                        value={flightSearch.outbound}
+                        onChange={(e) => setFlightSearch({ ...flightSearch, outbound: e.target.value })}
+                        data-testid="input-flight-outbound"
+                      />
+                      <Input
+                        type="date"
+                        value={flightSearch.return}
+                        onChange={(e) => setFlightSearch({ ...flightSearch, return: e.target.value })}
+                        data-testid="input-flight-return"
+                      />
+                    </div>
+                    <Button
+                      className="w-full"
+                      variant="outline"
+                      onClick={async () => {
+                        if (!flightSearch.from || !flightSearch.to || !flightSearch.outbound) {
+                          toast({ title: "Missing fields", description: "Enter from, to, and outbound date", variant: "destructive" });
+                          return;
+                        }
+                        setFlightLoading(true);
+                        try {
+                          const params = new URLSearchParams({
+                            from: flightSearch.from,
+                            to: flightSearch.to,
+                            outbound: flightSearch.outbound,
+                          });
+                          if (flightSearch.return) params.set("return", flightSearch.return);
+                          const res = await apiRequest("GET", `/api/admin/yul/flights?${params.toString()}`);
+                          const data = await res.json();
+                          setFlightResults(data);
+                          toast({ title: "Flights found!", description: `${data.flights?.length || 0} options` });
+                        } catch (err: any) {
+                          toast({ title: "Search failed", description: err.message, variant: "destructive" });
+                        } finally {
+                          setFlightLoading(false);
+                        }
+                      }}
+                      disabled={flightLoading}
+                      data-testid="button-search-flights"
+                    >
+                      {flightLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plane className="w-4 h-4 mr-2" />}
+                      Search Flights
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Search className="h-5 w-5 text-primary" />
+                    Discovery Results
+                  </CardTitle>
+                  <CardDescription>
+                    Live flight prices and Instagram engagement metrics
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Tabs defaultValue="flights" className="space-y-4">
+                    <TabsList className="h-auto flex-wrap gap-1">
+                      <TabsTrigger value="flights">
+                        <Plane className="w-4 h-4 mr-1" />
+                        Flights
+                      </TabsTrigger>
+                      <TabsTrigger value="bandit">
+                        <Zap className="w-4 h-4 mr-1" />
+                        Bandit Log
+                      </TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="flights">
+                      {flightResults ? (
+                        <div className="space-y-4">
+                          <div className="p-3 bg-muted/50 rounded-md">
+                            <p className="text-sm font-medium">
+                              {flightResults.query?.departure_id} → {flightResults.query?.arrival_id}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {flightResults.query?.outbound_date} 
+                              {flightResults.query?.return_date && ` to ${flightResults.query.return_date}`}
+                            </p>
+                            {flightResults.reward && (
+                              <p className="text-sm mt-2">
+                                <span className="text-green-600 font-semibold">${flightResults.reward.trueTotal?.toFixed(2)}</span>
+                                {" "}({flightResults.reward.stops} stops)
+                              </p>
+                            )}
+                          </div>
+                          <ScrollArea className="h-[400px]">
+                            <div className="space-y-2">
+                              {flightResults.flights?.slice(0, 15).map((flight: any, i: number) => (
+                                <Card key={i} className="p-3">
+                                  <div className="flex items-center justify-between gap-4">
+                                    <div>
+                                      <p className="font-medium">{flight.airline}</p>
+                                      <p className="text-xs text-muted-foreground">
+                                        {flight.departure_time} → {flight.arrival_time}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground">
+                                        {flight.stops} stop{flight.stops !== 1 ? 's' : ''} • {flight.duration_minutes ? `${Math.round(flight.duration_minutes / 60)}h` : 'Duration TBD'}
+                                      </p>
+                                    </div>
+                                    <div className="text-right">
+                                      <p className="text-lg font-bold text-primary">${flight.price}</p>
+                                    </div>
+                                  </div>
+                                </Card>
+                              ))}
+                            </div>
+                          </ScrollArea>
+                        </div>
+                      ) : (
+                        <div className="text-center py-12 text-muted-foreground">
+                          <Plane className="w-12 h-12 mx-auto mb-4 opacity-30" />
+                          <p>No flight results yet</p>
+                          <p className="text-sm">Use the search panel to find flights</p>
+                        </div>
+                      )}
+                    </TabsContent>
+
+                    <TabsContent value="bandit">
+                      {banditResults.length > 0 ? (
+                        <ScrollArea className="h-[400px]">
+                          <div className="space-y-2">
+                            {banditResults.map((result, i) => (
+                              <Card key={i} className="p-3">
+                                <div className="flex items-start justify-between gap-4">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-2">
+                                      <Badge variant={result.source.includes("flights") ? "default" : "secondary"}>
+                                        {result.source.includes("flights") ? "Flight" : "Instagram"}
+                                      </Badge>
+                                      <span className="text-xs text-muted-foreground">{result.arm_id}</span>
+                                    </div>
+                                    <p className="text-sm mt-1">{result.details}</p>
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                      Reward: {result.reward?.toFixed(2)}
+                                    </p>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground">
+                                    {new Date(result.called_at).toLocaleTimeString()}
+                                  </p>
+                                </div>
+                              </Card>
+                            ))}
+                          </div>
+                        </ScrollArea>
+                      ) : (
+                        <div className="text-center py-12 text-muted-foreground">
+                          <Zap className="w-12 h-12 mx-auto mb-4 opacity-30" />
+                          <p>No bandit results yet</p>
+                          <p className="text-sm">Click "Run Bandit Step" to explore</p>
+                        </div>
+                      )}
+                    </TabsContent>
+                  </Tabs>
                 </CardContent>
               </Card>
             </div>
