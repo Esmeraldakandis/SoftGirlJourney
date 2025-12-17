@@ -11,7 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap, Cloud, Thermometer, Droplets, Wind, Star, ChevronDown, ChevronUp, Sparkles, Instagram, Search, Hash, Play, Image } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap, Cloud, Thermometer, Droplets, Wind, Star, ChevronDown, ChevronUp, Sparkles, Instagram, Search, Hash, Play, Image, Bell } from "lucide-react";
+import { VirtualClock } from "@/components/VirtualClock";
 import { Booking, Tour, BlogPost, Client, ClientTrip, TripDay, TripActivity, AffiliateProgram } from "@shared/schema";
 import { format } from "date-fns";
 import { Link } from "wouter";
@@ -720,6 +722,10 @@ export default function AdminDashboard() {
             <TabsTrigger value="yul-discovery" data-testid="tab-yul-discovery">
               <Search className="w-4 h-4 mr-2" />
               Yul Discovery
+            </TabsTrigger>
+            <TabsTrigger value="clock" data-testid="tab-clock">
+              <Bell className="w-4 h-4 mr-2" />
+              Clock & Reminders
             </TabsTrigger>
           </TabsList>
 
@@ -2355,6 +2361,17 @@ export default function AdminDashboard() {
                 </CardContent>
               </Card>
             </div>
+          </TabsContent>
+
+          <TabsContent value="clock">
+            <Card>
+              <CardContent className="pt-6">
+                <VirtualClock trips={(trips || []).map(trip => ({
+                  ...trip,
+                  client: clients?.find(c => c.id === trip.clientId)
+                }))} />
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </main>
