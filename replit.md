@@ -133,6 +133,7 @@ Storage paths:
 - Email: esmeralakandis@soft-girl-living.com
 
 ## Recent Changes
+- December 2024: Added animated "Yul" Greeter page - dreamy pink clouds, glowing sun, cheeky text flow with Ebonics/sas humor variants, plane flying into sun finale, logo reveal transition
 - December 2024: Added Yul Discovery (Endpoint Maximizer) - UCB1 bandit-optimized flight search and Instagram scraping with audit trails
 - December 2024: Added Yul Smart Admin - floating chat assistant in admin dashboard for email marketing via Brevo
 - December 2024: Integrated Brevo API (free tier: 300 emails/day) for bulk email campaigns, contact management, and lead syncing
