@@ -749,10 +749,33 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
 
   // ============ TRIP PLANNING ROUTES ============
   
-  // Admin: Get all trips
+  // Admin: Get all trips (with optional enrichment for calendar view)
   app.get("/api/admin/trips", requireAdmin, async (req, res) => {
     try {
       const trips = await storage.getAllTrips();
+      
+      // If enriched query param is set, include days, activities, and client info
+      if (req.query.enriched === "true") {
+        const enrichedTrips = await Promise.all(
+          trips.map(async (trip) => {
+            const days = await storage.getTripDays(trip.id);
+            const daysWithActivities = await Promise.all(
+              days.map(async (day) => {
+                const activities = await storage.getTripActivities(day.id);
+                return { ...day, activities };
+              })
+            );
+            // Get client info if clientId exists
+            let client = undefined;
+            if (trip.clientId) {
+              client = await storage.getClientById(trip.clientId);
+            }
+            return { ...trip, days: daysWithActivities, client };
+          })
+        );
+        return res.json(enrichedTrips);
+      }
+      
       res.json(trips);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch trips" });

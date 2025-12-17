@@ -12,6 +12,7 @@ export function Header() {
     { href: "/discover", label: "Discover", isRoute: true },
     { href: "/services", label: "Services", isRoute: true },
     { href: "/deals", label: "Deals", isRoute: true },
+    { href: "/calendar", label: "Calendar", isRoute: true },
     { href: "/blog", label: "Blog", isRoute: true },
   ];
 

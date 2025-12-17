@@ -20,6 +20,7 @@ import DestinationDiscovery from "@/pages/DestinationDiscovery";
 import Deals from "@/pages/Deals";
 import Services from "@/pages/Services";
 import Greeter from "@/pages/Greeter";
+import Calendar from "@/pages/Calendar";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { ChatProvider } from "@/lib/chatContext";
@@ -39,6 +40,7 @@ function Router() {
       <Route path="/blog" component={Blog} />
       <Route path="/blog/:slug" component={BlogPostPage} />
       <Route path="/portal/:tripId" component={ClientPortal} />
+      <Route path="/calendar" component={Calendar} />
       <Route path="/admin/login" component={AdminLogin} />
       <ProtectedRoute path="/admin" component={AdminDashboard} adminOnly />
       <Route component={NotFound} />

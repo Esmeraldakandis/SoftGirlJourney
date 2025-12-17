@@ -51,6 +51,7 @@ MVP Complete with AI features and trip planning:
 ## Key Files
 - `client/src/pages/Home.tsx` - Main landing page with SurveyChat
 - `client/src/components/SurveyChat.tsx` - AI chat widget ("Meet Yul")
+- `client/src/pages/Calendar.tsx` - Trip calendar visualization with ICS export
 - `client/src/pages/Blog.tsx` - Blog listing page
 - `client/src/pages/BlogPost.tsx` - Blog detail page
 - `client/src/pages/AdminDashboard.tsx` - Admin with blog management
@@ -133,6 +134,7 @@ Storage paths:
 - Email: esmeralakandis@soft-girl-living.com
 
 ## Recent Changes
+- December 2024: Added Trip Calendar page (/calendar) - Month view with trips displayed by date, color-coded by status (planning/confirmed/completed/cancelled), click-through to itinerary details, ICS download for calendar export
 - December 2024: Added animated "Yul" Greeter page - dreamy pink clouds, glowing sun, cheeky text flow with Ebonics/sas humor variants, plane flying into sun finale, logo reveal transition
 - December 2024: Added Yul Discovery (Endpoint Maximizer) - UCB1 bandit-optimized flight search and Instagram scraping with audit trails
 - December 2024: Added Yul Smart Admin - floating chat assistant in admin dashboard for email marketing via Brevo
