@@ -407,3 +407,46 @@ export const insertReminderConfigSchema = createInsertSchema(reminderConfigs).om
 
 export type InsertReminderConfig = z.infer<typeof insertReminderConfigSchema>;
 export type ReminderConfig = typeof reminderConfigs.$inferSelect;
+
+// B2B Leads for LeadShark
+export const b2bLeads = pgTable("b2b_leads", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  company: text("company"),
+  contactName: text("contact_name"),
+  email: text("email"),
+  phone: text("phone"),
+  linkedin: text("linkedin"),
+  website: text("website"),
+  address: text("address"),
+  city: text("city"),
+  state: text("state"),
+  country: text("country"),
+  industry: text("industry"),
+  source: text("source").notNull(), // google_maps, facebook, upwork, instagram, skip_trace, pipeline_labs
+  sourceQuery: text("source_query"),
+  score: integer("score").default(0),
+  icpScore: integer("icp_score").default(0),
+  contactabilityScore: integer("contactability_score").default(0),
+  intentScore: integer("intent_score").default(0),
+  networkScore: integer("network_score").default(0),
+  complianceScore: integer("compliance_score").default(0),
+  emailStatus: text("email_status"), // verified, unverified, bounced
+  intentSignal: text("intent_signal"),
+  intentValue: text("intent_value"),
+  rawData: jsonb("raw_data"),
+  provenance: jsonb("provenance"),
+  status: text("status").notNull().default("new"), // new, enriched, qualified, contacted, converted, rejected
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const b2bLeadsRelations = relations(b2bLeads, ({ }) => ({}));
+
+export const insertB2bLeadSchema = createInsertSchema(b2bLeads).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertB2bLead = z.infer<typeof insertB2bLeadSchema>;
+export type B2bLead = typeof b2bLeads.$inferSelect;
