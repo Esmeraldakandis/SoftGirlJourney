@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plane } from "lucide-react";
+import cloudBg from "@assets/IMG_1808_1765975787100.webp";
 
 const greetingScripts = [
   [
@@ -93,110 +94,61 @@ export default function Greeter({ onComplete }: GreeterProps) {
       transition={{ duration: 0.8 }}
       data-testid="greeter-page"
     >
-      {/* Dreamy pink gradient sky */}
-      <div className="absolute inset-0 bg-gradient-to-b from-pink-200 via-pink-300 to-pink-400" />
+      {/* Fluffy pink cloud background image */}
+      <motion.div 
+        className="absolute inset-0"
+        animate={{ 
+          scale: showFinale ? 1.1 : 1,
+        }}
+        transition={{ duration: 2, ease: "easeInOut" }}
+      >
+        <img 
+          src={cloudBg} 
+          alt="" 
+          className="w-full h-full object-cover"
+        />
+        {/* Dreamy overlay for text readability */}
+        <div className="absolute inset-0 bg-gradient-to-b from-pink-500/20 via-transparent to-pink-600/30" />
+      </motion.div>
       
       {/* Glowing sun */}
       <motion.div
-        className="absolute top-[10%] right-[15%] w-32 h-32 md:w-48 md:h-48"
-        initial={{ scale: 0, opacity: 0 }}
+        className="absolute top-[8%] right-[10%] w-24 h-24 md:w-40 md:h-40"
+        initial={{ scale: 0, opacity: 0, rotate: 0 }}
         animate={{ 
-          scale: showFinale ? 1.3 : 1, 
-          opacity: 1,
+          scale: showFinale ? 1.5 : 1, 
+          opacity: showFinale ? 1 : 0.9,
+          rotate: showFinale ? 180 : 0,
         }}
-        transition={{ duration: 1, ease: "easeOut" }}
+        transition={{ duration: 1.5, ease: "easeOut" }}
       >
         <div className="relative w-full h-full">
-          {/* Sun glow layers */}
-          <div className="absolute inset-0 rounded-full bg-yellow-200 blur-3xl opacity-60 animate-pulse" />
-          <div className="absolute inset-2 rounded-full bg-yellow-300 blur-2xl opacity-70" />
-          <div className="absolute inset-4 rounded-full bg-gradient-to-br from-yellow-200 via-yellow-300 to-orange-200 shadow-2xl" />
-          <div className="absolute inset-8 rounded-full bg-gradient-to-br from-white via-yellow-100 to-yellow-200 opacity-80" />
+          <div className="absolute inset-0 rounded-full bg-yellow-200 blur-3xl opacity-70 animate-pulse" />
+          <div className="absolute inset-2 rounded-full bg-gradient-to-br from-yellow-100 via-yellow-200 to-orange-300 blur-xl opacity-80" />
+          <div className="absolute inset-4 rounded-full bg-gradient-to-br from-white via-yellow-100 to-yellow-300" />
         </div>
       </motion.div>
 
-      {/* Floating clouds */}
-      <Cloud 
-        className="top-[5%] left-[5%]" 
-        delay={0} 
-        size="lg"
-        showFinale={showFinale}
-        direction="left"
-      />
-      <Cloud 
-        className="top-[15%] left-[25%]" 
-        delay={0.3} 
-        size="md"
-        showFinale={showFinale}
-        direction="left"
-      />
-      <Cloud 
-        className="top-[8%] right-[25%]" 
-        delay={0.5} 
-        size="lg"
-        showFinale={showFinale}
-        direction="right"
-      />
-      <Cloud 
-        className="top-[20%] left-[60%]" 
-        delay={0.2} 
-        size="sm"
-        showFinale={showFinale}
-        direction="right"
-      />
-      <Cloud 
-        className="bottom-[30%] left-[10%]" 
-        delay={0.4} 
-        size="md"
-        showFinale={showFinale}
-        direction="left"
-      />
-      <Cloud 
-        className="bottom-[25%] right-[5%]" 
-        delay={0.6} 
-        size="lg"
-        showFinale={showFinale}
-        direction="right"
-      />
-      <Cloud 
-        className="bottom-[40%] left-[40%]" 
-        delay={0.1} 
-        size="sm"
-        showFinale={showFinale}
-        direction="left"
-      />
-      <Cloud 
-        className="top-[35%] left-[2%]" 
-        delay={0.7} 
-        size="md"
-        showFinale={showFinale}
-        direction="left"
-      />
-      <Cloud 
-        className="top-[40%] right-[8%]" 
-        delay={0.8} 
-        size="lg"
-        showFinale={showFinale}
-        direction="right"
-      />
-
       {/* Animated text */}
-      <div className="absolute inset-0 flex items-center justify-center px-8">
+      <div className="absolute inset-0 flex items-center justify-center px-6 md:px-12">
         <AnimatePresence mode="wait">
           {!showFinale && (
             <motion.div
               key={currentLineIndex}
-              initial={{ opacity: 0, y: 30, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -30, scale: 0.9 }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-              className="text-center"
+              initial={{ opacity: 0, y: 40, scale: 0.85, rotateX: 15 }}
+              animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+              exit={{ opacity: 0, y: -40, scale: 0.85, rotateX: -15 }}
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              className="text-center max-w-4xl"
             >
               <p 
-                className="text-2xl md:text-4xl lg:text-5xl font-serif text-white drop-shadow-lg"
+                className="text-3xl md:text-5xl lg:text-6xl font-light tracking-wide leading-relaxed"
                 style={{ 
-                  textShadow: "2px 2px 8px rgba(0,0,0,0.3), 0 0 40px rgba(255,255,255,0.5)",
-                  fontFamily: "'Playfair Display', serif"
+                  color: "white",
+                  textShadow: "0 4px 20px rgba(0,0,0,0.4), 0 0 60px rgba(255,182,193,0.6), 0 0 100px rgba(255,105,180,0.3)",
+                  fontFamily: "'Cormorant Garamond', 'Playfair Display', Georgia, serif",
+                  fontStyle: "italic",
+                  letterSpacing: "0.02em",
                 }}
                 data-testid={`text-greeting-${currentLineIndex}`}
               >
@@ -211,33 +163,54 @@ export default function Greeter({ onComplete }: GreeterProps) {
       <AnimatePresence>
         {showFinale && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.5 }}
+            initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1, ease: "easeOut" }}
+            transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0 flex flex-col items-center justify-center"
           >
+            {/* Radial glow behind logo */}
+            <motion.div 
+              className="absolute w-[600px] h-[600px] rounded-full"
+              style={{
+                background: "radial-gradient(circle, rgba(255,182,193,0.4) 0%, rgba(255,105,180,0.2) 40%, transparent 70%)",
+              }}
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1.5, opacity: 1 }}
+              transition={{ duration: 1.5, ease: "easeOut" }}
+            />
             <motion.div
-              initial={{ y: 50 }}
-              animate={{ y: 0 }}
-              transition={{ duration: 0.8, delay: 0.3 }}
-              className="text-center"
+              initial={{ y: 60, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 1, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="text-center relative z-10"
             >
               <h1 
-                className="text-4xl md:text-6xl lg:text-7xl font-bold text-white mb-4"
+                className="text-5xl md:text-7xl lg:text-8xl font-light tracking-wider mb-6"
                 style={{ 
-                  textShadow: "3px 3px 12px rgba(0,0,0,0.4), 0 0 60px rgba(255,255,255,0.6)",
-                  fontFamily: "'Playfair Display', serif"
+                  color: "white",
+                  textShadow: "0 6px 30px rgba(0,0,0,0.5), 0 0 80px rgba(255,182,193,0.7), 0 0 120px rgba(255,105,180,0.4)",
+                  fontFamily: "'Cormorant Garamond', 'Playfair Display', Georgia, serif",
+                  fontWeight: 300,
+                  letterSpacing: "0.08em",
                 }}
                 data-testid="text-logo-reveal"
               >
                 Soft Girl Travels
               </h1>
-              <p 
-                className="text-xl md:text-2xl text-white/90 italic"
-                style={{ textShadow: "1px 1px 4px rgba(0,0,0,0.3)" }}
+              <motion.p 
+                className="text-xl md:text-2xl lg:text-3xl font-light tracking-widest uppercase"
+                style={{ 
+                  color: "rgba(255,255,255,0.9)",
+                  textShadow: "0 2px 10px rgba(0,0,0,0.3)",
+                  fontFamily: "'Cormorant Garamond', Georgia, serif",
+                  letterSpacing: "0.3em",
+                }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.6 }}
               >
-                Your dream destination awaits
-              </p>
+                Your dream awaits
+              </motion.p>
             </motion.div>
           </motion.div>
         )}
@@ -292,64 +265,6 @@ export default function Greeter({ onComplete }: GreeterProps) {
           />
         ))}
       </div>
-    </motion.div>
-  );
-}
-
-interface CloudProps {
-  className: string;
-  delay: number;
-  size: "sm" | "md" | "lg";
-  showFinale: boolean;
-  direction: "left" | "right";
-}
-
-function Cloud({ className, delay, size, showFinale, direction }: CloudProps) {
-  const sizeClasses = {
-    sm: "w-24 h-16 md:w-32 md:h-20",
-    md: "w-36 h-24 md:w-48 md:h-32",
-    lg: "w-48 h-32 md:w-64 md:h-40",
-  };
-
-  const finaleX = direction === "left" ? "-150%" : "150%";
-
-  return (
-    <motion.div
-      className={`absolute ${className}`}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ 
-        opacity: showFinale ? 0 : 1, 
-        y: 0,
-        x: showFinale ? finaleX : 0,
-      }}
-      transition={{ 
-        opacity: { duration: 0.8, delay },
-        y: { duration: 1, delay },
-        x: { duration: 1.5, ease: "easeInOut" },
-      }}
-    >
-      <motion.div
-        animate={{ 
-          y: [0, -8, 0],
-          x: [0, direction === "left" ? -5 : 5, 0],
-        }}
-        transition={{ 
-          duration: 4 + delay, 
-          repeat: Infinity, 
-          ease: "easeInOut" 
-        }}
-        className={`relative ${sizeClasses[size]}`}
-      >
-        {/* Cloud shape using overlapping circles */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="absolute w-full h-3/4 bottom-0 rounded-full bg-white/80 blur-sm" />
-          <div className="absolute w-3/4 h-full top-0 left-1/4 rounded-full bg-white/70 blur-sm" />
-          <div className="absolute w-1/2 h-3/4 top-1/4 left-0 rounded-full bg-white/75 blur-sm" />
-          <div className="absolute w-2/3 h-2/3 top-0 right-1/4 rounded-full bg-white/85 blur-sm" />
-          {/* Inner glow */}
-          <div className="absolute w-3/4 h-1/2 bottom-1/4 rounded-full bg-pink-100/50 blur-md" />
-        </div>
-      </motion.div>
     </motion.div>
   );
 }
