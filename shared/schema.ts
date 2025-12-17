@@ -346,3 +346,64 @@ export const insertAffiliateProgramSchema = createInsertSchema(affiliatePrograms
 
 export type InsertAffiliateProgram = z.infer<typeof insertAffiliateProgramSchema>;
 export type AffiliateProgram = typeof affiliatePrograms.$inferSelect;
+
+// Trip reminders for Virtual Clock & Reminders system
+export const tripReminders = pgTable("trip_reminders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tripId: varchar("trip_id").notNull().references(() => clientTrips.id),
+  clientId: varchar("client_id").notNull().references(() => clients.id),
+  reminderType: text("reminder_type").notNull().default("email"), // email, sms
+  triggerType: text("trigger_type").notNull().default("before_trip"), // before_trip, before_activity, custom
+  triggerDaysBefore: integer("trigger_days_before").default(1),
+  scheduledAt: timestamp("scheduled_at"),
+  subject: text("subject"),
+  body: text("body"),
+  status: text("status").notNull().default("pending"), // pending, sent, failed, cancelled
+  sentAt: timestamp("sent_at"),
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const tripRemindersRelations = relations(tripReminders, ({ one }) => ({
+  trip: one(clientTrips, {
+    fields: [tripReminders.tripId],
+    references: [clientTrips.id],
+  }),
+  client: one(clients, {
+    fields: [tripReminders.clientId],
+    references: [clients.id],
+  }),
+}));
+
+export const insertTripReminderSchema = createInsertSchema(tripReminders).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  sentAt: true,
+  errorMessage: true,
+});
+
+export type InsertTripReminder = z.infer<typeof insertTripReminderSchema>;
+export type TripReminder = typeof tripReminders.$inferSelect;
+
+// Reminder configuration/templates
+export const reminderConfigs = pgTable("reminder_configs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  reminderType: text("reminder_type").notNull().default("email"), // email, sms
+  triggerType: text("trigger_type").notNull().default("before_trip"),
+  triggerDaysBefore: integer("trigger_days_before").default(1),
+  subjectTemplate: text("subject_template"),
+  bodyTemplate: text("body_template"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertReminderConfigSchema = createInsertSchema(reminderConfigs).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertReminderConfig = z.infer<typeof insertReminderConfigSchema>;
+export type ReminderConfig = typeof reminderConfigs.$inferSelect;

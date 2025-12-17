@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertBookingSchema, insertBlogPostSchema, insertClientSchema, insertClientTripSchema, insertTripDaySchema, insertTripActivitySchema, insertDestinationVideoSchema, insertAffiliateProgramSchema } from "@shared/schema";
+import { insertBookingSchema, insertBlogPostSchema, insertClientSchema, insertClientTripSchema, insertTripDaySchema, insertTripActivitySchema, insertDestinationVideoSchema, insertAffiliateProgramSchema, insertTripReminderSchema, insertReminderConfigSchema } from "@shared/schema";
 import { z } from "zod";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import { setupAuth } from "./auth";
@@ -1818,6 +1818,282 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
       res.json({ message: `Seeded ${created.length} affiliate programs`, created });
     } catch (error) {
       res.status(500).json({ error: "Failed to seed affiliate programs" });
+    }
+  });
+
+  // ============ VIRTUAL CLOCK & REMINDERS ============
+
+  // Get all reminders (optionally filter by tripId)
+  app.get("/api/admin/reminders", requireAdmin, async (req, res) => {
+    try {
+      const tripId = req.query.tripId as string | undefined;
+      const reminders = await storage.getTripReminders(tripId);
+      res.json(reminders);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch reminders" });
+    }
+  });
+
+  // Get single reminder
+  app.get("/api/admin/reminders/:id", requireAdmin, async (req, res) => {
+    try {
+      const reminder = await storage.getTripReminderById(req.params.id);
+      if (!reminder) {
+        return res.status(404).json({ error: "Reminder not found" });
+      }
+      res.json(reminder);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch reminder" });
+    }
+  });
+
+  // Create reminder
+  app.post("/api/admin/reminders", requireAdmin, async (req, res) => {
+    try {
+      const reminderData = insertTripReminderSchema.parse({
+        ...req.body,
+        scheduledAt: req.body.scheduledAt ? new Date(req.body.scheduledAt) : null,
+      });
+      const reminder = await storage.createTripReminder(reminderData);
+      res.status(201).json(reminder);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid reminder data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create reminder" });
+    }
+  });
+
+  // Update reminder
+  app.patch("/api/admin/reminders/:id", requireAdmin, async (req, res) => {
+    try {
+      const updateData = {
+        ...req.body,
+        scheduledAt: req.body.scheduledAt ? new Date(req.body.scheduledAt) : undefined,
+      };
+      const reminder = await storage.updateTripReminder(req.params.id, updateData);
+      if (!reminder) {
+        return res.status(404).json({ error: "Reminder not found" });
+      }
+      res.json(reminder);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update reminder" });
+    }
+  });
+
+  // Delete reminder
+  app.delete("/api/admin/reminders/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteTripReminder(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete reminder" });
+    }
+  });
+
+  // Get pending reminders (for scheduled processing)
+  app.get("/api/admin/reminders/pending", requireAdmin, async (req, res) => {
+    try {
+      const reminders = await storage.getPendingReminders();
+      res.json(reminders);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch pending reminders" });
+    }
+  });
+
+  // Send reminder via Brevo
+  app.post("/api/admin/reminders/:id/send", requireAdmin, async (req, res) => {
+    try {
+      const reminder = await storage.getTripReminderById(req.params.id);
+      if (!reminder) {
+        return res.status(404).json({ error: "Reminder not found" });
+      }
+
+      // Get client and trip info
+      const client = await storage.getClientById(reminder.clientId);
+      const trip = await storage.getTripById(reminder.tripId);
+
+      if (!client || !trip) {
+        return res.status(400).json({ error: "Client or trip not found" });
+      }
+
+      if (!client.email) {
+        return res.status(400).json({ error: "Client has no email address" });
+      }
+
+      const brevoKey = process.env.BREVO_API_KEY;
+      if (!brevoKey) {
+        return res.status(500).json({ error: "Email service not configured" });
+      }
+
+      // Send email via Brevo
+      const emailPayload = {
+        sender: { email: "esmeralakandis@soft-girl-living.com", name: "Soft Girl Travels" },
+        to: [{ email: client.email, name: client.name }],
+        subject: reminder.subject || `Your Trip to ${trip.destination} is Coming Up!`,
+        htmlContent: reminder.body || `
+          <h1>Hey ${client.name}!</h1>
+          <p>Just a friendly reminder that your amazing trip to <strong>${trip.destination}</strong> is coming up soon!</p>
+          <p><strong>Trip:</strong> ${trip.name}</p>
+          <p><strong>Start Date:</strong> ${trip.startDate ? new Date(trip.startDate).toLocaleDateString() : 'TBD'}</p>
+          <p>Make sure you've got everything packed and ready to go. We're so excited for you!</p>
+          <p>Safe travels!</p>
+          <p>XOXO,<br/>Esmeralda @ Soft Girl Travels</p>
+        `,
+      };
+
+      // Direct Brevo API call
+      const brevoResponse = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": brevoKey,
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        body: JSON.stringify(emailPayload),
+      });
+
+      if (!brevoResponse.ok) {
+        const errorText = await brevoResponse.text();
+        throw new Error(`Brevo API error: ${brevoResponse.status} - ${errorText}`);
+      }
+
+      // Update reminder status
+      await storage.updateTripReminder(reminder.id, {
+        status: "sent",
+        sentAt: new Date(),
+      });
+
+      res.json({ success: true, message: "Reminder sent successfully" });
+    } catch (error: any) {
+      // Mark as failed
+      await storage.updateTripReminder(req.params.id, {
+        status: "failed",
+        errorMessage: error.message,
+      });
+      res.status(500).json({ error: "Failed to send reminder", details: error.message });
+    }
+  });
+
+  // ============ REMINDER CONFIGS ============
+
+  // Get reminder configs
+  app.get("/api/admin/reminder-configs", requireAdmin, async (req, res) => {
+    try {
+      const configs = await storage.getReminderConfigs();
+      res.json(configs);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch reminder configs" });
+    }
+  });
+
+  // Create reminder config
+  app.post("/api/admin/reminder-configs", requireAdmin, async (req, res) => {
+    try {
+      const configData = insertReminderConfigSchema.parse(req.body);
+      const config = await storage.createReminderConfig(configData);
+      res.status(201).json(config);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid config data", details: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create reminder config" });
+    }
+  });
+
+  // Update reminder config
+  app.patch("/api/admin/reminder-configs/:id", requireAdmin, async (req, res) => {
+    try {
+      const config = await storage.updateReminderConfig(req.params.id, req.body);
+      if (!config) {
+        return res.status(404).json({ error: "Config not found" });
+      }
+      res.json(config);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update reminder config" });
+    }
+  });
+
+  // Delete reminder config
+  app.delete("/api/admin/reminder-configs/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteReminderConfig(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete reminder config" });
+    }
+  });
+
+  // Seed default reminder configs
+  app.post("/api/admin/reminder-configs/seed", requireAdmin, async (req, res) => {
+    try {
+      const defaultConfigs = [
+        {
+          name: "Trip Reminder - 1 Day Before",
+          reminderType: "email",
+          triggerType: "before_trip",
+          triggerDaysBefore: 1,
+          subjectTemplate: "Your trip to {{destination}} is tomorrow!",
+          bodyTemplate: "<h1>Hey {{clientName}}!</h1><p>Get ready! Your trip to <strong>{{destination}}</strong> starts tomorrow!</p><p>Make sure you've packed everything and have all your documents ready.</p><p>Safe travels!</p><p>XOXO,<br/>Esmeralda @ Soft Girl Travels</p>",
+          isActive: true,
+        },
+        {
+          name: "Trip Reminder - 7 Days Before",
+          reminderType: "email",
+          triggerType: "before_trip",
+          triggerDaysBefore: 7,
+          subjectTemplate: "Your {{destination}} adventure is just 1 week away!",
+          bodyTemplate: "<h1>Hey {{clientName}}!</h1><p>Your exciting trip to <strong>{{destination}}</strong> is just one week away!</p><p>Now's a great time to:</p><ul><li>Confirm your reservations</li><li>Check the weather forecast</li><li>Start making your packing list</li></ul><p>We're so excited for you!</p><p>XOXO,<br/>Esmeralda @ Soft Girl Travels</p>",
+          isActive: true,
+        },
+      ];
+
+      const created = [];
+      for (const config of defaultConfigs) {
+        const existingConfigs = await storage.getReminderConfigs();
+        const exists = existingConfigs.find(c => c.name === config.name);
+        if (!exists) {
+          const newConfig = await storage.createReminderConfig(config);
+          created.push(newConfig);
+        }
+      }
+
+      res.json({ message: `Seeded ${created.length} reminder configs`, created });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to seed reminder configs" });
+    }
+  });
+
+  // Get timezone for destination (using Open-Meteo's geocoding)
+  app.get("/api/timezone/:destination", async (req, res) => {
+    try {
+      const destination = req.params.destination;
+      
+      // Use Open-Meteo's geocoding API to get timezone
+      const geoResponse = await fetch(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(destination)}&count=1`
+      );
+      
+      if (!geoResponse.ok) {
+        return res.status(500).json({ error: "Failed to get location data" });
+      }
+      
+      const geoData = await geoResponse.json();
+      
+      if (!geoData.results || geoData.results.length === 0) {
+        return res.status(404).json({ error: "Destination not found" });
+      }
+      
+      const result = geoData.results[0];
+      res.json({
+        destination: result.name,
+        country: result.country,
+        timezone: result.timezone,
+        latitude: result.latitude,
+        longitude: result.longitude,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get timezone" });
     }
   });
 

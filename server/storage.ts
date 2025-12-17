@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, clients, clientTrips, tripDays, tripActivities, destinationVideos, affiliatePrograms, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost, type Client, type InsertClient, type ClientTrip, type InsertClientTrip, type TripDay, type InsertTripDay, type TripActivity, type InsertTripActivity, type DestinationVideo, type InsertDestinationVideo, type AffiliateProgram, type InsertAffiliateProgram } from "@shared/schema";
+import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, clients, clientTrips, tripDays, tripActivities, destinationVideos, affiliatePrograms, tripReminders, reminderConfigs, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost, type Client, type InsertClient, type ClientTrip, type InsertClientTrip, type TripDay, type InsertTripDay, type TripActivity, type InsertTripActivity, type DestinationVideo, type InsertDestinationVideo, type AffiliateProgram, type InsertAffiliateProgram, type TripReminder, type InsertTripReminder, type ReminderConfig, type InsertReminderConfig } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db, pool } from "./db";
 import { eq, desc, asc } from "drizzle-orm";
@@ -70,6 +70,19 @@ export interface IStorage {
   createAffiliateProgram(program: InsertAffiliateProgram): Promise<AffiliateProgram>;
   updateAffiliateProgram(id: string, data: Partial<AffiliateProgram>): Promise<AffiliateProgram | undefined>;
   deleteAffiliateProgram(id: string): Promise<boolean>;
+  // Reminder methods
+  getTripReminders(tripId?: string): Promise<TripReminder[]>;
+  getTripReminderById(id: string): Promise<TripReminder | undefined>;
+  createTripReminder(reminder: InsertTripReminder): Promise<TripReminder>;
+  updateTripReminder(id: string, data: Partial<TripReminder>): Promise<TripReminder | undefined>;
+  deleteTripReminder(id: string): Promise<boolean>;
+  getPendingReminders(): Promise<TripReminder[]>;
+  // Reminder config methods
+  getReminderConfigs(): Promise<ReminderConfig[]>;
+  getReminderConfigById(id: string): Promise<ReminderConfig | undefined>;
+  createReminderConfig(config: InsertReminderConfig): Promise<ReminderConfig>;
+  updateReminderConfig(id: string, data: Partial<ReminderConfig>): Promise<ReminderConfig | undefined>;
+  deleteReminderConfig(id: string): Promise<boolean>;
   sessionStore: session.Store;
 }
 
@@ -716,6 +729,63 @@ export class MemStorage implements IStorage {
 
   async deleteAffiliateProgram(id: string): Promise<boolean> {
     await db.delete(affiliatePrograms).where(eq(affiliatePrograms.id, id));
+    return true;
+  }
+
+  // Reminder methods
+  async getTripReminders(tripId?: string): Promise<TripReminder[]> {
+    if (tripId) {
+      return await db.select().from(tripReminders).where(eq(tripReminders.tripId, tripId)).orderBy(desc(tripReminders.createdAt));
+    }
+    return await db.select().from(tripReminders).orderBy(desc(tripReminders.createdAt));
+  }
+
+  async getTripReminderById(id: string): Promise<TripReminder | undefined> {
+    const [reminder] = await db.select().from(tripReminders).where(eq(tripReminders.id, id));
+    return reminder || undefined;
+  }
+
+  async createTripReminder(reminder: InsertTripReminder): Promise<TripReminder> {
+    const [newReminder] = await db.insert(tripReminders).values(reminder).returning();
+    return newReminder;
+  }
+
+  async updateTripReminder(id: string, data: Partial<TripReminder>): Promise<TripReminder | undefined> {
+    const [reminder] = await db.update(tripReminders).set({ ...data, updatedAt: new Date() }).where(eq(tripReminders.id, id)).returning();
+    return reminder || undefined;
+  }
+
+  async deleteTripReminder(id: string): Promise<boolean> {
+    await db.delete(tripReminders).where(eq(tripReminders.id, id));
+    return true;
+  }
+
+  async getPendingReminders(): Promise<TripReminder[]> {
+    return await db.select().from(tripReminders).where(eq(tripReminders.status, "pending")).orderBy(asc(tripReminders.scheduledAt));
+  }
+
+  // Reminder config methods
+  async getReminderConfigs(): Promise<ReminderConfig[]> {
+    return await db.select().from(reminderConfigs).orderBy(desc(reminderConfigs.createdAt));
+  }
+
+  async getReminderConfigById(id: string): Promise<ReminderConfig | undefined> {
+    const [config] = await db.select().from(reminderConfigs).where(eq(reminderConfigs.id, id));
+    return config || undefined;
+  }
+
+  async createReminderConfig(config: InsertReminderConfig): Promise<ReminderConfig> {
+    const [newConfig] = await db.insert(reminderConfigs).values(config).returning();
+    return newConfig;
+  }
+
+  async updateReminderConfig(id: string, data: Partial<ReminderConfig>): Promise<ReminderConfig | undefined> {
+    const [config] = await db.update(reminderConfigs).set(data).where(eq(reminderConfigs.id, id)).returning();
+    return config || undefined;
+  }
+
+  async deleteReminderConfig(id: string): Promise<boolean> {
+    await db.delete(reminderConfigs).where(eq(reminderConfigs.id, id));
     return true;
   }
 }
