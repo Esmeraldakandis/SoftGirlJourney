@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, clients, clientTrips, tripDays, tripActivities, destinationVideos, affiliatePrograms, tripReminders, reminderConfigs, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost, type Client, type InsertClient, type ClientTrip, type InsertClientTrip, type TripDay, type InsertTripDay, type TripActivity, type InsertTripActivity, type DestinationVideo, type InsertDestinationVideo, type AffiliateProgram, type InsertAffiliateProgram, type TripReminder, type InsertTripReminder, type ReminderConfig, type InsertReminderConfig } from "@shared/schema";
+import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, clients, clientTrips, tripDays, tripActivities, destinationVideos, affiliatePrograms, tripReminders, reminderConfigs, b2bLeads, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost, type Client, type InsertClient, type ClientTrip, type InsertClientTrip, type TripDay, type InsertTripDay, type TripActivity, type InsertTripActivity, type DestinationVideo, type InsertDestinationVideo, type AffiliateProgram, type InsertAffiliateProgram, type TripReminder, type InsertTripReminder, type ReminderConfig, type InsertReminderConfig, type B2bLead, type InsertB2bLead } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db, pool } from "./db";
 import { eq, desc, asc } from "drizzle-orm";
@@ -83,6 +83,14 @@ export interface IStorage {
   createReminderConfig(config: InsertReminderConfig): Promise<ReminderConfig>;
   updateReminderConfig(id: string, data: Partial<ReminderConfig>): Promise<ReminderConfig | undefined>;
   deleteReminderConfig(id: string): Promise<boolean>;
+  // B2B Lead methods
+  getB2bLeads(filters?: { source?: string; status?: string; minScore?: number }): Promise<B2bLead[]>;
+  getB2bLeadById(id: string): Promise<B2bLead | undefined>;
+  createB2bLead(lead: InsertB2bLead): Promise<B2bLead>;
+  createB2bLeads(leads: InsertB2bLead[]): Promise<B2bLead[]>;
+  updateB2bLead(id: string, data: Partial<B2bLead>): Promise<B2bLead | undefined>;
+  deleteB2bLead(id: string): Promise<boolean>;
+  getB2bLeadStats(): Promise<{ total: number; bySource: Record<string, number>; byStatus: Record<string, number>; avgScore: number }>;
   sessionStore: session.Store;
 }
 
@@ -787,6 +795,71 @@ export class MemStorage implements IStorage {
   async deleteReminderConfig(id: string): Promise<boolean> {
     await db.delete(reminderConfigs).where(eq(reminderConfigs.id, id));
     return true;
+  }
+
+  // B2B Lead methods
+  async getB2bLeads(filters?: { source?: string; status?: string; minScore?: number }): Promise<B2bLead[]> {
+    let query = db.select().from(b2bLeads);
+    
+    if (filters?.source) {
+      query = query.where(eq(b2bLeads.source, filters.source)) as typeof query;
+    }
+    if (filters?.status) {
+      query = query.where(eq(b2bLeads.status, filters.status)) as typeof query;
+    }
+    
+    const results = await query.orderBy(desc(b2bLeads.score));
+    
+    if (filters?.minScore) {
+      return results.filter(l => (l.score || 0) >= filters.minScore!);
+    }
+    return results;
+  }
+
+  async getB2bLeadById(id: string): Promise<B2bLead | undefined> {
+    const [lead] = await db.select().from(b2bLeads).where(eq(b2bLeads.id, id));
+    return lead || undefined;
+  }
+
+  async createB2bLead(lead: InsertB2bLead): Promise<B2bLead> {
+    const [newLead] = await db.insert(b2bLeads).values(lead).returning();
+    return newLead;
+  }
+
+  async createB2bLeads(leads: InsertB2bLead[]): Promise<B2bLead[]> {
+    if (leads.length === 0) return [];
+    const newLeads = await db.insert(b2bLeads).values(leads).returning();
+    return newLeads;
+  }
+
+  async updateB2bLead(id: string, data: Partial<B2bLead>): Promise<B2bLead | undefined> {
+    const [lead] = await db.update(b2bLeads).set({ ...data, updatedAt: new Date() }).where(eq(b2bLeads.id, id)).returning();
+    return lead || undefined;
+  }
+
+  async deleteB2bLead(id: string): Promise<boolean> {
+    await db.delete(b2bLeads).where(eq(b2bLeads.id, id));
+    return true;
+  }
+
+  async getB2bLeadStats(): Promise<{ total: number; bySource: Record<string, number>; byStatus: Record<string, number>; avgScore: number }> {
+    const allLeads = await db.select().from(b2bLeads);
+    const bySource: Record<string, number> = {};
+    const byStatus: Record<string, number> = {};
+    let totalScore = 0;
+    
+    for (const lead of allLeads) {
+      bySource[lead.source] = (bySource[lead.source] || 0) + 1;
+      byStatus[lead.status] = (byStatus[lead.status] || 0) + 1;
+      totalScore += lead.score || 0;
+    }
+    
+    return {
+      total: allLeads.length,
+      bySource,
+      byStatus,
+      avgScore: allLeads.length > 0 ? Math.round(totalScore / allLeads.length) : 0,
+    };
   }
 }
 

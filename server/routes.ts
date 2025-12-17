@@ -1,11 +1,13 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertBookingSchema, insertBlogPostSchema, insertClientSchema, insertClientTripSchema, insertTripDaySchema, insertTripActivitySchema, insertDestinationVideoSchema, insertAffiliateProgramSchema, insertTripReminderSchema, insertReminderConfigSchema } from "@shared/schema";
+import { insertBookingSchema, insertBlogPostSchema, insertClientSchema, insertClientTripSchema, insertTripDaySchema, insertTripActivitySchema, insertDestinationVideoSchema, insertAffiliateProgramSchema, insertTripReminderSchema, insertReminderConfigSchema, insertB2bLeadSchema } from "@shared/schema";
 import { z } from "zod";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import { setupAuth } from "./auth";
 import OpenAI from "openai";
+import * as b2bClients from "./yul/b2b-clients";
+import { calculateLeadScore, calculateSourceReward } from "./yul/lead-scoring";
 
 function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (!req.isAuthenticated()) {
@@ -2655,6 +2657,400 @@ Current capabilities status:
     try {
       zdw.updateConfig(req.body);
       res.json({ success: true, config: zdw.getConfig() });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ============ LeadShark B2B Endpoints ============
+  
+  // Get all leads with optional filters
+  app.get("/api/admin/leadshark/leads", requireAdmin, async (req, res) => {
+    try {
+      const { source, status, minScore } = req.query;
+      const leads = await storage.getB2bLeads({
+        source: source as string | undefined,
+        status: status as string | undefined,
+        minScore: minScore ? parseInt(minScore as string) : undefined,
+      });
+      res.json(leads);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get lead stats
+  app.get("/api/admin/leadshark/stats", requireAdmin, async (req, res) => {
+    try {
+      const stats = await storage.getB2bLeadStats();
+      res.json(stats);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get single lead
+  app.get("/api/admin/leadshark/leads/:id", requireAdmin, async (req, res) => {
+    try {
+      const lead = await storage.getB2bLeadById(req.params.id);
+      if (!lead) {
+        return res.status(404).json({ error: "Lead not found" });
+      }
+      res.json(lead);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Update lead status
+  app.patch("/api/admin/leadshark/leads/:id", requireAdmin, async (req, res) => {
+    try {
+      const lead = await storage.updateB2bLead(req.params.id, req.body);
+      if (!lead) {
+        return res.status(404).json({ error: "Lead not found" });
+      }
+      res.json(lead);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Delete lead
+  app.delete("/api/admin/leadshark/leads/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteB2bLead(req.params.id);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Scrape Google Maps for leads
+  app.post("/api/admin/leadshark/scrape/google-maps", requireAdmin, async (req, res) => {
+    try {
+      const { searchStrings, location, maxPlaces } = req.body;
+      
+      if (!searchStrings || !location) {
+        return res.status(400).json({ error: "searchStrings and location are required" });
+      }
+
+      const results = await b2bClients.googleMapsScraper({
+        searchStringsArray: Array.isArray(searchStrings) ? searchStrings : [searchStrings],
+        locationQuery: location,
+        maxCrawledPlacesPerSearch: maxPlaces || 20,
+      });
+
+      // Process and score leads
+      const leads = results.map((r: any) => {
+        const scoreInput = {
+          email: r.email,
+          phone: r.phone,
+          website: r.website,
+          industry: r.categories?.[0],
+          city: r.city,
+          state: r.state,
+          country: r.country || "US",
+          isPublicData: true,
+        };
+        const scores = calculateLeadScore(scoreInput);
+        
+        return {
+          company: r.title || r.name,
+          email: r.email,
+          phone: r.phone,
+          website: r.website,
+          address: r.address,
+          city: r.city,
+          state: r.state,
+          country: r.country || "US",
+          industry: r.categories?.[0],
+          source: "google_maps",
+          sourceQuery: `${searchStrings} in ${location}`,
+          score: scores.totalScore,
+          icpScore: scores.icpScore,
+          contactabilityScore: scores.contactabilityScore,
+          intentScore: scores.intentScore,
+          networkScore: scores.networkScore,
+          complianceScore: scores.complianceScore,
+          rawData: r,
+          provenance: { endpoint: "compass~crawler-google-places", query: { search: searchStrings, location } },
+        };
+      });
+
+      const savedLeads = await storage.createB2bLeads(leads);
+      
+      const reward = calculateSourceReward({
+        source: "google_maps",
+        leadsWithVerifiedEmail: leads.filter((l: any) => l.email).length,
+        leadsWithPhone: leads.filter((l: any) => l.phone).length,
+        bounceRate: 0,
+      });
+
+      res.json({
+        success: true,
+        leadsCreated: savedLeads.length,
+        reward,
+        leads: savedLeads,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Scrape Facebook for leads
+  app.post("/api/admin/leadshark/scrape/facebook", requireAdmin, async (req, res) => {
+    try {
+      const { urls, limit } = req.body;
+      
+      if (!urls || !Array.isArray(urls) || urls.length === 0) {
+        return res.status(400).json({ error: "urls array is required" });
+      }
+
+      const results = await b2bClients.facebookPostsScraper({
+        startUrls: urls,
+        resultsLimit: limit || 50,
+      });
+
+      // Extract business signals from posts
+      const leads = results.map((r: any) => {
+        const intentValue = (r.likes || 0) * 0.01 + (r.comments || 0) * 0.05;
+        const scoreInput = {
+          intentSignal: "recent_fb_post",
+          intentValue,
+          isPublicData: true,
+        };
+        const scores = calculateLeadScore(scoreInput);
+        
+        return {
+          company: r.pageName || r.authorName,
+          source: "facebook",
+          sourceQuery: urls.join(", "),
+          score: scores.totalScore,
+          icpScore: scores.icpScore,
+          contactabilityScore: scores.contactabilityScore,
+          intentScore: scores.intentScore,
+          networkScore: scores.networkScore,
+          complianceScore: scores.complianceScore,
+          intentSignal: "recent_fb_post",
+          intentValue: String(intentValue),
+          rawData: r,
+          provenance: { endpoint: "apify~facebook-posts-scraper", urls },
+        };
+      });
+
+      const savedLeads = await storage.createB2bLeads(leads);
+      
+      res.json({
+        success: true,
+        leadsCreated: savedLeads.length,
+        leads: savedLeads,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Scrape Upwork for leads
+  app.post("/api/admin/leadshark/scrape/upwork", requireAdmin, async (req, res) => {
+    try {
+      const { keywords, jobType, experienceLevel, budgetMin, budgetMax } = req.body;
+      
+      if (!keywords || (Array.isArray(keywords) && keywords.length === 0)) {
+        return res.status(400).json({ error: "keywords are required" });
+      }
+
+      const results = await b2bClients.upworkJobsScraper({
+        keywords: Array.isArray(keywords) ? keywords : [keywords],
+        jobType,
+        experienceLevel,
+        budgetMin,
+        budgetMax,
+        postedWithin: "24h",
+      });
+
+      const leads = results.map((r: any) => {
+        const scoreInput = {
+          intentSignal: "job_posting",
+          intentValue: 0.9,
+          isPublicData: true,
+        };
+        const scores = calculateLeadScore(scoreInput);
+        
+        return {
+          company: r.clientCompany || r.clientName,
+          contactName: r.clientName,
+          source: "upwork",
+          sourceQuery: keywords.join(", "),
+          score: scores.totalScore,
+          icpScore: scores.icpScore,
+          contactabilityScore: scores.contactabilityScore,
+          intentScore: scores.intentScore,
+          networkScore: scores.networkScore,
+          complianceScore: scores.complianceScore,
+          intentSignal: "job_posting",
+          intentValue: r.budget || r.hourlyRate,
+          rawData: r,
+          provenance: { endpoint: "neatrat~upwork-job-scraper", keywords },
+        };
+      });
+
+      const savedLeads = await storage.createB2bLeads(leads);
+      
+      res.json({
+        success: true,
+        leadsCreated: savedLeads.length,
+        leads: savedLeads,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Scrape Instagram Following for leads
+  app.post("/api/admin/leadshark/scrape/instagram-following", requireAdmin, async (req, res) => {
+    try {
+      const { usernames } = req.body;
+      
+      if (!usernames || !Array.isArray(usernames) || usernames.length === 0) {
+        return res.status(400).json({ error: "usernames array is required" });
+      }
+
+      const results = await b2bClients.instagramFollowingScraper({ usernames });
+
+      const leads = results.map((r: any) => {
+        const scoreInput = {
+          networkDiscovered: true,
+          isPublicData: true,
+        };
+        const scores = calculateLeadScore(scoreInput);
+        
+        return {
+          company: r.fullName || r.username,
+          contactName: r.fullName,
+          linkedin: r.externalUrl,
+          source: "instagram",
+          sourceQuery: usernames.join(", "),
+          score: scores.totalScore,
+          icpScore: scores.icpScore,
+          contactabilityScore: scores.contactabilityScore,
+          intentScore: scores.intentScore,
+          networkScore: scores.networkScore,
+          complianceScore: scores.complianceScore,
+          rawData: r,
+          provenance: { endpoint: "louisdeconinck~instagram-following-scraper", usernames },
+        };
+      });
+
+      const savedLeads = await storage.createB2bLeads(leads);
+      
+      res.json({
+        success: true,
+        leadsCreated: savedLeads.length,
+        leads: savedLeads,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Skip Trace enrichment
+  app.post("/api/admin/leadshark/enrich/skip-trace", requireAdmin, async (req, res) => {
+    try {
+      const { names, addresses, phones, emails } = req.body;
+
+      const results = await b2bClients.skipTraceScraper({
+        name: names || [],
+        street_citystatezip: addresses || [],
+        phone_number: phones || [],
+        email: emails || [],
+      });
+
+      res.json({
+        success: true,
+        enrichedCount: results.length,
+        results,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Pipeline Labs bulk lead scraper
+  app.post("/api/admin/leadshark/scrape/pipeline-labs", requireAdmin, async (req, res) => {
+    try {
+      const { keywords, jobTitle, companyName, industry, location, limit } = req.body;
+
+      const results = await b2bClients.pipelineLabsScraper({
+        keywords: keywords ? (Array.isArray(keywords) ? keywords : [keywords]) : undefined,
+        jobTitle,
+        companyName,
+        industry,
+        location,
+        limit: limit || 100,
+      });
+
+      const leads = results.map((r: any) => {
+        const scoreInput = {
+          email: r.email,
+          phone: r.phone,
+          linkedin: r.linkedinUrl,
+          emailStatus: r.emailStatus,
+          industry: r.industry,
+          city: r.city,
+          state: r.state,
+          country: r.country,
+          companySize: r.companySize,
+          isPublicData: true,
+        };
+        const scores = calculateLeadScore(scoreInput);
+        
+        return {
+          company: r.companyName,
+          contactName: r.name || `${r.firstName} ${r.lastName}`.trim(),
+          email: r.email,
+          phone: r.phone,
+          linkedin: r.linkedinUrl,
+          city: r.city,
+          state: r.state,
+          country: r.country,
+          industry: r.industry,
+          source: "pipeline_labs",
+          sourceQuery: [keywords, jobTitle, companyName, industry, location].filter(Boolean).join(", "),
+          score: scores.totalScore,
+          icpScore: scores.icpScore,
+          contactabilityScore: scores.contactabilityScore,
+          intentScore: scores.intentScore,
+          networkScore: scores.networkScore,
+          complianceScore: scores.complianceScore,
+          emailStatus: r.emailStatus,
+          rawData: r,
+          provenance: { endpoint: "pipelinelabs~lead-scraper-apollo-zoominfo-lusha", filters: { keywords, jobTitle, industry } },
+        };
+      });
+
+      const savedLeads = await storage.createB2bLeads(leads);
+      
+      res.json({
+        success: true,
+        leadsCreated: savedLeads.length,
+        leads: savedLeads,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Check B2B API availability
+  app.get("/api/admin/leadshark/status", requireAdmin, async (req, res) => {
+    try {
+      const apiStatus = b2bClients.checkB2bApiKeys();
+      const stats = await storage.getB2bLeadStats();
+      
+      res.json({
+        apiAvailable: apiStatus,
+        leadStats: stats,
+        sources: ["google_maps", "facebook", "upwork", "instagram", "skip_trace", "pipeline_labs"],
+      });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
