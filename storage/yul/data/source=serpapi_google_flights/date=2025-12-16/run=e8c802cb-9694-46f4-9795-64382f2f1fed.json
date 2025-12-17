@@ -1,0 +1,399 @@
+{
+  "provenance": {
+    "source": "serpapi_google_flights",
+    "run_id": "e8c802cb-9694-46f4-9795-64382f2f1fed",
+    "query": {
+      "departure_id": "EWR",
+      "arrival_id": "LAX",
+      "outbound_date": "2025-12-16",
+      "return_date": "2025-12-16",
+      "currency": "USD",
+      "hl": "en",
+      "gl": "us"
+    },
+    "called_at": "2025-12-16T23:06:41.067Z",
+    "endpoint": "https://serpapi.com/search?engine=google_flights"
+  },
+  "response": {
+    "search_metadata": {
+      "id": "6941e5ffe6cb3015c6552d84",
+      "status": "Success",
+      "json_endpoint": "https://serpapi.com/searches/f94ae4d944140f4d/6941e5ffe6cb3015c6552d84.json",
+      "created_at": "2025-12-16 23:06:39 UTC",
+      "processed_at": "2025-12-16 23:06:39 UTC",
+      "google_flights_url": "https://www.google.com/travel/flights?hl=en&gl=us&curr=USD&tfs=CBwQAhoeEgoyMDI1LTEyLTE2agcIARIDRVdScgcIARIDTEFYGh4SCjIwMjUtMTItMTZqBwgBEgNMQVhyBwgBEgNFV1JCAQFIAXABmAEB&tfu=EgIIAQ",
+      "raw_html_file": "https://serpapi.com/searches/f94ae4d944140f4d/6941e5ffe6cb3015c6552d84.html",
+      "prettify_html_file": "https://serpapi.com/searches/f94ae4d944140f4d/6941e5ffe6cb3015c6552d84.prettify",
+      "total_time_taken": 1.97
+    },
+    "search_parameters": {
+      "engine": "google_flights",
+      "hl": "en",
+      "gl": "us",
+      "type": "1",
+      "departure_id": "EWR",
+      "arrival_id": "LAX",
+      "outbound_date": "2025-12-16",
+      "return_date": "2025-12-16",
+      "currency": "USD"
+    },
+    "other_flights": [
+      {
+        "flights": [
+          {
+            "departure_airport": {
+              "name": "Newark Liberty International Airport",
+              "id": "EWR",
+              "time": "2025-12-16 18:10"
+            },
+            "arrival_airport": {
+              "name": "Los Angeles International Airport",
+              "id": "LAX",
+              "time": "2025-12-16 21:21"
+            },
+            "duration": 371,
+            "airplane": "Boeing 787-10",
+            "airline": "United",
+            "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+            "travel_class": "Economy",
+            "flight_number": "UA 2641",
+            "legroom": "31 in",
+            "extensions": [
+              "Average legroom (31 in)",
+              "Wi-Fi for a fee",
+              "In-seat power & USB outlets",
+              "On-demand video",
+              "Carbon emissions estimate: 202 kg"
+            ]
+          }
+        ],
+        "total_duration": 371,
+        "carbon_emissions": {
+          "this_flight": 202000,
+          "typical_for_this_route": 362000,
+          "difference_percent": -44
+        },
+        "price": 617,
+        "type": "Round trip",
+        "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+        "extensions": [
+          "Checked baggage for a fee",
+          "Bag and fare conditions depend on the return flight"
+        ],
+        "departure_token": "WyJDalJJVHpCQlRXbDBOelYwVDJOQlFWcDVlWGRDUnkwdExTMHRMUzB0ZG5kaVpXOHpNRUZCUVVGQlIyeENOV2RCU1VkM1ZWVkJFZ1pWUVRJMk5ERWFDd2pqNFFNUUFob0RWVk5FT0J4dzQrRUQiLFtbIkVXUiIsIjIwMjUtMTItMTYiLCJMQVgiLG51bGwsIlVBIiwiMjY0MSJdXV0="
+      }
+    ],
+    "price_insights": {
+      "lowest_price": 617,
+      "price_level": "high",
+      "typical_price_range": [
+        200,
+        540
+      ],
+      "price_history": [
+        [
+          1760673600,
+          212
+        ],
+        [
+          1760760000,
+          212
+        ],
+        [
+          1760846400,
+          212
+        ],
+        [
+          1760932800,
+          212
+        ],
+        [
+          1761019200,
+          204
+        ],
+        [
+          1761105600,
+          197
+        ],
+        [
+          1761192000,
+          194
+        ],
+        [
+          1761278400,
+          194
+        ],
+        [
+          1761364800,
+          199
+        ],
+        [
+          1761451200,
+          199
+        ],
+        [
+          1761537600,
+          199
+        ],
+        [
+          1761624000,
+          199
+        ],
+        [
+          1761710400,
+          186
+        ],
+        [
+          1761796800,
+          181
+        ],
+        [
+          1761883200,
+          181
+        ],
+        [
+          1761969600,
+          182
+        ],
+        [
+          1762056000,
+          187
+        ],
+        [
+          1762146000,
+          187
+        ],
+        [
+          1762232400,
+          187
+        ],
+        [
+          1762318800,
+          187
+        ],
+        [
+          1762405200,
+          167
+        ],
+        [
+          1762491600,
+          167
+        ],
+        [
+          1762578000,
+          187
+        ],
+        [
+          1762664400,
+          187
+        ],
+        [
+          1762750800,
+          187
+        ],
+        [
+          1762837200,
+          187
+        ],
+        [
+          1762923600,
+          187
+        ],
+        [
+          1763010000,
+          198
+        ],
+        [
+          1763096400,
+          196
+        ],
+        [
+          1763182800,
+          196
+        ],
+        [
+          1763269200,
+          196
+        ],
+        [
+          1763355600,
+          196
+        ],
+        [
+          1763442000,
+          200
+        ],
+        [
+          1763528400,
+          191
+        ],
+        [
+          1763614800,
+          191
+        ],
+        [
+          1763701200,
+          195
+        ],
+        [
+          1763787600,
+          195
+        ],
+        [
+          1763874000,
+          199
+        ],
+        [
+          1763960400,
+          199
+        ],
+        [
+          1764046800,
+          204
+        ],
+        [
+          1764133200,
+          204
+        ],
+        [
+          1764219600,
+          217
+        ],
+        [
+          1764306000,
+          217
+        ],
+        [
+          1764392400,
+          217
+        ],
+        [
+          1764478800,
+          217
+        ],
+        [
+          1764565200,
+          208
+        ],
+        [
+          1764651600,
+          208
+        ],
+        [
+          1764738000,
+          208
+        ],
+        [
+          1764824400,
+          217
+        ],
+        [
+          1764910800,
+          217
+        ],
+        [
+          1764997200,
+          217
+        ],
+        [
+          1765083600,
+          217
+        ],
+        [
+          1765170000,
+          217
+        ],
+        [
+          1765256400,
+          217
+        ],
+        [
+          1765342800,
+          217
+        ],
+        [
+          1765429200,
+          412
+        ],
+        [
+          1765515600,
+          415
+        ],
+        [
+          1765602000,
+          415
+        ],
+        [
+          1765688400,
+          476
+        ],
+        [
+          1765774800,
+          476
+        ],
+        [
+          1765861200,
+          617
+        ]
+      ]
+    },
+    "airports": [
+      {
+        "departure": [
+          {
+            "airport": {
+              "id": "EWR",
+              "name": "Newark Liberty International Airport"
+            },
+            "city": "Newark",
+            "country": "United States",
+            "country_code": "US",
+            "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTSVSHJRQUacgXbljJliEfJExMDrajiLyrcqBpTDrFTtTWEhRRBMAEO76FQqrFPU2swFT3Q3cWcbeO8Tw",
+            "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9KX68DZATrjpYLwlFuQnsmKfJm83iKCU4RTdjv2smpe3tVA1YxHO0Km6xxwD3wnL3-ZI3zci1P1l7bhflFCeqnfmxbEUMppLOK-BiaaQ"
+          }
+        ],
+        "arrival": [
+          {
+            "airport": {
+              "id": "LAX",
+              "name": "Los Angeles International Airport"
+            },
+            "city": "Los Angeles",
+            "country": "United States",
+            "country_code": "US",
+            "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTFuS2Y5_b7ZIl-g2Hm7jnG7zoi2uk0CQltF_DFbp6gIzfYznnOB6uJm9d6ePT5PJO5XM1j8vigwCNxRA",
+            "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT4B0K7etaN3KgEgtU5dJajdcmLtB5QSDRYr4KqcwH1iWxMm7TIqwtcUTTHD5AmNyeeFIpVpTnbSDeuD_HVlkYzOam-TO9w1worRSGRTUo"
+          }
+        ]
+      },
+      {
+        "departure": [
+          {
+            "airport": {
+              "id": "LAX",
+              "name": "Los Angeles International Airport"
+            },
+            "city": "Los Angeles",
+            "country": "United States",
+            "country_code": "US",
+            "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTFuS2Y5_b7ZIl-g2Hm7jnG7zoi2uk0CQltF_DFbp6gIzfYznnOB6uJm9d6ePT5PJO5XM1j8vigwCNxRA",
+            "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT4B0K7etaN3KgEgtU5dJajdcmLtB5QSDRYr4KqcwH1iWxMm7TIqwtcUTTHD5AmNyeeFIpVpTnbSDeuD_HVlkYzOam-TO9w1worRSGRTUo"
+          }
+        ],
+        "arrival": [
+          {
+            "airport": {
+              "id": "EWR",
+              "name": "Newark Liberty International Airport"
+            },
+            "city": "Newark",
+            "country": "United States",
+            "country_code": "US",
+            "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTSVSHJRQUacgXbljJliEfJExMDrajiLyrcqBpTDrFTtTWEhRRBMAEO76FQqrFPU2swFT3Q3cWcbeO8Tw",
+            "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9KX68DZATrjpYLwlFuQnsmKfJm83iKCU4RTdjv2smpe3tVA1YxHO0Km6xxwD3wnL3-ZI3zci1P1l7bhflFCeqnfmxbEUMppLOK-BiaaQ"
+          }
+        ]
+      }
+    ]
+  }
+}

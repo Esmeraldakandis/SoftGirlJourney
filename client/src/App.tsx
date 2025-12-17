@@ -1,4 +1,5 @@
-import { Switch, Route } from "wouter";
+import { useState, useEffect } from "react";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -18,6 +19,7 @@ import ClientPortal from "@/pages/ClientPortal";
 import DestinationDiscovery from "@/pages/DestinationDiscovery";
 import Deals from "@/pages/Deals";
 import Services from "@/pages/Services";
+import Greeter from "@/pages/Greeter";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { ChatProvider } from "@/lib/chatContext";
@@ -45,12 +47,39 @@ function Router() {
 }
 
 function App() {
+  const [location] = useLocation();
+  const [showGreeter, setShowGreeter] = useState(() => {
+    // Only show greeter on homepage and if not already seen this session
+    const hasSeenGreeter = sessionStorage.getItem("hasSeenGreeter");
+    // Check if initial load is on homepage
+    const isInitialHomepage = window.location.pathname === "/";
+    return !hasSeenGreeter && isInitialHomepage;
+  });
+
+  const handleGreeterComplete = () => {
+    sessionStorage.setItem("hasSeenGreeter", "true");
+    setShowGreeter(false);
+  };
+
+  // Mark greeter as seen if user navigates away from homepage
+  useEffect(() => {
+    if (location !== "/" && showGreeter) {
+      sessionStorage.setItem("hasSeenGreeter", "true");
+      setShowGreeter(false);
+    }
+  }, [location, showGreeter]);
+
+  // Only show greeter on the homepage
+  const isHomePage = location === "/";
+  const shouldShowGreeter = showGreeter && isHomePage;
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <AuthProvider>
           <ChatProvider>
             <Toaster />
+            {shouldShowGreeter && <Greeter onComplete={handleGreeterComplete} />}
             <Router />
           </ChatProvider>
         </AuthProvider>

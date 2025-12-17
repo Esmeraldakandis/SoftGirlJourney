@@ -1,0 +1,80 @@
+So today we will be working on a greeter page for the website sort of like a visual prompt following these instructions Got it — you’re not asking me to write the animation code, you want a production‑style instruction sheet you can hand to a designer/animator or even use yourself as a roadmap.
+
+Here’s a clear one‑page set of instructions:
+
+---
+
+🎬 Animation Brief for “Yul” AI Greeter
+
+1. Concept & Mood
+
+• Theme: Dreamy, girly, glamorous — pink 3D clouds, glowing sun, playful font.
+• Tone: Cheeky, captivating, cinematic.
+• Narrative Flow:1. Clouds appear with first sentence.
+2. Clouds fade/transition → next sentence.
+3. Repeat until final cheeky line.
+4. Clouds part → logo reveal.
+5. Plane flies into the sun → transition into site.
+
+
+
+---
+
+2. Tools & Software Required
+
+• 3D/Animation:• Blender (for modeling clouds, sun, plane).
+• After Effects (for text transitions, glamorous font animations).
+• Cinema4D (optional, if you want advanced 3D cloud realism).
+
+• Web Integration:• Export animation as MP4 video or Lottie JSON.
+• Host files on Google Drive, Dropbox, or Amazon S3.
+• Embed in Squarespace using a Code Block or Video Background.
+
+• Libraries (if interactive on web):• GSAP (GreenSock) → text transitions.
+• Three.js → realistic 3D clouds/sun in browser.
+• Lottie → lightweight JSON animations.
+
+
+
+---
+
+3. Visual Assets
+
+• Clouds: Fluffy, pink, semi‑realistic (Blender particle system or volumetric clouds).
+• Sun: Soft glowing sphere with girly pink/yellow gradient.
+• Plane: Simple 3D model, stylized but recognizable.
+• Font: Glamorous script (e.g., Pacifico, Great Vibes, or custom).
+
+
+---
+
+4. Scripted Text Flow
+
+Break sentences into beats (each appears on its own cloud):
+
+1. “What brings you here…”
+2. “It wasn’t my charm for sure…”
+3. “I bet it’s that toxic relationship…”
+4. “Got you all stressed…”
+5. “Now you’re spending your money…”
+6. “In all the wrong places…”
+1. Fun part using sas logic (our mythic language we created) generate some more funny intros using Ebonics 
+2. Always end off with a “there there child you’re at the right place let your money go towards your dream destinations” 
+
+
+Finale: Clouds part → Logo appears → Plane flies into sun.
+
+---
+
+5. Technical Instructions
+
+• Step 1: Model clouds, sun, plane in Blender.
+• Step 2: Animate text transitions in After Effects (sentence by sentence).
+• Step 3: Composite clouds + text + sun + plane into one sequence.
+• Step 4: Export as MP4 (for Squarespace video background) OR JSON (for Lottie embed).
+• Step 5: Upload to cloud storage (Google Drive/Dropbox/Amazon S3).
+• Step 6: Embed in Squarespace 
+It’s not the background it’s just the entry when user recognizes the page or
+• Lottie: Use Code Block with Lottie script.
+Expand like a story board
+
