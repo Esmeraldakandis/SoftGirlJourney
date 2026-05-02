@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap, Cloud, Thermometer, Droplets, Wind, Star, ChevronDown, ChevronUp, Sparkles, Instagram, Search, Hash, Play, Image, Bell } from "lucide-react";
+import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap, Cloud, Thermometer, Droplets, Wind, Star, ChevronDown, ChevronUp, Sparkles, Instagram, Search, Hash, Play, Image, Bell, Target, TrendingUp, RefreshCw, Shield, Building, Mail, Phone, Filter, AlertCircle } from "lucide-react";
 import { VirtualClock } from "@/components/VirtualClock";
 import { Booking, Tour, BlogPost, Client, ClientTrip, TripDay, TripActivity, AffiliateProgram } from "@shared/schema";
 import { format } from "date-fns";
@@ -113,6 +113,29 @@ export default function AdminDashboard() {
   const [zdwStatus, setZdwStatus] = useState<any>(null);
   const [zdwLoading, setZdwLoading] = useState(false);
   const [weeklyPlan, setWeeklyPlan] = useState<any>(null);
+
+  // LeadShark B2B state
+  const [leadSharkStatus, setLeadSharkStatus] = useState<any>(null);
+  const [leadSharkLeads, setLeadSharkLeads] = useState<any[]>([]);
+  const [leadSharkStats, setLeadSharkStats] = useState<any>(null);
+  const [leadSharkLoading, setLeadSharkLoading] = useState(false);
+  const [leadSharkLeadsLoading, setLeadSharkLeadsLoading] = useState(false);
+  const [scrapeLoading, setScrapeLoading] = useState<string | null>(null);
+  const [leadSharkFilter, setLeadSharkFilter] = useState({ source: "", tier: "" });
+  const [leadSharkActiveTab, setLeadSharkActiveTab] = useState("overview");
+  // Scrape forms
+  const [mapsForm, setMapsForm] = useState({ searchStrings: "travel agency, wedding planner, corporate events", location: "Los Angeles, CA", maxPlaces: 20 });
+  const [fbForm, setFbForm] = useState({ urls: "", limit: 50 });
+  const [upworkForm, setUpworkForm] = useState({ keywords: "travel planning, corporate travel, event planning", category: "" });
+  const [igForm, setIgForm] = useState({ usernames: "natgeotravel,lonelyplanet,condétraveler" });
+  const [pipelineForm, setPipelineForm] = useState({ keywords: "travel", jobTitle: "Travel Manager", industry: "Hospitality", location: "United States", limit: 50 });
+  // Daily quota tracking (ZDW for LeadShark)
+  const [leadSharkQuotas, setLeadSharkQuotas] = useState({
+    maps: { used: 0, target: 20 },
+    facebook: { used: 0, target: 20 },
+    upwork: { used: 0, target: 10 },
+    instagram: { used: 0, target: 10 },
+  });
   
   const [blogForm, setBlogForm] = useState({
     title: "",
@@ -726,6 +749,10 @@ export default function AdminDashboard() {
             <TabsTrigger value="clock" data-testid="tab-clock">
               <Bell className="w-4 h-4 mr-2" />
               Clock & Reminders
+            </TabsTrigger>
+            <TabsTrigger value="leadshark" data-testid="tab-leadshark">
+              <Target className="w-4 h-4 mr-2" />
+              LeadShark
             </TabsTrigger>
           </TabsList>
 
@@ -2372,6 +2399,772 @@ export default function AdminDashboard() {
                 }))} />
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="leadshark">
+            <div className="space-y-6">
+              {/* Header */}
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <h2 className="text-2xl font-bold flex items-center gap-2" data-testid="heading-leadshark">
+                    <Target className="w-6 h-6 text-primary" />
+                    LeadShark B2B Engine
+                  </h2>
+                  <p className="text-sm text-muted-foreground">Autonomous lead generation via Apify scrapers with UCB1 scoring</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      setLeadSharkLoading(true);
+                      try {
+                        const res = await apiRequest("GET", "/api/admin/leadshark/status");
+                        const data = await res.json();
+                        setLeadSharkStatus(data);
+                        setLeadSharkStats(data.leadStats);
+                      } catch (e: any) {
+                        toast({ title: "Error", description: e.message, variant: "destructive" });
+                      } finally {
+                        setLeadSharkLoading(false);
+                      }
+                    }}
+                    disabled={leadSharkLoading}
+                    data-testid="button-leadshark-refresh-status"
+                  >
+                    {leadSharkLoading ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <RefreshCw className="w-4 h-4 mr-1" />}
+                    Refresh Status
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      setLeadSharkLeadsLoading(true);
+                      try {
+                        const params = new URLSearchParams();
+                        if (leadSharkFilter.source) params.set("source", leadSharkFilter.source);
+                        const res = await apiRequest("GET", `/api/admin/leadshark/leads?${params}`);
+                        const data = await res.json();
+                        setLeadSharkLeads(data);
+                        const statsRes = await apiRequest("GET", "/api/admin/leadshark/stats");
+                        const statsData = await statsRes.json();
+                        setLeadSharkStats(statsData);
+                      } catch (e: any) {
+                        toast({ title: "Error", description: e.message, variant: "destructive" });
+                      } finally {
+                        setLeadSharkLeadsLoading(false);
+                      }
+                    }}
+                    disabled={leadSharkLeadsLoading}
+                    data-testid="button-leadshark-load-leads"
+                  >
+                    {leadSharkLeadsLoading ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Users className="w-4 h-4 mr-1" />}
+                    Load Leads
+                  </Button>
+                </div>
+              </div>
+
+              {/* Stats Row */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Card data-testid="card-leadshark-total">
+                  <CardContent className="pt-4 pb-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Total Leads</p>
+                        <p className="text-2xl font-bold" data-testid="stat-total-leads">{leadSharkStats?.total ?? "—"}</p>
+                      </div>
+                      <Users className="w-8 h-8 text-muted-foreground/40" />
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card data-testid="card-leadshark-hot">
+                  <CardContent className="pt-4 pb-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Hot (≥75)</p>
+                        <p className="text-2xl font-bold text-red-500" data-testid="stat-hot-leads">
+                          {leadSharkLeads.filter(l => (l.score || 0) >= 75).length || (leadSharkStats ? "—" : "—")}
+                        </p>
+                      </div>
+                      <TrendingUp className="w-8 h-8 text-red-400/40" />
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card data-testid="card-leadshark-warm">
+                  <CardContent className="pt-4 pb-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Warm (50–74)</p>
+                        <p className="text-2xl font-bold text-orange-500" data-testid="stat-warm-leads">
+                          {leadSharkLeads.filter(l => (l.score || 0) >= 50 && (l.score || 0) < 75).length || "—"}
+                        </p>
+                      </div>
+                      <Target className="w-8 h-8 text-orange-400/40" />
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card data-testid="card-leadshark-avg-score">
+                  <CardContent className="pt-4 pb-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Avg Score</p>
+                        <p className="text-2xl font-bold" data-testid="stat-avg-score">
+                          {leadSharkStats?.avgScore ? Math.round(leadSharkStats.avgScore) : "—"}
+                        </p>
+                      </div>
+                      <Shield className="w-8 h-8 text-muted-foreground/40" />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* ZDW Daily Quota Tracker */}
+              <Card data-testid="card-leadshark-zdw-quotas">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-yellow-500" />
+                    Zero Dry Weeks — Daily Quotas
+                  </CardTitle>
+                  <CardDescription>Min scrapes per day to ensure continuous lead flow</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {[
+                      { key: "maps", label: "Google Maps", icon: MapPin, color: "bg-blue-500", target: 20 },
+                      { key: "facebook", label: "Facebook", icon: Globe, color: "bg-blue-700", target: 20 },
+                      { key: "upwork", label: "Upwork", icon: Building, color: "bg-green-600", target: 10 },
+                      { key: "instagram", label: "Instagram", icon: Instagram, color: "bg-pink-500", target: 10 },
+                    ].map(({ key, label, icon: Icon, color, target }) => {
+                      const quota = leadSharkQuotas[key as keyof typeof leadSharkQuotas];
+                      const pct = Math.min(100, Math.round((quota.used / target) * 100));
+                      const met = quota.used >= target;
+                      return (
+                        <div key={key} className="space-y-1" data-testid={`quota-${key}`}>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="flex items-center gap-1 font-medium">
+                              <Icon className="w-3 h-3" />
+                              {label}
+                            </span>
+                            <span className={met ? "text-green-600 font-semibold" : "text-muted-foreground"} data-testid={`quota-${key}-count`}>
+                              {quota.used}/{target}
+                            </span>
+                          </div>
+                          <Progress value={pct} className="h-2" data-testid={`quota-${key}-progress`} />
+                          {met && (
+                            <p className="text-xs text-green-600 flex items-center gap-1" data-testid={`quota-${key}-met`}>
+                              <Check className="w-3 h-3" /> Quota met
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-3">30% of calls reserved for exploration (new cities/categories/queries)</p>
+                </CardContent>
+              </Card>
+
+              {/* Scraper Controls + Leads Table sub-tabs */}
+              <Tabs value={leadSharkActiveTab} onValueChange={setLeadSharkActiveTab}>
+                <TabsList className="h-auto flex-wrap gap-1">
+                  <TabsTrigger value="overview" data-testid="leadshark-tab-overview">Overview</TabsTrigger>
+                  <TabsTrigger value="maps" data-testid="leadshark-tab-maps">
+                    <MapPin className="w-3 h-3 mr-1" />Google Maps
+                  </TabsTrigger>
+                  <TabsTrigger value="facebook" data-testid="leadshark-tab-facebook">
+                    <Globe className="w-3 h-3 mr-1" />Facebook
+                  </TabsTrigger>
+                  <TabsTrigger value="upwork" data-testid="leadshark-tab-upwork">
+                    <Building className="w-3 h-3 mr-1" />Upwork
+                  </TabsTrigger>
+                  <TabsTrigger value="instagram-following" data-testid="leadshark-tab-instagram">
+                    <Instagram className="w-3 h-3 mr-1" />IG Following
+                  </TabsTrigger>
+                  <TabsTrigger value="pipeline" data-testid="leadshark-tab-pipeline">
+                    <TrendingUp className="w-3 h-3 mr-1" />Pipeline Labs
+                  </TabsTrigger>
+                  <TabsTrigger value="leads-table" data-testid="leadshark-tab-leads-table">
+                    <Filter className="w-3 h-3 mr-1" />All Leads
+                  </TabsTrigger>
+                </TabsList>
+
+                {/* Overview */}
+                <TabsContent value="overview">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Card data-testid="card-leadshark-source-breakdown">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm">Leads by Source</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        {leadSharkStats?.bySource ? (
+                          <div className="space-y-2">
+                            {Object.entries(leadSharkStats.bySource).map(([src, count]) => (
+                              <div key={src} className="flex items-center justify-between text-sm" data-testid={`source-row-${src}`}>
+                                <span className="capitalize">{src.replace("_", " ")}</span>
+                                <Badge variant="secondary" data-testid={`source-count-${src}`}>{count as number}</Badge>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">Load leads to see breakdown</p>
+                        )}
+                      </CardContent>
+                    </Card>
+                    <Card data-testid="card-leadshark-status-breakdown">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm">Leads by Status</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        {leadSharkStats?.byStatus ? (
+                          <div className="space-y-2">
+                            {Object.entries(leadSharkStats.byStatus).map(([status, count]) => (
+                              <div key={status} className="flex items-center justify-between text-sm" data-testid={`status-row-${status}`}>
+                                <span className="capitalize">{status}</span>
+                                <Badge
+                                  variant={status === "qualified" ? "default" : status === "contacted" ? "secondary" : "outline"}
+                                  data-testid={`status-count-${status}`}
+                                >{count as number}</Badge>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">Load leads to see breakdown</p>
+                        )}
+                      </CardContent>
+                    </Card>
+                    {leadSharkStatus && (
+                      <Card className="md:col-span-2" data-testid="card-leadshark-api-status">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-sm flex items-center gap-2">
+                            <Shield className="w-4 h-4" />API Status
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="flex items-center gap-3 text-sm">
+                            <div className={`flex items-center gap-1 ${leadSharkStatus.apiAvailable?.apify ? "text-green-600" : "text-red-500"}`} data-testid="api-status-apify">
+                              {leadSharkStatus.apiAvailable?.apify ? <Check className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+                              Apify {leadSharkStatus.apiAvailable?.apify ? "Connected" : "Not configured"}
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+                  </div>
+                </TabsContent>
+
+                {/* Google Maps Scraper */}
+                <TabsContent value="maps">
+                  <Card data-testid="card-scrape-maps">
+                    <CardHeader>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-blue-500" />
+                        Google Maps Scraper
+                      </CardTitle>
+                      <CardDescription>Find local businesses, extract emails/phones. Actor: compass~crawler-google-places</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="maps-search">Search Strings (comma separated)</Label>
+                          <Input
+                            id="maps-search"
+                            value={mapsForm.searchStrings}
+                            onChange={e => setMapsForm(f => ({ ...f, searchStrings: e.target.value }))}
+                            placeholder="travel agency, wedding planner"
+                            data-testid="input-maps-search"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="maps-location">Location</Label>
+                          <Input
+                            id="maps-location"
+                            value={mapsForm.location}
+                            onChange={e => setMapsForm(f => ({ ...f, location: e.target.value }))}
+                            placeholder="Los Angeles, CA"
+                            data-testid="input-maps-location"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="maps-max">Max Places per Search</Label>
+                          <Input
+                            id="maps-max"
+                            type="number"
+                            value={mapsForm.maxPlaces}
+                            onChange={e => setMapsForm(f => ({ ...f, maxPlaces: parseInt(e.target.value) || 20 }))}
+                            data-testid="input-maps-max"
+                          />
+                        </div>
+                      </div>
+                      <Button
+                        onClick={async () => {
+                          setScrapeLoading("maps");
+                          try {
+                            const res = await apiRequest("POST", "/api/admin/leadshark/scrape/google-maps", {
+                              searchStrings: mapsForm.searchStrings.split(",").map(s => s.trim()).filter(Boolean),
+                              location: mapsForm.location,
+                              maxPlaces: mapsForm.maxPlaces,
+                            });
+                            const data = await res.json();
+                            toast({ title: "Maps Scrape Complete", description: `${data.leadsCreated} leads saved. Reward: ${data.reward?.toFixed(2)}` });
+                            setLeadSharkQuotas(q => ({ ...q, maps: { ...q.maps, used: q.maps.used + (data.leadsCreated || 0) } }));
+                          } catch (e: any) {
+                            toast({ title: "Scrape Failed", description: e.message, variant: "destructive" });
+                          } finally {
+                            setScrapeLoading(null);
+                          }
+                        }}
+                        disabled={scrapeLoading === "maps"}
+                        data-testid="button-scrape-maps"
+                      >
+                        {scrapeLoading === "maps" ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Search className="w-4 h-4 mr-2" />}
+                        Run Google Maps Scrape
+                      </Button>
+                      <p className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Shield className="w-3 h-3" /> Exploration mode: 30% of runs use randomized queries for new cities/categories
+                      </p>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                {/* Facebook Scraper */}
+                <TabsContent value="facebook">
+                  <Card data-testid="card-scrape-facebook">
+                    <CardHeader>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Globe className="w-4 h-4 text-blue-600" />
+                        Facebook Posts Scraper
+                      </CardTitle>
+                      <CardDescription>Extract engagement signals from Facebook pages. Actor: apify~facebook-posts-scraper</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2 md:col-span-2">
+                          <Label htmlFor="fb-urls">Facebook Page URLs (one per line)</Label>
+                          <Textarea
+                            id="fb-urls"
+                            value={fbForm.urls}
+                            onChange={e => setFbForm(f => ({ ...f, urls: e.target.value }))}
+                            placeholder={"https://www.facebook.com/travelagency\nhttps://www.facebook.com/luxurytours"}
+                            rows={4}
+                            data-testid="input-fb-urls"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="fb-limit">Results Limit</Label>
+                          <Input
+                            id="fb-limit"
+                            type="number"
+                            value={fbForm.limit}
+                            onChange={e => setFbForm(f => ({ ...f, limit: parseInt(e.target.value) || 50 }))}
+                            data-testid="input-fb-limit"
+                          />
+                        </div>
+                      </div>
+                      <Button
+                        onClick={async () => {
+                          setScrapeLoading("facebook");
+                          try {
+                            const urls = fbForm.urls.split("\n").map(s => s.trim()).filter(Boolean);
+                            const res = await apiRequest("POST", "/api/admin/leadshark/scrape/facebook", {
+                              urls,
+                              limit: fbForm.limit,
+                            });
+                            const data = await res.json();
+                            toast({ title: "Facebook Scrape Complete", description: `${data.leadsCreated} leads saved` });
+                            setLeadSharkQuotas(q => ({ ...q, facebook: { ...q.facebook, used: q.facebook.used + (data.leadsCreated || 0) } }));
+                          } catch (e: any) {
+                            toast({ title: "Scrape Failed", description: e.message, variant: "destructive" });
+                          } finally {
+                            setScrapeLoading(null);
+                          }
+                        }}
+                        disabled={scrapeLoading === "facebook" || !fbForm.urls.trim()}
+                        data-testid="button-scrape-facebook"
+                      >
+                        {scrapeLoading === "facebook" ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Globe className="w-4 h-4 mr-2" />}
+                        Run Facebook Scrape
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                {/* Upwork Scraper */}
+                <TabsContent value="upwork">
+                  <Card data-testid="card-scrape-upwork">
+                    <CardHeader>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Building className="w-4 h-4 text-green-600" />
+                        Upwork Job Scraper
+                      </CardTitle>
+                      <CardDescription>Mine B2B prospects from fresh job postings. Actor: neatrat~upwork-job-scraper</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2 md:col-span-2">
+                          <Label htmlFor="upwork-keywords">Keywords (comma separated)</Label>
+                          <Input
+                            id="upwork-keywords"
+                            value={upworkForm.keywords}
+                            onChange={e => setUpworkForm(f => ({ ...f, keywords: e.target.value }))}
+                            placeholder="travel planning, corporate travel, event planning"
+                            data-testid="input-upwork-keywords"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="upwork-category">Category (optional)</Label>
+                          <Input
+                            id="upwork-category"
+                            value={upworkForm.category}
+                            onChange={e => setUpworkForm(f => ({ ...f, category: e.target.value }))}
+                            placeholder="e.g. Sales & Marketing"
+                            data-testid="input-upwork-category"
+                          />
+                        </div>
+                      </div>
+                      <Button
+                        onClick={async () => {
+                          setScrapeLoading("upwork");
+                          try {
+                            const res = await apiRequest("POST", "/api/admin/leadshark/scrape/upwork", {
+                              keywords: upworkForm.keywords.split(",").map(s => s.trim()).filter(Boolean),
+                              category: upworkForm.category || undefined,
+                            });
+                            const data = await res.json();
+                            toast({ title: "Upwork Scrape Complete", description: `${data.leadsCreated} leads saved` });
+                            setLeadSharkQuotas(q => ({ ...q, upwork: { ...q.upwork, used: q.upwork.used + (data.leadsCreated || 0) } }));
+                          } catch (e: any) {
+                            toast({ title: "Scrape Failed", description: e.message, variant: "destructive" });
+                          } finally {
+                            setScrapeLoading(null);
+                          }
+                        }}
+                        disabled={scrapeLoading === "upwork"}
+                        data-testid="button-scrape-upwork"
+                      >
+                        {scrapeLoading === "upwork" ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Building className="w-4 h-4 mr-2" />}
+                        Run Upwork Scrape (Posted in 24h)
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                {/* Instagram Following Scraper */}
+                <TabsContent value="instagram-following">
+                  <Card data-testid="card-scrape-instagram-following">
+                    <CardHeader>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Instagram className="w-4 h-4 text-pink-500" />
+                        Instagram Following Scraper
+                      </CardTitle>
+                      <CardDescription>Map influencer networks → business leads. Actor: louisdeconinck~instagram-following-scraper</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="ig-usernames">Instagram Usernames (comma separated, no @)</Label>
+                        <Input
+                          id="ig-usernames"
+                          value={igForm.usernames}
+                          onChange={e => setIgForm(f => ({ ...f, usernames: e.target.value }))}
+                          placeholder="natgeotravel,lonelyplanet,luxurytraveladvisor"
+                          data-testid="input-ig-usernames"
+                        />
+                      </div>
+                      <Button
+                        onClick={async () => {
+                          setScrapeLoading("instagram-following");
+                          try {
+                            const res = await apiRequest("POST", "/api/admin/leadshark/scrape/instagram-following", {
+                              usernames: igForm.usernames.split(",").map(s => s.trim().replace("@", "")).filter(Boolean),
+                            });
+                            const data = await res.json();
+                            toast({ title: "Instagram Scrape Complete", description: `${data.leadsCreated} leads saved` });
+                            setLeadSharkQuotas(q => ({ ...q, instagram: { ...q.instagram, used: q.instagram.used + (data.leadsCreated || 0) } }));
+                          } catch (e: any) {
+                            toast({ title: "Scrape Failed", description: e.message, variant: "destructive" });
+                          } finally {
+                            setScrapeLoading(null);
+                          }
+                        }}
+                        disabled={scrapeLoading === "instagram-following"}
+                        data-testid="button-scrape-instagram-following"
+                      >
+                        {scrapeLoading === "instagram-following" ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Instagram className="w-4 h-4 mr-2" />}
+                        Run Instagram Following Scrape
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                {/* Pipeline Labs Scraper */}
+                <TabsContent value="pipeline">
+                  <Card data-testid="card-scrape-pipeline">
+                    <CardHeader>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <TrendingUp className="w-4 h-4 text-purple-500" />
+                        Pipeline Labs Lead Scraper
+                      </CardTitle>
+                      <CardDescription>Apollo/ZoomInfo/Lusha data — emails, LinkedIn, verified contacts. Actor: pipelinelabs~lead-scraper-apollo-zoominfo-lusha</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="pipeline-keywords">Keywords</Label>
+                          <Input
+                            id="pipeline-keywords"
+                            value={pipelineForm.keywords}
+                            onChange={e => setPipelineForm(f => ({ ...f, keywords: e.target.value }))}
+                            placeholder="travel, luxury, corporate"
+                            data-testid="input-pipeline-keywords"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="pipeline-jobtitle">Job Title Filter</Label>
+                          <Input
+                            id="pipeline-jobtitle"
+                            value={pipelineForm.jobTitle}
+                            onChange={e => setPipelineForm(f => ({ ...f, jobTitle: e.target.value }))}
+                            placeholder="Travel Manager, VP Events"
+                            data-testid="input-pipeline-jobtitle"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="pipeline-industry">Industry</Label>
+                          <Input
+                            id="pipeline-industry"
+                            value={pipelineForm.industry}
+                            onChange={e => setPipelineForm(f => ({ ...f, industry: e.target.value }))}
+                            placeholder="Hospitality, Events"
+                            data-testid="input-pipeline-industry"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="pipeline-location">Location</Label>
+                          <Input
+                            id="pipeline-location"
+                            value={pipelineForm.location}
+                            onChange={e => setPipelineForm(f => ({ ...f, location: e.target.value }))}
+                            placeholder="United States"
+                            data-testid="input-pipeline-location"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="pipeline-limit">Limit</Label>
+                          <Input
+                            id="pipeline-limit"
+                            type="number"
+                            value={pipelineForm.limit}
+                            onChange={e => setPipelineForm(f => ({ ...f, limit: parseInt(e.target.value) || 50 }))}
+                            data-testid="input-pipeline-limit"
+                          />
+                        </div>
+                      </div>
+                      <Button
+                        onClick={async () => {
+                          setScrapeLoading("pipeline");
+                          try {
+                            const res = await apiRequest("POST", "/api/admin/leadshark/scrape/pipeline-labs", {
+                              keywords: pipelineForm.keywords.split(",").map(s => s.trim()).filter(Boolean),
+                              jobTitle: pipelineForm.jobTitle || undefined,
+                              industry: pipelineForm.industry || undefined,
+                              location: pipelineForm.location || undefined,
+                              limit: pipelineForm.limit,
+                            });
+                            const data = await res.json();
+                            toast({ title: "Pipeline Labs Scrape Complete", description: `${data.leadsCreated} leads saved` });
+                          } catch (e: any) {
+                            toast({ title: "Scrape Failed", description: e.message, variant: "destructive" });
+                          } finally {
+                            setScrapeLoading(null);
+                          }
+                        }}
+                        disabled={scrapeLoading === "pipeline"}
+                        data-testid="button-scrape-pipeline"
+                      >
+                        {scrapeLoading === "pipeline" ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <TrendingUp className="w-4 h-4 mr-2" />}
+                        Run Pipeline Labs Scrape
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                {/* All Leads Table */}
+                <TabsContent value="leads-table">
+                  <Card data-testid="card-leadshark-leads-table">
+                    <CardHeader>
+                      <div className="flex items-center justify-between flex-wrap gap-3">
+                        <div>
+                          <CardTitle className="text-base">Lead Pipeline</CardTitle>
+                          <CardDescription>{leadSharkLeads.length} leads loaded</CardDescription>
+                        </div>
+                        <div className="flex gap-2 flex-wrap">
+                          <Select
+                            value={leadSharkFilter.source || "all"}
+                            onValueChange={v => setLeadSharkFilter(f => ({ ...f, source: v === "all" ? "" : v }))}
+                          >
+                            <SelectTrigger className="w-40" data-testid="select-leads-source-filter">
+                              <SelectValue placeholder="All Sources" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">All Sources</SelectItem>
+                              <SelectItem value="google_maps">Google Maps</SelectItem>
+                              <SelectItem value="facebook">Facebook</SelectItem>
+                              <SelectItem value="upwork">Upwork</SelectItem>
+                              <SelectItem value="instagram">Instagram</SelectItem>
+                              <SelectItem value="pipeline_labs">Pipeline Labs</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <Select
+                            value={leadSharkFilter.tier || "all"}
+                            onValueChange={v => setLeadSharkFilter(f => ({ ...f, tier: v === "all" ? "" : v }))}
+                          >
+                            <SelectTrigger className="w-36" data-testid="select-leads-tier-filter">
+                              <SelectValue placeholder="All Tiers" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">All Tiers</SelectItem>
+                              <SelectItem value="hot">Hot (≥75)</SelectItem>
+                              <SelectItem value="warm">Warm (50–74)</SelectItem>
+                              <SelectItem value="cold">Cold (&lt;50)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                      {leadSharkLeadsLoading ? (
+                        <div className="flex items-center justify-center py-12" data-testid="leads-loading">
+                          <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                        </div>
+                      ) : leadSharkLeads.length === 0 ? (
+                        <div className="text-center py-12 text-muted-foreground" data-testid="leads-empty">
+                          <Target className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                          <p className="text-sm">No leads loaded. Run a scraper or click "Load Leads".</p>
+                        </div>
+                      ) : (
+                        <ScrollArea className="max-h-[500px]">
+                          <Table data-testid="table-leads">
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Company</TableHead>
+                                <TableHead>Contact</TableHead>
+                                <TableHead>Source</TableHead>
+                                <TableHead>Score</TableHead>
+                                <TableHead>Tier</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Actions</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {leadSharkLeads
+                                .filter(lead => {
+                                  if (leadSharkFilter.source && lead.source !== leadSharkFilter.source) return false;
+                                  if (leadSharkFilter.tier === "hot" && (lead.score || 0) < 75) return false;
+                                  if (leadSharkFilter.tier === "warm" && ((lead.score || 0) < 50 || (lead.score || 0) >= 75)) return false;
+                                  if (leadSharkFilter.tier === "cold" && (lead.score || 0) >= 50) return false;
+                                  return true;
+                                })
+                                .map((lead, i) => {
+                                  const score = lead.score || 0;
+                                  const tier = score >= 75 ? "hot" : score >= 50 ? "warm" : "cold";
+                                  const tierColor = tier === "hot" ? "text-red-500" : tier === "warm" ? "text-orange-500" : "text-muted-foreground";
+                                  return (
+                                    <TableRow key={lead.id || i} data-testid={`lead-row-${lead.id || i}`}>
+                                      <TableCell className="font-medium" data-testid={`lead-company-${lead.id || i}`}>
+                                        <div className="flex items-center gap-1">
+                                          <Building className="w-3 h-3 text-muted-foreground" />
+                                          {lead.company || "—"}
+                                        </div>
+                                        {lead.city && <p className="text-xs text-muted-foreground">{lead.city}{lead.state ? `, ${lead.state}` : ""}</p>}
+                                      </TableCell>
+                                      <TableCell data-testid={`lead-contact-${lead.id || i}`}>
+                                        <div className="space-y-0.5">
+                                          {lead.contactName && <p className="text-xs font-medium">{lead.contactName}</p>}
+                                          {lead.email && (
+                                            <p className="text-xs flex items-center gap-1 text-muted-foreground">
+                                              <Mail className="w-3 h-3" />{lead.email}
+                                            </p>
+                                          )}
+                                          {lead.phone && (
+                                            <p className="text-xs flex items-center gap-1 text-muted-foreground">
+                                              <Phone className="w-3 h-3" />{lead.phone}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </TableCell>
+                                      <TableCell>
+                                        <Badge variant="outline" className="text-xs capitalize" data-testid={`lead-source-${lead.id || i}`}>
+                                          {lead.source?.replace("_", " ")}
+                                        </Badge>
+                                      </TableCell>
+                                      <TableCell>
+                                        <span className={`font-bold text-sm ${tierColor}`} data-testid={`lead-score-${lead.id || i}`}>{score}</span>
+                                        <div className="text-xs text-muted-foreground">ICP:{lead.icpScore} C:{lead.contactabilityScore}</div>
+                                      </TableCell>
+                                      <TableCell>
+                                        <Badge
+                                          variant={tier === "hot" ? "default" : tier === "warm" ? "secondary" : "outline"}
+                                          className={tier === "hot" ? "bg-red-500 hover:bg-red-600" : tier === "warm" ? "bg-orange-100 text-orange-700" : ""}
+                                          data-testid={`lead-tier-${lead.id || i}`}
+                                        >
+                                          {tier}
+                                        </Badge>
+                                      </TableCell>
+                                      <TableCell>
+                                        <Select
+                                          value={lead.status || "new"}
+                                          onValueChange={async (newStatus) => {
+                                            try {
+                                              await apiRequest("PATCH", `/api/admin/leadshark/leads/${lead.id}`, { status: newStatus });
+                                              setLeadSharkLeads(prev => prev.map(l => l.id === lead.id ? { ...l, status: newStatus } : l));
+                                              toast({ title: "Status updated" });
+                                            } catch (e: any) {
+                                              toast({ title: "Error", description: e.message, variant: "destructive" });
+                                            }
+                                          }}
+                                        >
+                                          <SelectTrigger className="w-28 h-7 text-xs" data-testid={`select-lead-status-${lead.id || i}`}>
+                                            <SelectValue />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="new">New</SelectItem>
+                                            <SelectItem value="enriched">Enriched</SelectItem>
+                                            <SelectItem value="qualified">Qualified</SelectItem>
+                                            <SelectItem value="contacted">Contacted</SelectItem>
+                                            <SelectItem value="converted">Converted</SelectItem>
+                                            <SelectItem value="rejected">Rejected</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                      </TableCell>
+                                      <TableCell>
+                                        <Button
+                                          size="icon"
+                                          variant="ghost"
+                                          className="h-7 w-7"
+                                          onClick={async () => {
+                                            if (!confirm("Delete this lead?")) return;
+                                            try {
+                                              await apiRequest("DELETE", `/api/admin/leadshark/leads/${lead.id}`);
+                                              setLeadSharkLeads(prev => prev.filter(l => l.id !== lead.id));
+                                              toast({ title: "Lead deleted" });
+                                            } catch (e: any) {
+                                              toast({ title: "Error", description: e.message, variant: "destructive" });
+                                            }
+                                          }}
+                                          data-testid={`button-delete-lead-${lead.id || i}`}
+                                        >
+                                          <Trash2 className="w-3 h-3" />
+                                        </Button>
+                                      </TableCell>
+                                    </TableRow>
+                                  );
+                                })}
+                            </TableBody>
+                          </Table>
+                        </ScrollArea>
+                      )}
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+              </Tabs>
+            </div>
           </TabsContent>
         </Tabs>
       </main>

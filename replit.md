@@ -95,11 +95,51 @@ Located in `server/yul/`:
 
 ### Zero Dry Weeks Policy
 Ensures continuous API optimization with no idle periods:
-- **Daily Quotas**: 20 flight searches + 20 Instagram scrapes per day
+- **Daily Quotas**: 20 flight searches + 20 Instagram scrapes per day (Yul Discovery); maps ≥20, facebook ≥20, upwork ≥10, instagram ≥10 (LeadShark)
 - **30% Forced Exploration**: Guaranteed exploration of less-tried arms
 - **7-Day Planning**: Pre-generated weekly allocation schedule
 - **Arm Health Monitoring**: Rolling 7-day reward averages with auto-cooldown for failing arms
 - **Dynamic Arm Injection**: Automatic generation of new arms when performance drops
+
+## LeadShark B2B Engine
+Autonomous B2B lead generation system using Apify scrapers, UCB1 lead scoring, and Zero Dry Weeks quota enforcement.
+
+### Scrapers (via Apify)
+- **Google Maps** (`compass~crawler-google-places`) — local businesses, emails, phones
+- **Facebook Posts** (`apify~facebook-posts-scraper`) — engagement signals, intent scoring
+- **Upwork Jobs** (`neatrat~upwork-job-scraper`) — fresh postings within 24h
+- **Instagram Following** (`louisdeconinck~instagram-following-scraper`) — influencer → business network mapping
+- **Skip Trace** (`one-api~skip-trace`) — contact enrichment
+- **Pipeline Labs** (`pipelinelabs~lead-scraper-apollo-zoominfo-lusha`) — Apollo/ZoomInfo/Lusha verified emails + LinkedIn
+
+### Lead Scoring (0–100)
+- ICP Fit (0–30): industry/location/company-size match
+- Contactability (0–25): email/phone presence and verification status
+- Intent (0–25): recency signals (FB reactions, Upwork posting age)
+- Network Lift (0–10): appears in target following graph
+- Compliance (0–10): public-data-only sources
+
+Tier routing: **Hot** ≥75 → CRM outreach, **Warm** 50–74 → enrichment queue, **Cold** <50 → archive
+
+### Database
+- `b2b_leads` table — full lead records with scoring, provenance, status lifecycle
+
+### API Endpoints
+- `GET /api/admin/leadshark/status` — API key check + lead stats
+- `GET /api/admin/leadshark/leads` — all leads (filterable by source/status/minScore)
+- `GET /api/admin/leadshark/stats` — aggregate stats by source and status
+- `PATCH /api/admin/leadshark/leads/:id` — update lead status
+- `DELETE /api/admin/leadshark/leads/:id` — remove lead
+- `POST /api/admin/leadshark/scrape/google-maps` — run Maps scrape
+- `POST /api/admin/leadshark/scrape/facebook` — run Facebook scrape
+- `POST /api/admin/leadshark/scrape/upwork` — run Upwork scrape
+- `POST /api/admin/leadshark/scrape/instagram-following` — run IG Following scrape
+- `POST /api/admin/leadshark/enrich/skip-trace` — enrich contacts via Skip Trace
+- `POST /api/admin/leadshark/scrape/pipeline-labs` — run Pipeline Labs scrape
+
+### Key Files
+- `server/yul/b2b-clients.ts` — Apify scraper client functions
+- `server/yul/lead-scoring.ts` — scoring algorithm + reward calculation
 
 ZDW API Endpoints:
 - `GET /api/admin/yul/zdw/status` - Get ZDW status, config, arm health
