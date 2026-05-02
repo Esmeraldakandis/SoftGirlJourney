@@ -125,14 +125,76 @@ export async function registerRoutes(
 
   app.post("/api/newsletter", async (req, res) => {
     try {
-      const { email } = req.body;
+      const { email, firstName } = req.body;
       if (!email || !email.includes("@")) {
         return res.status(400).json({ error: "Valid email required" });
       }
       console.log(`Newsletter signup: ${email}`);
+
+      // Try to subscribe via Brevo if key is available
+      const brevoKey = process.env.BREVO_API_KEY;
+      if (brevoKey) {
+        try {
+          const brevoRes = await fetch("https://api.brevo.com/v3/contacts", {
+            method: "POST",
+            headers: { "api-key": brevoKey, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email,
+              attributes: { FIRSTNAME: firstName || "" },
+              listIds: [2],
+              updateEnabled: true,
+            }),
+          });
+          if (!brevoRes.ok) {
+            const errBody = await brevoRes.text();
+            console.error("Brevo subscribe error:", errBody);
+          }
+        } catch (brevoErr) {
+          console.error("Brevo request failed:", brevoErr);
+        }
+      }
+
       res.json({ success: true, message: "Successfully subscribed!" });
     } catch (error) {
       res.status(500).json({ error: "Failed to subscribe" });
+    }
+  });
+
+  app.post("/api/contact", async (req, res) => {
+    try {
+      const { name, email, subject, message } = req.body;
+      if (!name || !email || !message) {
+        return res.status(400).json({ error: "name, email, and message are required" });
+      }
+      // Log the contact inquiry (in production, send via Brevo or email)
+      console.log(`[Contact] From: ${name} <${email}> | Subject: ${subject || "General Inquiry"} | Message: ${message.substring(0, 120)}`);
+
+      // Attempt to send via Brevo transactional email if API key is available
+      const brevoKey = process.env.BREVO_API_KEY;
+      if (brevoKey) {
+        try {
+          await fetch("https://api.brevo.com/v3/smtp/email", {
+            method: "POST",
+            headers: {
+              "api-key": brevoKey,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              sender: { name: "Soft Girl Travels Contact Form", email: "noreply@soft-girl-living.com" },
+              to: [{ email: "esmeralakandis@soft-girl-living.com", name: "Esmeralda" }],
+              replyTo: { email, name },
+              subject: `[Contact Form] ${subject || "New message from " + name}`,
+              htmlContent: `<h2>New Contact Form Submission</h2><p><strong>From:</strong> ${name} (${email})</p><p><strong>Subject:</strong> ${subject || "—"}</p><hr/><p>${message.replace(/\n/g, "<br/>")}</p>`,
+            }),
+          });
+        } catch (emailErr) {
+          console.error("Brevo send failed:", emailErr);
+        }
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to send message" });
     }
   });
 
@@ -684,6 +746,36 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete blog post" });
+    }
+  });
+
+  // ============ ADMIN STATS ============
+
+  app.get("/api/admin/stats", requireAdmin, async (req, res) => {
+    try {
+      const [bookings, clients, trips, posts, leads] = await Promise.all([
+        storage.getBookings(),
+        storage.getClients(),
+        storage.getAllTrips(),
+        storage.getBlogPosts(),
+        storage.getB2bLeads({}),
+      ]);
+
+      const paidBookings = bookings.filter(b => b.paymentStatus === "paid");
+      const totalRevenue = paidBookings.reduce((sum, b) => sum + b.totalPrice, 0);
+      const publishedPosts = posts.filter(p => p.status === "published");
+      const activeTrips = trips.filter(t => t.status === "confirmed" || t.status === "planning");
+
+      res.json({
+        bookings: { total: bookings.length, paid: paidBookings.length },
+        revenue: { total: totalRevenue },
+        clients: { total: clients.length, leads: clients.filter(c => c.status === "lead").length },
+        trips: { total: trips.length, active: activeTrips.length },
+        blog: { total: posts.length, published: publishedPosts.length },
+        leads: { total: (leads as any[]).length },
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch stats" });
     }
   });
 
@@ -3053,6 +3145,333 @@ Current capabilities status:
       });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ============ LeadShark — CSV Export ============
+  app.get("/api/admin/leadshark/export-csv", requireAdmin, async (req, res) => {
+    try {
+      const { source, status, minScore } = req.query;
+      const leads = await storage.getB2bLeads({
+        source: source as string | undefined,
+        status: status as string | undefined,
+        minScore: minScore ? parseInt(minScore as string) : undefined,
+      });
+
+      const headers = [
+        "id", "company", "contactName", "email", "phone", "linkedin",
+        "website", "city", "state", "country", "industry",
+        "source", "sourceQuery", "score", "icpScore", "contactabilityScore",
+        "intentScore", "networkScore", "complianceScore",
+        "emailStatus", "intentSignal", "status", "createdAt",
+      ];
+
+      const escape = (val: any) => {
+        const s = String(val ?? "").replace(/"/g, '""');
+        return s.includes(",") || s.includes("\n") || s.includes('"') ? `"${s}"` : s;
+      };
+
+      const csv = [
+        headers.join(","),
+        ...leads.map(l => headers.map(h => escape((l as any)[h])).join(",")),
+      ].join("\n");
+
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="leads-${new Date().toISOString().split("T")[0]}.csv"`,
+      );
+      res.send(csv);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ============ LeadShark — Push to Brevo ============
+  app.post("/api/admin/leadshark/push-to-brevo", requireAdmin, async (req, res) => {
+    try {
+      const { minScore = 50, listId } = req.body;
+      const BREVO_KEY = process.env.BREVO_API_KEY;
+
+      if (!BREVO_KEY) {
+        return res.status(400).json({ error: "Brevo API key not configured. Add BREVO_API_KEY to Secrets." });
+      }
+
+      const leads = await storage.getB2bLeads({ minScore: parseInt(String(minScore)) });
+      const leadsWithEmail = leads.filter(l => l.email);
+
+      let pushed = 0;
+      let failed = 0;
+      const errors: string[] = [];
+
+      for (const lead of leadsWithEmail) {
+        try {
+          const body: any = {
+            email: lead.email,
+            attributes: {
+              FIRSTNAME: lead.contactName?.split(" ")[0] || "",
+              LASTNAME: lead.contactName?.split(" ").slice(1).join(" ") || "",
+              COMPANY: lead.company || "",
+              PHONE: lead.phone || "",
+              LEAD_SOURCE: lead.source,
+              LEAD_SCORE: lead.score,
+              CITY: lead.city || "",
+              STATE: lead.state || "",
+            },
+            updateEnabled: true,
+          };
+          if (listId) {
+            body.listIds = [parseInt(String(listId))];
+          }
+
+          await fetch("https://api.brevo.com/v3/contacts", {
+            method: "POST",
+            headers: {
+              "api-key": BREVO_KEY,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(body),
+          });
+
+          pushed++;
+          if (lead.id) {
+            await storage.updateB2bLead(lead.id, { status: "qualified" });
+          }
+        } catch (e: any) {
+          failed++;
+          errors.push(e.message);
+        }
+      }
+
+      res.json({
+        success: true,
+        pushed,
+        failed,
+        total: leadsWithEmail.length,
+        skippedNoEmail: leads.length - leadsWithEmail.length,
+        errors: errors.slice(0, 5),
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ============ LeadShark — Auto-Batch (ZDW Run) ============
+  app.post("/api/admin/leadshark/auto-batch", requireAdmin, async (req, res) => {
+    const results: Record<string, any> = {};
+
+    // --- Google Maps: randomised query + city ---
+    try {
+      const queries = [
+        "travel agency", "wedding planner", "corporate event planner",
+        "luxury resort", "event venue", "concierge service",
+        "yacht charter", "spa & wellness", "destination management company",
+      ];
+      const locations = [
+        "Los Angeles, CA", "Miami, FL", "New York, NY", "Las Vegas, NV",
+        "Chicago, IL", "Houston, TX", "Atlanta, GA", "San Diego, CA",
+      ];
+      const query = queries[Math.floor(Math.random() * queries.length)];
+      const location = locations[Math.floor(Math.random() * locations.length)];
+
+      const mapResults = await b2bClients.googleMapsScraper({
+        searchStringsArray: [query],
+        locationQuery: location,
+        maxCrawledPlacesPerSearch: 15,
+        includeEmails: true,
+      });
+
+      const leads = mapResults.map((r: any) => {
+        const scores = calculateLeadScore({
+          email: r.email, phone: r.phone,
+          industry: r.categories?.[0], city: r.city,
+          state: r.state, country: r.country || "US", isPublicData: true,
+        });
+        return {
+          company: r.title || r.name, email: r.email, phone: r.phone,
+          website: r.website, address: r.address, city: r.city,
+          state: r.state, country: r.country || "US",
+          industry: r.categories?.[0], source: "google_maps",
+          sourceQuery: `${query} in ${location}`,
+          score: scores.totalScore, icpScore: scores.icpScore,
+          contactabilityScore: scores.contactabilityScore,
+          intentScore: scores.intentScore, networkScore: scores.networkScore,
+          complianceScore: scores.complianceScore, rawData: r,
+          provenance: { endpoint: "compass~crawler-google-places", query: { search: query, location } },
+        };
+      });
+
+      const saved = await storage.createB2bLeads(leads);
+      results.google_maps = { leadsCreated: saved.length, query, location };
+    } catch (e: any) {
+      results.google_maps = { error: e.message };
+    }
+
+    // --- Pipeline Labs: travel/hospitality professionals ---
+    try {
+      const jobTitles = [
+        "Travel Manager", "Director of Events", "VP Corporate Travel",
+        "Corporate Travel Coordinator", "Event Planner",
+      ];
+      const jobTitle = jobTitles[Math.floor(Math.random() * jobTitles.length)];
+
+      const plResults = await b2bClients.pipelineLabsScraper({
+        keywords: ["travel", "luxury travel", "corporate travel", "event planning"],
+        jobTitle,
+        industry: "Hospitality",
+        location: "United States",
+        limit: 25,
+      });
+
+      const leads = plResults.map((r: any) => {
+        const scores = calculateLeadScore({
+          email: r.email, phone: r.phone, linkedin: r.linkedin,
+          industry: r.industry, city: r.city, state: r.state, isPublicData: true,
+        });
+        return {
+          company: r.company || r.organization, contactName: r.name,
+          email: r.email, phone: r.phone, linkedin: r.linkedin,
+          website: r.website, city: r.city, state: r.state,
+          country: r.country || "US", industry: r.industry,
+          source: "pipeline_labs", sourceQuery: `${jobTitle} in Hospitality`,
+          score: scores.totalScore, icpScore: scores.icpScore,
+          contactabilityScore: scores.contactabilityScore,
+          intentScore: scores.intentScore, networkScore: scores.networkScore,
+          complianceScore: scores.complianceScore, rawData: r,
+          provenance: { endpoint: "pipelinelabs~lead-scraper-apollo-zoominfo-lusha", jobTitle },
+        };
+      });
+
+      const saved = await storage.createB2bLeads(leads);
+      results.pipeline_labs = { leadsCreated: saved.length, jobTitle };
+    } catch (e: any) {
+      results.pipeline_labs = { error: e.message };
+    }
+
+    const totalCreated = Object.values(results).reduce(
+      (sum: number, r: any) => sum + (r.leadsCreated || 0), 0,
+    );
+
+    res.json({ success: true, results, totalLeadsCreated: totalCreated });
+  });
+
+  // Sitemap XML for SEO
+  app.get("/sitemap.xml", async (req, res) => {
+    try {
+      const base = "https://soft-girl-travels.replit.app";
+      const staticRoutes = [
+        { loc: "/", priority: "1.0", changefreq: "daily" },
+        { loc: "/about", priority: "0.8", changefreq: "monthly" },
+        { loc: "/services", priority: "0.8", changefreq: "monthly" },
+        { loc: "/deals", priority: "0.9", changefreq: "weekly" },
+        { loc: "/blog", priority: "0.8", changefreq: "daily" },
+        { loc: "/discover", priority: "0.7", changefreq: "weekly" },
+        { loc: "/contact", priority: "0.7", changefreq: "monthly" },
+        { loc: "/privacy", priority: "0.3", changefreq: "yearly" },
+        { loc: "/terms", priority: "0.3", changefreq: "yearly" },
+      ];
+
+      const tours = await storage.getTours();
+      const blogPosts = await storage.getBlogPosts();
+      const publishedPosts = blogPosts.filter((p: any) => p.status === "published");
+
+      const tourEntries = tours.map((t: any) => ({
+        loc: `/tour/${t.id}`,
+        priority: "0.8",
+        changefreq: "weekly",
+      }));
+
+      const blogEntries = publishedPosts.map((p: any) => ({
+        loc: `/blog/${p.slug}`,
+        priority: "0.7",
+        changefreq: "monthly",
+        lastmod: p.publishedAt ? new Date(p.publishedAt).toISOString().split("T")[0] : undefined,
+      }));
+
+      const allUrls = [...staticRoutes, ...tourEntries, ...blogEntries];
+      const today = new Date().toISOString().split("T")[0];
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${allUrls.map(u => `  <url>
+    <loc>${base}${u.loc}</loc>
+    <lastmod>${(u as any).lastmod || today}</lastmod>
+    <changefreq>${u.changefreq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`).join("\n")}
+</urlset>`;
+
+      res.set("Content-Type", "application/xml");
+      res.send(xml);
+    } catch (error) {
+      res.status(500).send("<?xml version='1.0'?><urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'/>");
+    }
+  });
+
+  // Blog post seeder — inserts sample posts if blog is empty
+  app.post("/api/admin/blog/seed", requireAdmin, async (req, res) => {
+    try {
+      const existing = await storage.getBlogPosts();
+      if (existing.length > 0) {
+        return res.json({ seeded: 0, message: "Blog already has posts" });
+      }
+
+      const samplePosts = [
+        {
+          title: "10 Reasons to Visit Aruba Before Everyone Else Does",
+          slug: "10-reasons-visit-aruba",
+          excerpt: "Crystal-clear water, vibrant nightlife, and some of the friendliest locals in the Caribbean — Aruba is a soft girl's paradise.",
+          content: `<h2>Why Aruba Should Be Your Next Destination</h2><p>Aruba sits just outside the hurricane belt, meaning it enjoys near-perfect weather year-round — sunny skies, low humidity, and a cool trade wind breeze that makes even the hottest days feel divine.</p><h3>1. Eagle Beach is World-Class</h3><p>Consistently ranked among the world's most beautiful beaches, Eagle Beach is wide, white, and blissfully uncrowded compared to Palm Beach. You can literally walk for miles along the shoreline without feeling like you're at a pool party.</p><h3>2. The Food Scene is Underrated</h3><p>From fresh-caught fish at seaside shacks to upscale dining at Gasparito (a restored cunucu house!), Aruba's culinary scene reflects its Dutch, Spanish, and Caribbean influences beautifully. Don't sleep on the local pastechi.</p><h3>3. It's Safe and Easy</h3><p>Aruba regularly ranks as one of the Caribbean's safest islands. The infrastructure is solid, English is widely spoken, and getting around is a breeze. Perfect for first-time solo travelers.</p><p>Ready to book your Aruba escape? Chat with Yul or browse our Caribbean packages to find the perfect itinerary.</p>`,
+          status: "published",
+          category: "destinations",
+          image: "/attached_assets/stock_images/aruba_caribbean_crys_49ab3d87.jpg",
+          tags: ["aruba", "caribbean", "beach", "travel tips"],
+          publishedAt: new Date(Date.now() - 7 * 24 * 3600 * 1000),
+        },
+        {
+          title: "How to Pack for a 2-Week Caribbean Trip (Soft Girl Edition)",
+          slug: "how-to-pack-caribbean-trip-soft-girl",
+          excerpt: "Packing light without sacrificing your aesthetic? Yes, it's possible. Here's my exact carry-on formula for two weeks in the islands.",
+          content: `<h2>The Soft Girl Packing Formula</h2><p>The number one mistake I see clients make: overpacking. You're going to the Caribbean — the dress code is basically "gorgeous and breezy." Here's how I approach it.</p><h3>The Carry-On Rule</h3><p>I challenge myself to do every trip under two weeks with carry-on only. Here's why: no lost luggage, faster airport exits, and you can actually move freely from island to island without schlepping a 50lb bag across cobblestone streets.</p><h3>My Capsule Wardrobe for the Islands</h3><ul><li>3 bikinis (always more than you think you need, always fewer than you pack)</li><li>5 sundresses that double as cover-ups</li><li>2 going-out looks (something flowy, something chic)</li><li>1 linen set for travel days</li><li>Comfortable sandals + one pair of white sneakers</li></ul><h3>Skincare is Non-Negotiable</h3><p>SPF 50, a good after-sun lotion (aloe vera gel works), and a lightweight moisturizer. The Caribbean sun will humble you. Trust me.</p><p>Want a custom packing list based on your exact itinerary? Ask Yul — she'll build it for you!</p>`,
+          status: "published",
+          category: "tips",
+          image: "/attached_assets/stock_images/hawaii_north_shore_o_42527f24.jpg",
+          tags: ["packing tips", "caribbean", "travel hacks", "soft girl"],
+          publishedAt: new Date(Date.now() - 14 * 24 * 3600 * 1000),
+        },
+        {
+          title: "The Best Time to Visit Hawaii (It's Not When You Think)",
+          slug: "best-time-visit-hawaii",
+          excerpt: "Everyone says April and May, but as someone who's been eight times, I'm here to tell you the real answer.",
+          content: `<h2>Hawaii's Secret Season</h2><p>Spoiler: it's September and October. Here's why.</p><h3>Shoulder Season Magic</h3><p>By September, the summer crowds have thinned, school is back in session on the mainland, and the resorts start dropping their rates. The weather is still gorgeous — Hawaii rarely has truly bad weather — and the ocean is at its warmest temperature of the year.</p><h3>What About the Whale Season?</h3><p>Humpback whales arrive in Hawaiian waters from December through May, with peak season in February and March. If whale watching is on your list, that's your window. But be prepared for higher prices and more competition for activities.</p><h3>Island-by-Island Breakdown</h3><p><strong>Maui:</strong> Great year-round, but particularly stunning from September to November for snorkeling and diving visibility.</p><p><strong>O'ahu:</strong> The North Shore's giant waves peak December–February (surfing season). The rest of the year, the water is calmer and better for swimmers.</p><p><strong>Big Island:</strong> Visit during dry season (May–September) for lava viewing and star gazing at Mauna Kea.</p><p>Planning a Hawaii trip? Our Maui + O'ahu combo package is one of our most popular. Chat with Yul to customize yours.</p>`,
+          status: "published",
+          category: "destinations",
+          image: "/attached_assets/stock_images/maui_hawaii_gorgeous_8a1dc102.jpg",
+          tags: ["hawaii", "maui", "oahu", "travel planning"],
+          publishedAt: new Date(Date.now() - 21 * 24 * 3600 * 1000),
+        },
+        {
+          title: "Solo Travel for Women: A Honest Guide from Someone Who Does It All the Time",
+          slug: "solo-travel-women-honest-guide",
+          excerpt: "Is solo travel as scary as everyone makes it seem? Short answer: no. Long answer: here's everything I've learned in 40+ countries.",
+          content: `<h2>The Truth About Solo Female Travel</h2><p>When I told people I was taking my first solo trip at 23, the reactions ranged from "That's so brave!" to "Is that safe?" Neither response was particularly helpful. Here's what actually matters.</p><h3>Safety is Real, But Fear Shouldn't Stop You</h3><p>Yes, you should research your destination. Yes, you should trust your gut. And yes, there are places that require more preparation than others. But the majority of the world is safe, welcoming, and excited to show you what makes their home special.</p><h3>Practical Tips That Actually Work</h3><ul><li><strong>Book your first night in advance.</strong> Arriving somewhere new and having to figure out accommodation while exhausted is not the vibe.</li><li><strong>Share your itinerary with someone at home.</strong> Not every day — just a rough plan.</li><li><strong>Use private transfers at night.</strong> Especially in cities you don't know yet. Uber works in most major destinations.</li><li><strong>Join a Facebook group for the destination.</strong> These communities are gold for real-time advice from people who were just there.</li></ul><h3>The Part Nobody Talks About</h3><p>Solo travel will change you. You'll discover you're more capable, more adaptable, and more interesting than you ever gave yourself credit for. And you'll come home with stories that are entirely, completely yours.</p>`,
+          status: "published",
+          category: "tips",
+          image: "/attached_assets/stock_images/rio_de_janeiro_brazi_5fdcfab0.jpg",
+          tags: ["solo travel", "women travel", "safety tips", "empowerment"],
+          publishedAt: new Date(Date.now() - 30 * 24 * 3600 * 1000),
+        },
+      ];
+
+      const created: any[] = [];
+      for (const post of samplePosts) {
+        const p = await storage.createBlogPost(post as any);
+        created.push(p);
+      }
+
+      res.json({ seeded: created.length, posts: created.map((p: any) => p.title) });
+    } catch (error: any) {
+      res.status(500).json({ error: "Seeding failed", detail: error.message });
     }
   });
 

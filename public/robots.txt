@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://soft-girl-travels.replit.app/sitemap.xml
+
+# Disallow admin routes from search engines
+Disallow: /admin
+Disallow: /admin/login
+Disallow: /api/

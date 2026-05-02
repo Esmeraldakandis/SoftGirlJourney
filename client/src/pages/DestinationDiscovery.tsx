@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -85,6 +85,13 @@ interface ReviewData {
 export default function DestinationDiscovery() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeDestination, setActiveDestination] = useState("");
+
+  useEffect(() => {
+    document.title = "Discover Destinations — Live Weather, Hotels & Events | Soft Girl Travels";
+    let meta = document.querySelector('meta[name="description"]');
+    if (!meta) { meta = document.createElement("meta"); (meta as HTMLMetaElement).name = "description"; document.head.appendChild(meta); }
+    meta.setAttribute("content", "Search any destination and instantly see live weather, hotel options, upcoming events, and stunning photos. Plan your dream trip with Soft Girl Travels.");
+  }, []);
 
   const { data: weatherData, isLoading: weatherLoading } = useQuery<WeatherData>({
     queryKey: ['/api/weather', activeDestination],

@@ -1411,6 +1411,29 @@ export default function AdminDashboard() {
                   <CardTitle>Blog Posts</CardTitle>
                   <CardDescription>Create and manage blog content</CardDescription>
                 </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      try {
+                        const res = await apiRequest("POST", "/api/admin/blog/seed", {});
+                        const data = await res.json();
+                        if (data.seeded > 0) {
+                          toast({ title: `Seeded ${data.seeded} sample posts!`, description: "Reload the blog tab to see them." });
+                          queryClient.invalidateQueries({ queryKey: ["/api/admin/blog/posts"] });
+                        } else {
+                          toast({ title: "Blog already has posts", description: data.message });
+                        }
+                      } catch (e: any) {
+                        toast({ title: "Seed failed", description: e.message, variant: "destructive" });
+                      }
+                    }}
+                    data-testid="button-seed-blog"
+                  >
+                    <Sparkles className="w-4 h-4 mr-1" />
+                    Seed Sample Posts
+                  </Button>
                 <Dialog open={blogDialogOpen} onOpenChange={(open) => {
                   setBlogDialogOpen(open);
                   if (!open) {
@@ -1525,6 +1548,7 @@ export default function AdminDashboard() {
                     </div>
                   </DialogContent>
                 </Dialog>
+                </div>
               </CardHeader>
               <CardContent>
                 {blogLoading ? (
@@ -2412,7 +2436,7 @@ export default function AdminDashboard() {
                   </h2>
                   <p className="text-sm text-muted-foreground">Autonomous lead generation via Apify scrapers with UCB1 scoring</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   <Button
                     variant="outline"
                     size="sm"
@@ -2437,6 +2461,7 @@ export default function AdminDashboard() {
                   </Button>
                   <Button
                     size="sm"
+                    variant="outline"
                     onClick={async () => {
                       setLeadSharkLeadsLoading(true);
                       try {
@@ -2459,6 +2484,66 @@ export default function AdminDashboard() {
                   >
                     {leadSharkLeadsLoading ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Users className="w-4 h-4 mr-1" />}
                     Load Leads
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      const params = new URLSearchParams();
+                      if (leadSharkFilter.source) params.set("source", leadSharkFilter.source);
+                      window.open(`/api/admin/leadshark/export-csv?${params}`, "_blank");
+                      toast({ title: "Exporting CSV…", description: "Your download should start shortly." });
+                    }}
+                    data-testid="button-leadshark-export-csv"
+                  >
+                    <FileText className="w-4 h-4 mr-1" />
+                    Export CSV
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      setScrapeLoading("brevo-push");
+                      try {
+                        const res = await apiRequest("POST", "/api/admin/leadshark/push-to-brevo", { minScore: 50 });
+                        const data = await res.json();
+                        toast({ title: "Pushed to Brevo", description: `${data.pushed} leads synced, ${data.failed} failed, ${data.skippedNoEmail} had no email.` });
+                      } catch (e: any) {
+                        toast({ title: "Brevo Push Failed", description: e.message, variant: "destructive" });
+                      } finally {
+                        setScrapeLoading(null);
+                      }
+                    }}
+                    disabled={scrapeLoading === "brevo-push"}
+                    data-testid="button-leadshark-push-brevo"
+                  >
+                    {scrapeLoading === "brevo-push" ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Mail className="w-4 h-4 mr-1" />}
+                    Push to Brevo
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      setScrapeLoading("auto-batch");
+                      try {
+                        const res = await apiRequest("POST", "/api/admin/leadshark/auto-batch", {});
+                        const data = await res.json();
+                        toast({ title: "Auto-Batch Complete", description: `${data.totalLeadsCreated} total leads created across all sources.` });
+                        // Reload leads
+                        const leadsRes = await apiRequest("GET", "/api/admin/leadshark/leads");
+                        setLeadSharkLeads(await leadsRes.json());
+                        const statsRes = await apiRequest("GET", "/api/admin/leadshark/stats");
+                        setLeadSharkStats(await statsRes.json());
+                      } catch (e: any) {
+                        toast({ title: "Auto-Batch Failed", description: e.message, variant: "destructive" });
+                      } finally {
+                        setScrapeLoading(null);
+                      }
+                    }}
+                    disabled={scrapeLoading === "auto-batch"}
+                    data-testid="button-leadshark-auto-batch"
+                  >
+                    {scrapeLoading === "auto-batch" ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Zap className="w-4 h-4 mr-1" />}
+                    Run Auto-Batch
                   </Button>
                 </div>
               </div>

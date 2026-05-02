@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRoute, Link } from "wouter";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -45,6 +46,17 @@ export default function TourDetails() {
     queryKey: ['/api/tours', tourId],
     enabled: !!tourId,
   });
+
+  useEffect(() => {
+    if (tour) {
+      document.title = `${tour.name} — Book Now | Soft Girl Travels`;
+      let meta = document.querySelector('meta[name="description"]');
+      if (!meta) { meta = document.createElement("meta"); (meta as HTMLMetaElement).name = "description"; document.head.appendChild(meta); }
+      meta.setAttribute("content", tour.description || `Explore ${tour.name} — a curated travel experience by Soft Girl Travels. Starting from $${tour.price}. Book your dream trip today.`);
+    } else {
+      document.title = "Tour Details | Soft Girl Travels";
+    }
+  }, [tour]);
 
   if (isLoading) {
     return <TourDetailsSkeleton />;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRoute, useLocation, Link } from "wouter";
 import { useForm } from "react-hook-form";
@@ -81,6 +81,15 @@ export default function BookTour() {
     queryKey: ['/api/tours', tourId],
     enabled: !!tourId,
   });
+
+  useEffect(() => {
+    if (tour) {
+      document.title = `Book ${tour.name} | Soft Girl Travels`;
+      let meta = document.querySelector('meta[name="description"]');
+      if (!meta) { meta = document.createElement("meta"); (meta as HTMLMetaElement).name = "description"; document.head.appendChild(meta); }
+      meta.setAttribute("content", `Reserve your spot on ${tour.name}. Secure your dream trip in minutes — curated by Soft Girl Travels.`);
+    }
+  }, [tour]);
 
   const form = useForm<BookingFormData>({
     resolver: zodResolver(bookingFormSchema),

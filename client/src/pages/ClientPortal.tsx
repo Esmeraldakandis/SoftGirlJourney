@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "wouter";
+import { useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,15 @@ export default function ClientPortal() {
     queryKey: ['/api/portal/trips', tripId],
     enabled: !!tripId,
   });
+
+  useEffect(() => {
+    if (trip) {
+      document.title = `${trip.destination || "Your Trip"} Itinerary | Soft Girl Travels`;
+      let meta = document.querySelector('meta[name="description"]');
+      if (!meta) { meta = document.createElement("meta"); (meta as HTMLMetaElement).name = "description"; document.head.appendChild(meta); }
+      meta.setAttribute("content", `Your personalized ${trip.destination || ""} trip itinerary — day-by-day activities, budget tracking, and live destination info from Soft Girl Travels.`);
+    }
+  }, [trip]);
 
   const destination = trip?.destination || "";
   

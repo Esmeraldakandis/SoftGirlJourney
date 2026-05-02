@@ -52,10 +52,12 @@ export function Footer() {
 
   const quickLinks = [
     { label: "Home", href: "/", isRoute: true },
-    { label: "Destinations", href: "#destinations", isRoute: false },
-    { label: "Services", href: "#services", isRoute: false },
-    { label: "Deals", href: "#deals", isRoute: false },
+    { label: "About", href: "/about", isRoute: true },
+    { label: "Services", href: "/services", isRoute: true },
+    { label: "Deals", href: "/deals", isRoute: true },
     { label: "Blog", href: "/blog", isRoute: true },
+    { label: "Discover", href: "/discover", isRoute: true },
+    { label: "Contact", href: "/contact", isRoute: true },
   ];
 
   const destinations = [
@@ -194,12 +196,20 @@ export function Footer() {
               &copy; {new Date().getFullYear()} Soft Girl Travels. All rights reserved.
             </p>
             <div className="flex items-center gap-6">
-              <span className="text-muted-foreground text-sm">
+              <Link
+                href="/privacy"
+                className="text-muted-foreground text-sm hover:text-foreground transition-colors"
+                data-testid="link-footer-privacy"
+              >
                 Privacy Policy
-              </span>
-              <span className="text-muted-foreground text-sm">
+              </Link>
+              <Link
+                href="/terms"
+                className="text-muted-foreground text-sm hover:text-foreground transition-colors"
+                data-testid="link-footer-terms"
+              >
                 Terms of Service
-              </span>
+              </Link>
             </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -112,6 +112,13 @@ export default function Calendar() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedTrip, setSelectedTrip] = useState<TripWithDetails | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+
+  useEffect(() => {
+    document.title = "Trip Calendar — Upcoming Adventures | Soft Girl Travels";
+    let meta = document.querySelector('meta[name="description"]');
+    if (!meta) { meta = document.createElement("meta"); (meta as HTMLMetaElement).name = "description"; document.head.appendChild(meta); }
+    meta.setAttribute("content", "View all your upcoming trips in a beautiful month calendar. Click any trip to see your full day-by-day itinerary and export to your personal calendar.");
+  }, []);
 
   const { data: trips, isLoading } = useQuery<TripWithDetails[]>({
     queryKey: ["/api/admin/trips", "enriched"],

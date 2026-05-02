@@ -21,6 +21,11 @@ import Deals from "@/pages/Deals";
 import Services from "@/pages/Services";
 import Greeter from "@/pages/Greeter";
 import Calendar from "@/pages/Calendar";
+import Privacy from "@/pages/Privacy";
+import Terms from "@/pages/Terms";
+import Contact from "@/pages/Contact";
+import About from "@/pages/About";
+import { FloatingCTA } from "@/components/FloatingCTA";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { ChatProvider } from "@/lib/chatContext";
@@ -41,6 +46,10 @@ function Router() {
       <Route path="/blog/:slug" component={BlogPostPage} />
       <Route path="/portal/:tripId" component={ClientPortal} />
       <Route path="/calendar" component={Calendar} />
+      <Route path="/privacy" component={Privacy} />
+      <Route path="/terms" component={Terms} />
+      <Route path="/contact" component={Contact} />
+      <Route path="/about" component={About} />
       <Route path="/admin/login" component={AdminLogin} />
       <ProtectedRoute path="/admin" component={AdminDashboard} adminOnly />
       <Route component={NotFound} />
@@ -83,6 +92,7 @@ function App() {
             <Toaster />
             {shouldShowGreeter && <Greeter onComplete={handleGreeterComplete} />}
             <Router />
+            {!shouldShowGreeter && <FloatingCTA />}
           </ChatProvider>
         </AuthProvider>
       </TooltipProvider>
