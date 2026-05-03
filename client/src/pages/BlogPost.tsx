@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, User, Heart, ArrowLeft, Clock, Share2, Link2, Twitter, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { SurveyChat } from "@/components/SurveyChat";
 import type { BlogPost } from "@shared/schema";
 import { format } from "date-fns";
 
@@ -296,6 +297,7 @@ export default function BlogPostPage() {
         </div>
       </main>
       <Footer />
+      <SurveyChat />
     </div>
   );
 }

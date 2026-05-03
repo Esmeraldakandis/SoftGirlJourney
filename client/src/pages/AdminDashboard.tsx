@@ -10,9 +10,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap, Cloud, Thermometer, Droplets, Wind, Star, ChevronDown, ChevronUp, Sparkles, Instagram, Search, Hash, Play, Image, Bell, Target, TrendingUp, RefreshCw, Shield, Building, Mail, Phone, Filter, AlertCircle } from "lucide-react";
+import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap, Cloud, Thermometer, Droplets, Wind, Star, ChevronDown, ChevronUp, Sparkles, Instagram, Search, Hash, Play, Image, Bell, Target, TrendingUp, RefreshCw, Shield, Building, Building2, Mail, Phone, Filter, AlertCircle, Tag, Handshake, BadgeDollarSign, Megaphone, UserCheck, UserPlus, ArrowUpRight, PercentIcon } from "lucide-react";
 import { VirtualClock } from "@/components/VirtualClock";
 import { Booking, Tour, BlogPost, Client, ClientTrip, TripDay, TripActivity, AffiliateProgram } from "@shared/schema";
 import { format } from "date-fns";
@@ -123,6 +124,7 @@ export default function AdminDashboard() {
   const [scrapeLoading, setScrapeLoading] = useState<string | null>(null);
   const [leadSharkFilter, setLeadSharkFilter] = useState({ source: "", tier: "" });
   const [leadSharkActiveTab, setLeadSharkActiveTab] = useState("overview");
+  const [selectedLead, setSelectedLead] = useState<any>(null);
   // Scrape forms
   const [mapsForm, setMapsForm] = useState({ searchStrings: "travel agency, wedding planner, corporate events", location: "Los Angeles, CA", maxPlaces: 20 });
   const [fbForm, setFbForm] = useState({ urls: "", limit: 50 });
@@ -231,6 +233,93 @@ export default function AdminDashboard() {
 
   const { data: affiliates, isLoading: affiliatesLoading } = useQuery<AffiliateProgram[]>({
     queryKey: ["/api/admin/affiliates"],
+  });
+
+  const [leadPoolFilter, setLeadPoolFilter] = useState({ status: "", source: "", priority: "" });
+  const [leadPoolDialogOpen, setLeadPoolDialogOpen] = useState(false);
+  const [selectedPoolLead, setSelectedPoolLead] = useState<any>(null);
+  const [leadForm, setLeadForm] = useState({ name: "", email: "", phone: "", destination: "", budget: "", groupSize: "", travelDates: "", message: "", source: "website", sourceTag: "", priority: "normal" });
+
+  const { data: leadPoolData, isLoading: leadPoolLoading } = useQuery<any[]>({
+    queryKey: ["/api/admin/lead-pool"],
+  });
+
+  const createLeadMutation = useMutation({
+    mutationFn: async (data: any) => { const r = await apiRequest("POST", "/api/admin/lead-pool", data); return r.json(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/lead-pool"] }); setLeadPoolDialogOpen(false); toast({ title: "Lead added!" }); },
+  });
+
+  const updateLeadMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => { const r = await apiRequest("PATCH", `/api/admin/lead-pool/${id}`, data); return r.json(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/lead-pool"] }); setSelectedPoolLead(null); toast({ title: "Lead updated!" }); },
+  });
+
+  const deleteLeadMutation = useMutation({
+    mutationFn: async (id: string) => { await apiRequest("DELETE", `/api/admin/lead-pool/${id}`); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/lead-pool"] }); toast({ title: "Lead removed" }); },
+  });
+
+  const assignLeadMutation = useMutation({
+    mutationFn: async ({ id, assignedTo }: { id: string; assignedTo: string }) => { const r = await apiRequest("POST", `/api/admin/lead-pool/${id}/assign`, { assignedTo }); return r.json(); },
+    onSuccess: (data) => { queryClient.invalidateQueries({ queryKey: ["/api/admin/lead-pool"] }); setSelectedPoolLead(data); toast({ title: "Lead assigned!" }); },
+  });
+
+  const conciergeLeadMutation = useMutation({
+    mutationFn: async (id: string) => { const r = await apiRequest("POST", `/api/admin/lead-pool/${id}/concierge`, {}); return r.json(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/lead-pool"] }); setSelectedPoolLead(null); toast({ title: "Routed to Concierge!" }); },
+  });
+
+  const convertLeadMutation = useMutation({
+    mutationFn: async (id: string) => { const r = await apiRequest("POST", `/api/admin/lead-pool/${id}/convert`, {}); return r.json(); },
+    onSuccess: (data) => { queryClient.invalidateQueries({ queryKey: ["/api/admin/lead-pool"] }); toast({ title: data.created ? "Client created from lead!" : "Lead matched to existing client!" }); },
+  });
+
+  // Vendor contracts
+  const [vendorDialogOpen, setVendorDialogOpen] = useState(false);
+  const [editingVendor, setEditingVendor] = useState<any>(null);
+  const [vendorForm, setVendorForm] = useState({ vendorName: "", vendorType: "boutique_hotel", contactName: "", contactEmail: "", contactPhone: "", website: "", destination: "", contractValue: "", commissionRate: "10", status: "pending", notes: "" });
+
+  const { data: vendors, isLoading: vendorsLoading } = useQuery<any[]>({
+    queryKey: ["/api/admin/vendors"],
+  });
+
+  const createVendorMutation = useMutation({
+    mutationFn: async (data: any) => { const r = await apiRequest("POST", "/api/admin/vendors", data); return r.json(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/vendors"] }); setVendorDialogOpen(false); toast({ title: "Vendor added!" }); },
+  });
+
+  const updateVendorMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => { const r = await apiRequest("PATCH", `/api/admin/vendors/${id}`, data); return r.json(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/vendors"] }); setVendorDialogOpen(false); setEditingVendor(null); toast({ title: "Vendor updated!" }); },
+  });
+
+  const deleteVendorMutation = useMutation({
+    mutationFn: async (id: string) => { await apiRequest("DELETE", `/api/admin/vendors/${id}`); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/vendors"] }); toast({ title: "Vendor removed" }); },
+  });
+
+  // Deal Publisher
+  const [dealDialogOpen, setDealDialogOpen] = useState(false);
+  const [editingDeal, setEditingDeal] = useState<any>(null);
+  const [dealForm, setDealForm] = useState({ title: "", dealType: "boutique", vendorName: "", destination: "", originalPrice: "", discountedPrice: "", discountPercent: "", description: "", featuredImage: "", affiliateLink: "", status: "draft", validFrom: "", validTo: "" });
+
+  const { data: dealsPublisher, isLoading: dealsPublisherLoading } = useQuery<any[]>({
+    queryKey: ["/api/admin/deals-publisher"],
+  });
+
+  const createDealMutation = useMutation({
+    mutationFn: async (data: any) => { const r = await apiRequest("POST", "/api/admin/deals-publisher", data); return r.json(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/deals-publisher"] }); setDealDialogOpen(false); toast({ title: "Deal published!" }); },
+  });
+
+  const updateDealMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => { const r = await apiRequest("PATCH", `/api/admin/deals-publisher/${id}`, data); return r.json(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/deals-publisher"] }); setDealDialogOpen(false); setEditingDeal(null); toast({ title: "Deal updated!" }); },
+  });
+
+  const deleteDealMutation = useMutation({
+    mutationFn: async (id: string) => { await apiRequest("DELETE", `/api/admin/deals-publisher/${id}`); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/deals-publisher"] }); toast({ title: "Deal removed" }); },
   });
 
   const seedAffiliatesMutation = useMutation({
@@ -753,6 +842,18 @@ export default function AdminDashboard() {
             <TabsTrigger value="leadshark" data-testid="tab-leadshark">
               <Target className="w-4 h-4 mr-2" />
               LeadShark
+            </TabsTrigger>
+            <TabsTrigger value="lead-pool" data-testid="tab-lead-pool">
+              <Users className="w-4 h-4 mr-2" />
+              Lead Pool
+            </TabsTrigger>
+            <TabsTrigger value="deal-publisher" data-testid="tab-deal-publisher">
+              <Tag className="w-4 h-4 mr-2" />
+              Deal Publisher
+            </TabsTrigger>
+            <TabsTrigger value="erp" data-testid="tab-erp">
+              <Building2 className="w-4 h-4 mr-2" />
+              ERP / Vendors
             </TabsTrigger>
           </TabsList>
 
@@ -3151,7 +3252,7 @@ export default function AdminDashboard() {
                                   const tier = score >= 75 ? "hot" : score >= 50 ? "warm" : "cold";
                                   const tierColor = tier === "hot" ? "text-red-500" : tier === "warm" ? "text-orange-500" : "text-muted-foreground";
                                   return (
-                                    <TableRow key={lead.id || i} data-testid={`lead-row-${lead.id || i}`}>
+                                    <TableRow key={lead.id || i} className="cursor-pointer hover:bg-muted/50" onClick={() => setSelectedLead(lead)} data-testid={`lead-row-${lead.id || i}`}>
                                       <TableCell className="font-medium" data-testid={`lead-company-${lead.id || i}`}>
                                         <div className="flex items-center gap-1">
                                           <Building className="w-3 h-3 text-muted-foreground" />
@@ -3192,7 +3293,7 @@ export default function AdminDashboard() {
                                           {tier}
                                         </Badge>
                                       </TableCell>
-                                      <TableCell>
+                                      <TableCell onClick={(e) => e.stopPropagation()}>
                                         <Select
                                           value={lead.status || "new"}
                                           onValueChange={async (newStatus) => {
@@ -3218,12 +3319,13 @@ export default function AdminDashboard() {
                                           </SelectContent>
                                         </Select>
                                       </TableCell>
-                                      <TableCell>
+                                      <TableCell onClick={(e) => e.stopPropagation()}>
                                         <Button
                                           size="icon"
                                           variant="ghost"
                                           className="h-7 w-7"
-                                          onClick={async () => {
+                                          onClick={async (e) => {
+                                            e.stopPropagation();
                                             if (!confirm("Delete this lead?")) return;
                                             try {
                                               await apiRequest("DELETE", `/api/admin/leadshark/leads/${lead.id}`);
@@ -3251,9 +3353,790 @@ export default function AdminDashboard() {
               </Tabs>
             </div>
           </TabsContent>
+
+          {/* ════════════ LEAD POOL TAB ════════════ */}
+          <TabsContent value="lead-pool">
+            <div className="space-y-4">
+              {/* Stats Row */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[
+                  { label: "Total Leads", value: (leadPoolData || []).length, icon: <Users className="w-4 h-4" />, color: "text-blue-600" },
+                  { label: "New", value: (leadPoolData || []).filter((l: any) => l.status === "new").length, icon: <UserPlus className="w-4 h-4" />, color: "text-green-600" },
+                  { label: "VIP", value: (leadPoolData || []).filter((l: any) => l.priority === "vip").length, icon: <Star className="w-4 h-4" />, color: "text-yellow-600" },
+                  { label: "Booked", value: (leadPoolData || []).filter((l: any) => l.status === "booked").length, icon: <UserCheck className="w-4 h-4" />, color: "text-pink-600" },
+                ].map((s) => (
+                  <Card key={s.label}>
+                    <CardContent className="p-4 flex items-center gap-3">
+                      <div className={`${s.color} bg-muted rounded-lg p-2`}>{s.icon}</div>
+                      <div>
+                        <p className="text-2xl font-bold">{s.value}</p>
+                        <p className="text-xs text-muted-foreground">{s.label}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+
+              {/* Filter + Add */}
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                      <CardTitle className="flex items-center gap-2"><Users className="w-5 h-5 text-primary" /> Lead Pool</CardTitle>
+                      <CardDescription>All incoming leads from website, affiliates, Yul, and direct</CardDescription>
+                    </div>
+                    <Dialog open={leadPoolDialogOpen} onOpenChange={setLeadPoolDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button data-testid="button-add-lead" onClick={() => setLeadForm({ name: "", email: "", phone: "", destination: "", budget: "", groupSize: "", travelDates: "", message: "", source: "website", sourceTag: "", priority: "normal" })}>
+                          <Plus className="w-4 h-4 mr-2" /> Add Lead
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+                        <DialogHeader><DialogTitle>Add Lead to Pool</DialogTitle></DialogHeader>
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-2 gap-3">
+                            <div><label className="text-xs font-medium">Name *</label><Input value={leadForm.name} onChange={(e) => setLeadForm({...leadForm, name: e.target.value})} placeholder="Jane Smith" data-testid="input-lead-name" /></div>
+                            <div><label className="text-xs font-medium">Email</label><Input value={leadForm.email} onChange={(e) => setLeadForm({...leadForm, email: e.target.value})} placeholder="jane@email.com" data-testid="input-lead-email" /></div>
+                            <div><label className="text-xs font-medium">Phone</label><Input value={leadForm.phone} onChange={(e) => setLeadForm({...leadForm, phone: e.target.value})} placeholder="+1 555 0100" data-testid="input-lead-phone" /></div>
+                            <div><label className="text-xs font-medium">Destination</label><Input value={leadForm.destination} onChange={(e) => setLeadForm({...leadForm, destination: e.target.value})} placeholder="Aruba" data-testid="input-lead-destination" /></div>
+                            <div><label className="text-xs font-medium">Budget</label><Input value={leadForm.budget} onChange={(e) => setLeadForm({...leadForm, budget: e.target.value})} placeholder="$3,000" data-testid="input-lead-budget" /></div>
+                            <div><label className="text-xs font-medium">Group Size</label><Input value={leadForm.groupSize} onChange={(e) => setLeadForm({...leadForm, groupSize: e.target.value})} placeholder="2 adults" data-testid="input-lead-group" /></div>
+                          </div>
+                          <div><label className="text-xs font-medium">Travel Dates</label><Input value={leadForm.travelDates} onChange={(e) => setLeadForm({...leadForm, travelDates: e.target.value})} placeholder="July 2025" data-testid="input-lead-dates" /></div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="text-xs font-medium">Source</label>
+                              <Select value={leadForm.source} onValueChange={(v) => setLeadForm({...leadForm, source: v})}>
+                                <SelectTrigger data-testid="select-lead-source"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="website">Website</SelectItem>
+                                  <SelectItem value="affiliate">Affiliate</SelectItem>
+                                  <SelectItem value="yul_chat">Yul Chat</SelectItem>
+                                  <SelectItem value="walk_in">Walk-in</SelectItem>
+                                  <SelectItem value="referral">Referral</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <label className="text-xs font-medium">Priority</label>
+                              <Select value={leadForm.priority} onValueChange={(v) => setLeadForm({...leadForm, priority: v})}>
+                                <SelectTrigger data-testid="select-lead-priority"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="low">Low</SelectItem>
+                                  <SelectItem value="normal">Normal</SelectItem>
+                                  <SelectItem value="high">High</SelectItem>
+                                  <SelectItem value="vip">VIP</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                          <div><label className="text-xs font-medium">Source Tag (affiliate code)</label><Input value={leadForm.sourceTag} onChange={(e) => setLeadForm({...leadForm, sourceTag: e.target.value})} placeholder="INFLUENCER2025" data-testid="input-lead-sourcetag" /></div>
+                          <div><label className="text-xs font-medium">Message</label><Textarea value={leadForm.message} onChange={(e) => setLeadForm({...leadForm, message: e.target.value})} placeholder="Client note or message..." className="resize-none" rows={3} data-testid="input-lead-message" /></div>
+                          <Button className="w-full" disabled={createLeadMutation.isPending} onClick={() => createLeadMutation.mutate(leadForm)} data-testid="button-save-lead">
+                            {createLeadMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+                            Add to Lead Pool
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {/* Filters */}
+                  <div className="flex gap-2 mb-4 flex-wrap">
+                    <Select value={leadPoolFilter.status} onValueChange={(v) => setLeadPoolFilter({...leadPoolFilter, status: v})}>
+                      <SelectTrigger className="w-32 h-8 text-xs" data-testid="filter-lead-status"><SelectValue placeholder="Status" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">All Status</SelectItem>
+                        <SelectItem value="new">New</SelectItem>
+                        <SelectItem value="assigned">Assigned</SelectItem>
+                        <SelectItem value="concierge">Concierge</SelectItem>
+                        <SelectItem value="booked">Booked</SelectItem>
+                        <SelectItem value="closed">Closed</SelectItem>
+                        <SelectItem value="rejected">Rejected</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select value={leadPoolFilter.priority} onValueChange={(v) => setLeadPoolFilter({...leadPoolFilter, priority: v})}>
+                      <SelectTrigger className="w-32 h-8 text-xs" data-testid="filter-lead-priority"><SelectValue placeholder="Priority" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">All Priority</SelectItem>
+                        <SelectItem value="vip">VIP</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="normal">Normal</SelectItem>
+                        <SelectItem value="low">Low</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select value={leadPoolFilter.source} onValueChange={(v) => setLeadPoolFilter({...leadPoolFilter, source: v})}>
+                      <SelectTrigger className="w-32 h-8 text-xs" data-testid="filter-lead-source"><SelectValue placeholder="Source" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">All Sources</SelectItem>
+                        <SelectItem value="website">Website</SelectItem>
+                        <SelectItem value="affiliate">Affiliate</SelectItem>
+                        <SelectItem value="yul_chat">Yul Chat</SelectItem>
+                        <SelectItem value="walk_in">Walk-in</SelectItem>
+                        <SelectItem value="referral">Referral</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {(leadPoolFilter.status || leadPoolFilter.priority || leadPoolFilter.source) && (
+                      <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setLeadPoolFilter({ status: "", source: "", priority: "" })} data-testid="button-clear-lead-filters">Clear</Button>
+                    )}
+                  </div>
+
+                  {leadPoolLoading ? (
+                    <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+                  ) : !leadPoolData || leadPoolData.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                      <p className="font-medium">No leads yet</p>
+                      <p className="text-sm">Leads from the website form, affiliates, and Yul chat will appear here.</p>
+                    </div>
+                  ) : (
+                    <ScrollArea className="h-[520px]">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Contact</TableHead>
+                            <TableHead>Destination</TableHead>
+                            <TableHead>Source</TableHead>
+                            <TableHead>Priority</TableHead>
+                            <TableHead>Score</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead></TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {(leadPoolData || [])
+                            .filter((l: any) => (!leadPoolFilter.status || l.status === leadPoolFilter.status) && (!leadPoolFilter.priority || l.priority === leadPoolFilter.priority) && (!leadPoolFilter.source || l.source === leadPoolFilter.source))
+                            .map((lead: any) => (
+                            <TableRow key={lead.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setSelectedPoolLead(lead)} data-testid={`row-lead-${lead.id}`}>
+                              <TableCell className="font-medium">{lead.name}</TableCell>
+                              <TableCell>
+                                <div className="text-xs space-y-0.5">
+                                  {lead.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3" />{lead.email}</div>}
+                                  {lead.phone && <div className="flex items-center gap-1"><Phone className="w-3 h-3" />{lead.phone}</div>}
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-sm">{lead.destination || "—"}</TableCell>
+                              <TableCell>
+                                <Badge variant="outline" className="text-xs capitalize">{lead.source?.replace("_", " ")}</Badge>
+                              </TableCell>
+                              <TableCell>
+                                <Badge className={`text-xs ${lead.priority === "vip" ? "bg-yellow-500 text-white" : lead.priority === "high" ? "bg-pink-500 text-white" : lead.priority === "normal" ? "bg-blue-500 text-white" : "bg-muted text-muted-foreground"}`}>
+                                  {lead.priority?.toUpperCase()}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-1">
+                                  <div className="w-12 h-1.5 bg-muted rounded-full overflow-hidden">
+                                    <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(lead.score || 0, 100)}%` }} />
+                                  </div>
+                                  <span className="text-xs text-muted-foreground">{lead.score}</span>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant={lead.status === "booked" ? "default" : lead.status === "new" ? "secondary" : "outline"} className="text-xs capitalize">
+                                  {lead.status}
+                                </Badge>
+                              </TableCell>
+                              <TableCell onClick={(e) => e.stopPropagation()}>
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => deleteLeadMutation.mutate(lead.id)} data-testid={`button-delete-lead-${lead.id}`}>
+                                  <Trash2 className="w-3 h-3 text-destructive" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </ScrollArea>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* ════════════ DEAL PUBLISHER TAB ════════════ */}
+          <TabsContent value="deal-publisher">
+            <div className="space-y-4">
+              {/* Stats */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[
+                  { label: "Total Deals", value: (dealsPublisher || []).length, icon: <Tag className="w-4 h-4" />, color: "text-purple-600" },
+                  { label: "Active", value: (dealsPublisher || []).filter((d: any) => d.status === "active").length, icon: <Megaphone className="w-4 h-4" />, color: "text-green-600" },
+                  { label: "Boutique", value: (dealsPublisher || []).filter((d: any) => d.dealType === "boutique").length, icon: <Building2 className="w-4 h-4" />, color: "text-blue-600" },
+                  { label: "Total Clicks", value: (dealsPublisher || []).reduce((s: number, d: any) => s + (d.clickCount || 0), 0), icon: <ArrowUpRight className="w-4 h-4" />, color: "text-pink-600" },
+                ].map((s) => (
+                  <Card key={s.label}>
+                    <CardContent className="p-4 flex items-center gap-3">
+                      <div className={`${s.color} bg-muted rounded-lg p-2`}>{s.icon}</div>
+                      <div>
+                        <p className="text-2xl font-bold">{s.value}</p>
+                        <p className="text-xs text-muted-foreground">{s.label}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                      <CardTitle className="flex items-center gap-2"><Megaphone className="w-5 h-5 text-primary" /> Deal Publisher</CardTitle>
+                      <CardDescription>Publish boutique, casino, and chain hotel deals to your public deals page</CardDescription>
+                    </div>
+                    <Dialog open={dealDialogOpen} onOpenChange={(open) => { setDealDialogOpen(open); if (!open) { setEditingDeal(null); setDealForm({ title: "", dealType: "boutique", vendorName: "", destination: "", originalPrice: "", discountedPrice: "", discountPercent: "", description: "", featuredImage: "", affiliateLink: "", status: "draft", validFrom: "", validTo: "" }); } }}>
+                      <DialogTrigger asChild>
+                        <Button data-testid="button-add-deal"><Plus className="w-4 h-4 mr-2" /> New Deal</Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+                        <DialogHeader><DialogTitle>{editingDeal ? "Edit Deal" : "Publish New Deal"}</DialogTitle></DialogHeader>
+                        <div className="space-y-3">
+                          <div><label className="text-xs font-medium">Deal Title *</label><Input value={dealForm.title} onChange={(e) => setDealForm({...dealForm, title: e.target.value})} placeholder="Aruba All-Inclusive Weekend" data-testid="input-deal-title" /></div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="text-xs font-medium">Deal Type</label>
+                              <Select value={dealForm.dealType} onValueChange={(v) => setDealForm({...dealForm, dealType: v})}>
+                                <SelectTrigger data-testid="select-deal-type"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="boutique">Boutique Hotel</SelectItem>
+                                  <SelectItem value="casino">Casino Hotel</SelectItem>
+                                  <SelectItem value="chain">Chain Hotel</SelectItem>
+                                  <SelectItem value="airline">Airline</SelectItem>
+                                  <SelectItem value="package">Package</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <label className="text-xs font-medium">Status</label>
+                              <Select value={dealForm.status} onValueChange={(v) => setDealForm({...dealForm, status: v})}>
+                                <SelectTrigger data-testid="select-deal-status"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="draft">Draft</SelectItem>
+                                  <SelectItem value="active">Active (Published)</SelectItem>
+                                  <SelectItem value="paused">Paused</SelectItem>
+                                  <SelectItem value="expired">Expired</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div><label className="text-xs font-medium">Vendor Name</label><Input value={dealForm.vendorName} onChange={(e) => setDealForm({...dealForm, vendorName: e.target.value})} placeholder="Grand Aruba Resort" data-testid="input-deal-vendor" /></div>
+                            <div><label className="text-xs font-medium">Destination *</label><Input value={dealForm.destination} onChange={(e) => setDealForm({...dealForm, destination: e.target.value})} placeholder="Aruba" data-testid="input-deal-destination" /></div>
+                            <div><label className="text-xs font-medium">Original Price ($)</label><Input type="number" value={dealForm.originalPrice} onChange={(e) => setDealForm({...dealForm, originalPrice: e.target.value})} placeholder="1200" data-testid="input-deal-original" /></div>
+                            <div><label className="text-xs font-medium">Deal Price ($)</label><Input type="number" value={dealForm.discountedPrice} onChange={(e) => setDealForm({...dealForm, discountedPrice: e.target.value})} placeholder="899" data-testid="input-deal-discounted" /></div>
+                          </div>
+                          <div><label className="text-xs font-medium">Description</label><Textarea value={dealForm.description} onChange={(e) => setDealForm({...dealForm, description: e.target.value})} placeholder="What's included, highlights..." className="resize-none" rows={3} data-testid="input-deal-description" /></div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div><label className="text-xs font-medium">Valid From</label><Input type="date" value={dealForm.validFrom} onChange={(e) => setDealForm({...dealForm, validFrom: e.target.value})} data-testid="input-deal-from" /></div>
+                            <div><label className="text-xs font-medium">Valid To</label><Input type="date" value={dealForm.validTo} onChange={(e) => setDealForm({...dealForm, validTo: e.target.value})} data-testid="input-deal-to" /></div>
+                          </div>
+                          <div><label className="text-xs font-medium">Affiliate Link</label><Input value={dealForm.affiliateLink} onChange={(e) => setDealForm({...dealForm, affiliateLink: e.target.value})} placeholder="https://..." data-testid="input-deal-link" /></div>
+                          <div><label className="text-xs font-medium">Featured Image URL</label><Input value={dealForm.featuredImage} onChange={(e) => setDealForm({...dealForm, featuredImage: e.target.value})} placeholder="https://..." data-testid="input-deal-image" /></div>
+                          <Button className="w-full" disabled={createDealMutation.isPending || updateDealMutation.isPending} onClick={() => {
+                            const payload = { ...dealForm, originalPrice: dealForm.originalPrice ? parseInt(dealForm.originalPrice) : undefined, discountedPrice: dealForm.discountedPrice ? parseInt(dealForm.discountedPrice) : undefined, discountPercent: dealForm.originalPrice && dealForm.discountedPrice ? Math.round((1 - parseInt(dealForm.discountedPrice) / parseInt(dealForm.originalPrice)) * 100) : 0 };
+                            if (editingDeal) updateDealMutation.mutate({ id: editingDeal.id, data: payload }); else createDealMutation.mutate(payload);
+                          }} data-testid="button-save-deal">
+                            {(createDealMutation.isPending || updateDealMutation.isPending) ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Tag className="w-4 h-4 mr-2" />}
+                            {editingDeal ? "Update Deal" : "Publish Deal"}
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {dealsPublisherLoading ? (
+                    <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+                  ) : !dealsPublisher || dealsPublisher.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Megaphone className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                      <p className="font-medium">No deals published yet</p>
+                      <p className="text-sm">Create your first deal to start driving bookings.</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {(dealsPublisher || []).map((deal: any) => (
+                        <Card key={deal.id} className="overflow-hidden group" data-testid={`card-deal-${deal.id}`}>
+                          {deal.featuredImage && (
+                            <div className="h-32 overflow-hidden">
+                              <img src={deal.featuredImage} alt={deal.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                            </div>
+                          )}
+                          <CardContent className="p-4 space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h4 className="font-semibold text-sm leading-tight">{deal.title}</h4>
+                                <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5"><MapPin className="w-3 h-3" />{deal.destination}</p>
+                              </div>
+                              <Badge className={`text-xs shrink-0 ${deal.status === "active" ? "bg-green-500 text-white" : deal.status === "draft" ? "bg-muted text-muted-foreground" : "bg-orange-500 text-white"}`}>
+                                {deal.status}
+                              </Badge>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="text-xs capitalize">{deal.dealType}</Badge>
+                              {deal.discountPercent > 0 && <Badge className="bg-red-500 text-white text-xs">{deal.discountPercent}% OFF</Badge>}
+                            </div>
+                            {(deal.originalPrice || deal.discountedPrice) && (
+                              <div className="flex items-center gap-2">
+                                {deal.originalPrice && <span className="text-xs line-through text-muted-foreground">${deal.originalPrice.toLocaleString()}</span>}
+                                {deal.discountedPrice && <span className="text-sm font-bold text-primary">${deal.discountedPrice.toLocaleString()}</span>}
+                              </div>
+                            )}
+                            <div className="flex gap-1 pt-1">
+                              <Button variant="outline" size="sm" className="flex-1 h-7 text-xs" onClick={() => { setEditingDeal(deal); setDealForm({ title: deal.title || "", dealType: deal.dealType || "boutique", vendorName: deal.vendorName || "", destination: deal.destination || "", originalPrice: deal.originalPrice?.toString() || "", discountedPrice: deal.discountedPrice?.toString() || "", discountPercent: deal.discountPercent?.toString() || "", description: deal.description || "", featuredImage: deal.featuredImage || "", affiliateLink: deal.affiliateLink || "", status: deal.status || "draft", validFrom: "", validTo: "" }); setDealDialogOpen(true); }} data-testid={`button-edit-deal-${deal.id}`}>
+                                <Edit className="w-3 h-3 mr-1" /> Edit
+                              </Button>
+                              <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => updateDealMutation.mutate({ id: deal.id, data: { status: deal.status === "active" ? "draft" : "active" } })} data-testid={`button-toggle-deal-${deal.id}`}>
+                                {deal.status === "active" ? <X className="w-3 h-3" /> : <Check className="w-3 h-3" />}
+                              </Button>
+                              <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" onClick={() => deleteDealMutation.mutate(deal.id)} data-testid={`button-delete-deal-${deal.id}`}>
+                                <Trash2 className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* ════════════ ERP / VENDORS TAB ════════════ */}
+          <TabsContent value="erp">
+            <div className="space-y-4">
+              {/* Stats */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[
+                  { label: "Total Vendors", value: (vendors || []).length, icon: <Building2 className="w-4 h-4" />, color: "text-blue-600" },
+                  { label: "Active Contracts", value: (vendors || []).filter((v: any) => v.status === "active").length, icon: <Check className="w-4 h-4" />, color: "text-green-600" },
+                  { label: "Avg Commission", value: `${Math.round((vendors || []).reduce((s: number, v: any) => s + (v.commissionRate || 0), 0) / Math.max((vendors || []).length, 1))}%`, icon: <PercentIcon className="w-4 h-4" />, color: "text-purple-600" },
+                  { label: "Total Value", value: `$${((vendors || []).reduce((s: number, v: any) => s + (v.contractValue || 0), 0)).toLocaleString()}`, icon: <BadgeDollarSign className="w-4 h-4" />, color: "text-pink-600" },
+                ].map((s) => (
+                  <Card key={s.label}>
+                    <CardContent className="p-4 flex items-center gap-3">
+                      <div className={`${s.color} bg-muted rounded-lg p-2`}>{s.icon}</div>
+                      <div>
+                        <p className="text-2xl font-bold">{s.value}</p>
+                        <p className="text-xs text-muted-foreground">{s.label}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                      <CardTitle className="flex items-center gap-2"><Building2 className="w-5 h-5 text-primary" /> Vendor Contracts (ERP)</CardTitle>
+                      <CardDescription>Manage hotel, airline, and tour operator contracts + commissions</CardDescription>
+                    </div>
+                    <Dialog open={vendorDialogOpen} onOpenChange={(open) => { setVendorDialogOpen(open); if (!open) { setEditingVendor(null); setVendorForm({ vendorName: "", vendorType: "boutique_hotel", contactName: "", contactEmail: "", contactPhone: "", website: "", destination: "", contractValue: "", commissionRate: "10", status: "pending", notes: "" }); } }}>
+                      <DialogTrigger asChild>
+                        <Button data-testid="button-add-vendor"><Plus className="w-4 h-4 mr-2" /> Add Vendor</Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+                        <DialogHeader><DialogTitle>{editingVendor ? "Edit Vendor" : "Add Vendor Contract"}</DialogTitle></DialogHeader>
+                        <div className="space-y-3">
+                          <div><label className="text-xs font-medium">Vendor Name *</label><Input value={vendorForm.vendorName} onChange={(e) => setVendorForm({...vendorForm, vendorName: e.target.value})} placeholder="Grand Aruba Beach Resort" data-testid="input-vendor-name" /></div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="text-xs font-medium">Vendor Type</label>
+                              <Select value={vendorForm.vendorType} onValueChange={(v) => setVendorForm({...vendorForm, vendorType: v})}>
+                                <SelectTrigger data-testid="select-vendor-type"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="boutique_hotel">Boutique Hotel</SelectItem>
+                                  <SelectItem value="casino_hotel">Casino Hotel</SelectItem>
+                                  <SelectItem value="chain_hotel">Chain Hotel</SelectItem>
+                                  <SelectItem value="airline">Airline</SelectItem>
+                                  <SelectItem value="tour_operator">Tour Operator</SelectItem>
+                                  <SelectItem value="restaurant">Restaurant</SelectItem>
+                                  <SelectItem value="transport">Transport</SelectItem>
+                                  <SelectItem value="activity">Activity</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <label className="text-xs font-medium">Status</label>
+                              <Select value={vendorForm.status} onValueChange={(v) => setVendorForm({...vendorForm, status: v})}>
+                                <SelectTrigger data-testid="select-vendor-status"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="pending">Pending</SelectItem>
+                                  <SelectItem value="active">Active</SelectItem>
+                                  <SelectItem value="expired">Expired</SelectItem>
+                                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                          <div><label className="text-xs font-medium">Destination</label><Input value={vendorForm.destination} onChange={(e) => setVendorForm({...vendorForm, destination: e.target.value})} placeholder="Aruba" data-testid="input-vendor-destination" /></div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div><label className="text-xs font-medium">Contact Name</label><Input value={vendorForm.contactName} onChange={(e) => setVendorForm({...vendorForm, contactName: e.target.value})} placeholder="Maria Lopez" data-testid="input-vendor-contact-name" /></div>
+                            <div><label className="text-xs font-medium">Contact Email</label><Input value={vendorForm.contactEmail} onChange={(e) => setVendorForm({...vendorForm, contactEmail: e.target.value})} placeholder="maria@resort.com" data-testid="input-vendor-contact-email" /></div>
+                            <div><label className="text-xs font-medium">Contact Phone</label><Input value={vendorForm.contactPhone} onChange={(e) => setVendorForm({...vendorForm, contactPhone: e.target.value})} placeholder="+1 555 0200" data-testid="input-vendor-contact-phone" /></div>
+                            <div><label className="text-xs font-medium">Website</label><Input value={vendorForm.website} onChange={(e) => setVendorForm({...vendorForm, website: e.target.value})} placeholder="https://..." data-testid="input-vendor-website" /></div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div><label className="text-xs font-medium">Contract Value ($)</label><Input type="number" value={vendorForm.contractValue} onChange={(e) => setVendorForm({...vendorForm, contractValue: e.target.value})} placeholder="50000" data-testid="input-vendor-contract-value" /></div>
+                            <div><label className="text-xs font-medium">Commission Rate (%)</label><Input type="number" value={vendorForm.commissionRate} onChange={(e) => setVendorForm({...vendorForm, commissionRate: e.target.value})} placeholder="12" data-testid="input-vendor-commission" /></div>
+                          </div>
+                          <div><label className="text-xs font-medium">Notes</label><Textarea value={vendorForm.notes} onChange={(e) => setVendorForm({...vendorForm, notes: e.target.value})} placeholder="Contract terms, special conditions..." className="resize-none" rows={3} data-testid="input-vendor-notes" /></div>
+                          <Button className="w-full" disabled={createVendorMutation.isPending || updateVendorMutation.isPending} onClick={() => {
+                            const payload = { ...vendorForm, contractValue: vendorForm.contractValue ? parseInt(vendorForm.contractValue) : undefined, commissionRate: vendorForm.commissionRate ? parseInt(vendorForm.commissionRate) : 10 };
+                            if (editingVendor) updateVendorMutation.mutate({ id: editingVendor.id, data: payload }); else createVendorMutation.mutate(payload);
+                          }} data-testid="button-save-vendor">
+                            {(createVendorMutation.isPending || updateVendorMutation.isPending) ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Building2 className="w-4 h-4 mr-2" />}
+                            {editingVendor ? "Update Vendor" : "Add Vendor"}
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {vendorsLoading ? (
+                    <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+                  ) : !vendors || vendors.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Building2 className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                      <p className="font-medium">No vendor contracts yet</p>
+                      <p className="text-sm">Add your hotel, airline, and tour operator partners to track commissions and deals.</p>
+                    </div>
+                  ) : (
+                    <ScrollArea className="h-[520px]">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Vendor</TableHead>
+                            <TableHead>Type</TableHead>
+                            <TableHead>Destination</TableHead>
+                            <TableHead>Contact</TableHead>
+                            <TableHead>Value</TableHead>
+                            <TableHead>Commission</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead></TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {(vendors || []).map((v: any) => (
+                            <TableRow key={v.id} data-testid={`row-vendor-${v.id}`}>
+                              <TableCell>
+                                <div>
+                                  <p className="font-medium text-sm">{v.vendorName}</p>
+                                  {v.website && <a href={v.website} target="_blank" rel="noopener noreferrer" className="text-xs text-primary flex items-center gap-0.5 hover:underline"><ExternalLink className="w-3 h-3" />Website</a>}
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant="outline" className="text-xs capitalize">{v.vendorType?.replace(/_/g, " ")}</Badge>
+                              </TableCell>
+                              <TableCell className="text-sm">{v.destination || "—"}</TableCell>
+                              <TableCell>
+                                <div className="text-xs space-y-0.5">
+                                  {v.contactName && <div>{v.contactName}</div>}
+                                  {v.contactEmail && <div className="text-muted-foreground">{v.contactEmail}</div>}
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-sm">{v.contractValue ? `$${v.contractValue.toLocaleString()}` : "—"}</TableCell>
+                              <TableCell>
+                                <Badge className="bg-green-100 text-green-800 text-xs">{v.commissionRate || 0}%</Badge>
+                              </TableCell>
+                              <TableCell>
+                                <Badge className={`text-xs ${v.status === "active" ? "bg-green-500 text-white" : v.status === "pending" ? "bg-yellow-500 text-white" : "bg-muted text-muted-foreground"}`}>
+                                  {v.status}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex gap-1">
+                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingVendor(v); setVendorForm({ vendorName: v.vendorName || "", vendorType: v.vendorType || "boutique_hotel", contactName: v.contactName || "", contactEmail: v.contactEmail || "", contactPhone: v.contactPhone || "", website: v.website || "", destination: v.destination || "", contractValue: v.contractValue?.toString() || "", commissionRate: v.commissionRate?.toString() || "10", status: v.status || "pending", notes: v.notes || "" }); setVendorDialogOpen(true); }} data-testid={`button-edit-vendor-${v.id}`}>
+                                    <Edit className="w-3 h-3" />
+                                  </Button>
+                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => deleteVendorMutation.mutate(v.id)} data-testid={`button-delete-vendor-${v.id}`}>
+                                    <Trash2 className="w-3 h-3 text-destructive" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </ScrollArea>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
         </Tabs>
       </main>
       
+      {/* Lead Detail Sheet */}
+      <Sheet open={!!selectedLead} onOpenChange={(open) => !open && setSelectedLead(null)}>
+        <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+          {selectedLead && (
+            <>
+              <SheetHeader className="mb-6">
+                <SheetTitle className="flex items-center gap-2 text-lg">
+                  <Building className="w-5 h-5 text-primary" />
+                  {selectedLead.company || "Unknown Company"}
+                </SheetTitle>
+                <SheetDescription>
+                  {selectedLead.city}{selectedLead.state ? `, ${selectedLead.state}` : ""} · {selectedLead.source?.replace("_", " ")}
+                </SheetDescription>
+              </SheetHeader>
+
+              {/* Score badge */}
+              <div className="flex items-center gap-3 mb-6 p-4 rounded-xl bg-muted/50">
+                {(() => {
+                  const s = selectedLead.score || 0;
+                  const tier = s >= 75 ? "hot" : s >= 50 ? "warm" : "cold";
+                  const colors = { hot: "text-red-600 bg-red-50", warm: "text-orange-600 bg-orange-50", cold: "text-muted-foreground bg-muted" };
+                  return (
+                    <>
+                      <div className={`w-14 h-14 rounded-full flex items-center justify-center font-bold text-xl ${colors[tier]}`} data-testid="lead-detail-score">
+                        {s}
+                      </div>
+                      <div>
+                        <p className="font-semibold capitalize">{tier} Lead</p>
+                        <p className="text-xs text-muted-foreground">UCB1 composite score</p>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+
+              {/* Contact info */}
+              <div className="space-y-3 mb-6">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Contact Info</p>
+                {selectedLead.contactName && (
+                  <div className="flex items-center gap-2 text-sm" data-testid="lead-detail-contact-name">
+                    <Users className="w-4 h-4 text-muted-foreground" />
+                    <span>{selectedLead.contactName}</span>
+                    {selectedLead.jobTitle && <span className="text-muted-foreground">· {selectedLead.jobTitle}</span>}
+                  </div>
+                )}
+                {selectedLead.email && (
+                  <div className="flex items-center gap-2 text-sm" data-testid="lead-detail-email">
+                    <Mail className="w-4 h-4 text-muted-foreground" />
+                    <a href={`mailto:${selectedLead.email}`} className="text-primary hover:underline">{selectedLead.email}</a>
+                  </div>
+                )}
+                {selectedLead.phone && (
+                  <div className="flex items-center gap-2 text-sm" data-testid="lead-detail-phone">
+                    <Phone className="w-4 h-4 text-muted-foreground" />
+                    <a href={`tel:${selectedLead.phone}`} className="text-primary hover:underline">{selectedLead.phone}</a>
+                  </div>
+                )}
+                {selectedLead.website && (
+                  <div className="flex items-center gap-2 text-sm" data-testid="lead-detail-website">
+                    <ExternalLink className="w-4 h-4 text-muted-foreground" />
+                    <a href={selectedLead.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline truncate">{selectedLead.website}</a>
+                  </div>
+                )}
+                {selectedLead.linkedin && (
+                  <div className="flex items-center gap-2 text-sm" data-testid="lead-detail-linkedin">
+                    <Link2 className="w-4 h-4 text-muted-foreground" />
+                    <a href={selectedLead.linkedin} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline truncate">{selectedLead.linkedin}</a>
+                  </div>
+                )}
+              </div>
+
+              {/* Score breakdown */}
+              <div className="space-y-3 mb-6">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Score Breakdown</p>
+                {[
+                  { label: "ICP Fit", value: selectedLead.icpScore, max: 30, color: "bg-primary" },
+                  { label: "Contactability", value: selectedLead.contactabilityScore, max: 25, color: "bg-blue-500" },
+                  { label: "Intent", value: selectedLead.intentScore, max: 25, color: "bg-orange-500" },
+                  { label: "Network Lift", value: selectedLead.networkScore, max: 10, color: "bg-purple-500" },
+                  { label: "Compliance", value: selectedLead.complianceScore, max: 10, color: "bg-green-500" },
+                ].map(({ label, value, max, color }) => (
+                  <div key={label} data-testid={`lead-detail-score-${label.toLowerCase().replace(/\s/g, "-")}`}>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="text-muted-foreground">{label}</span>
+                      <span className="font-medium">{value ?? 0}/{max}</span>
+                    </div>
+                    <Progress value={value ? (value / max) * 100 : 0} className="h-1.5" />
+                  </div>
+                ))}
+              </div>
+
+              {/* Notes / description */}
+              {selectedLead.description && (
+                <div className="mb-6">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">About</p>
+                  <p className="text-sm text-muted-foreground leading-relaxed" data-testid="lead-detail-description">{selectedLead.description}</p>
+                </div>
+              )}
+
+              {/* Status update */}
+              <div className="pt-4 border-t space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Update Status</p>
+                <Select
+                  value={selectedLead.status || "new"}
+                  onValueChange={async (newStatus) => {
+                    try {
+                      await apiRequest("PATCH", `/api/admin/leadshark/leads/${selectedLead.id}`, { status: newStatus });
+                      setLeadSharkLeads(prev => prev.map(l => l.id === selectedLead.id ? { ...l, status: newStatus } : l));
+                      setSelectedLead((prev: any) => ({ ...prev, status: newStatus }));
+                      toast({ title: "Status updated" });
+                    } catch (e: any) {
+                      toast({ title: "Error", description: e.message, variant: "destructive" });
+                    }
+                  }}
+                >
+                  <SelectTrigger data-testid="lead-detail-status-select">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new">New</SelectItem>
+                    <SelectItem value="enriched">Enriched</SelectItem>
+                    <SelectItem value="qualified">Qualified</SelectItem>
+                    <SelectItem value="contacted">Contacted</SelectItem>
+                    <SelectItem value="converted">Converted</SelectItem>
+                    <SelectItem value="rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+                {selectedLead.email && (
+                  <a href={`mailto:${selectedLead.email}?subject=Partnership Opportunity — Soft Girl Travels`}>
+                    <Button className="w-full mt-2" data-testid="button-lead-detail-email">
+                      <Mail className="w-4 h-4 mr-2" />
+                      Send Outreach Email
+                    </Button>
+                  </a>
+                )}
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Lead Pool Detail Sheet */}
+      <Sheet open={!!selectedPoolLead} onOpenChange={(open) => !open && setSelectedPoolLead(null)}>
+        <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+          {selectedPoolLead && (
+            <>
+              <SheetHeader className="mb-4">
+                <SheetTitle className="text-xl flex items-center gap-2">
+                  <Users className="w-5 h-5 text-primary" />
+                  {selectedPoolLead.name}
+                </SheetTitle>
+                <SheetDescription>
+                  Lead from <span className="font-medium capitalize">{selectedPoolLead.source?.replace("_", " ")}</span>
+                  {selectedPoolLead.sourceTag && ` · ${selectedPoolLead.sourceTag}`}
+                </SheetDescription>
+              </SheetHeader>
+
+              {/* Priority + Status badges */}
+              <div className="flex gap-2 mb-4">
+                <Badge className={`text-sm ${selectedPoolLead.priority === "vip" ? "bg-yellow-500 text-white" : selectedPoolLead.priority === "high" ? "bg-pink-500 text-white" : "bg-blue-500 text-white"}`}>
+                  {selectedPoolLead.priority?.toUpperCase()}
+                </Badge>
+                <Badge variant="outline" className="text-sm capitalize">{selectedPoolLead.status}</Badge>
+                <Badge variant="outline" className="text-sm">Score: {selectedPoolLead.score || 0}</Badge>
+              </div>
+
+              {/* Contact info */}
+              <Card className="mb-4">
+                <CardContent className="p-4 space-y-2">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Contact Info</h4>
+                  {selectedPoolLead.email && (
+                    <div className="flex items-center gap-2 text-sm"><Mail className="w-4 h-4 text-muted-foreground" /><a href={`mailto:${selectedPoolLead.email}`} className="text-primary hover:underline">{selectedPoolLead.email}</a></div>
+                  )}
+                  {selectedPoolLead.phone && (
+                    <div className="flex items-center gap-2 text-sm"><Phone className="w-4 h-4 text-muted-foreground" /><a href={`tel:${selectedPoolLead.phone}`} className="hover:underline">{selectedPoolLead.phone}</a></div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Trip details */}
+              <Card className="mb-4">
+                <CardContent className="p-4 space-y-2">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Trip Details</h4>
+                  {selectedPoolLead.destination && <div className="flex gap-2 text-sm"><MapPin className="w-4 h-4 text-muted-foreground shrink-0" /><span>{selectedPoolLead.destination}</span></div>}
+                  {selectedPoolLead.budget && <div className="flex gap-2 text-sm"><DollarSign className="w-4 h-4 text-muted-foreground shrink-0" /><span>{selectedPoolLead.budget}</span></div>}
+                  {selectedPoolLead.groupSize && <div className="flex gap-2 text-sm"><Users className="w-4 h-4 text-muted-foreground shrink-0" /><span>{selectedPoolLead.groupSize}</span></div>}
+                  {selectedPoolLead.travelDates && <div className="flex gap-2 text-sm"><Calendar className="w-4 h-4 text-muted-foreground shrink-0" /><span>{selectedPoolLead.travelDates}</span></div>}
+                  {selectedPoolLead.message && <div className="pt-2 text-sm text-muted-foreground border-t">{selectedPoolLead.message}</div>}
+                </CardContent>
+              </Card>
+
+              {/* Score bar */}
+              <Card className="mb-4">
+                <CardContent className="p-4">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Lead Score</h4>
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 h-3 bg-muted rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-pink-400 to-primary rounded-full transition-all" style={{ width: `${Math.min(selectedPoolLead.score || 0, 100)}%` }} />
+                    </div>
+                    <span className="text-lg font-bold text-primary">{selectedPoolLead.score || 0}</span>
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                    <span>Cold</span><span>Warm</span><span>Hot</span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Actions */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</h4>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="outline" className="w-full" onClick={() => assignLeadMutation.mutate({ id: selectedPoolLead.id, assignedTo: "Esmeralda" })} disabled={assignLeadMutation.isPending} data-testid="button-assign-pool-lead">
+                    <UserCheck className="w-4 h-4 mr-2" /> Assign to Me
+                  </Button>
+                  <Button className="w-full" onClick={() => conciergeLeadMutation.mutate(selectedPoolLead.id)} disabled={conciergeLeadMutation.isPending} data-testid="button-concierge-pool-lead">
+                    <Star className="w-4 h-4 mr-2" /> Concierge
+                  </Button>
+                  <Button variant="outline" className="w-full col-span-2" onClick={() => convertLeadMutation.mutate(selectedPoolLead.id)} disabled={convertLeadMutation.isPending} data-testid="button-convert-pool-lead">
+                    <ArrowUpRight className="w-4 h-4 mr-2" /> Convert to Client
+                  </Button>
+                </div>
+
+                {/* Inline status update */}
+                <div className="pt-2">
+                  <label className="text-xs font-medium">Update Status</label>
+                  <Select value={selectedPoolLead.status} onValueChange={(v) => updateLeadMutation.mutate({ id: selectedPoolLead.id, data: { status: v } })}>
+                    <SelectTrigger className="mt-1" data-testid="select-pool-lead-status"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="new">New</SelectItem>
+                      <SelectItem value="assigned">Assigned</SelectItem>
+                      <SelectItem value="concierge">Concierge</SelectItem>
+                      <SelectItem value="booked">Booked</SelectItem>
+                      <SelectItem value="closed">Closed</SelectItem>
+                      <SelectItem value="rejected">Rejected</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Notes */}
+                <div>
+                  <label className="text-xs font-medium">Internal Notes</label>
+                  <Textarea
+                    key={selectedPoolLead.id}
+                    defaultValue={selectedPoolLead.notes || ""}
+                    placeholder="Add notes about this lead..."
+                    className="mt-1 resize-none"
+                    rows={3}
+                    onBlur={(e) => e.target.value !== (selectedPoolLead.notes || "") && updateLeadMutation.mutate({ id: selectedPoolLead.id, data: { notes: e.target.value } })}
+                    data-testid="input-pool-lead-notes"
+                  />
+                </div>
+
+                {selectedPoolLead.email && (
+                  <a href={`mailto:${selectedPoolLead.email}?subject=Your%20Dream%20Vacation%20with%20Soft%20Girl%20Travels&body=Hi%20${encodeURIComponent(selectedPoolLead.name)}%2C%0A%0AThank%20you%20for%20your%20interest%20in%20Soft%20Girl%20Travels!`}>
+                    <Button variant="outline" className="w-full mt-1" data-testid="button-outreach-pool-lead">
+                      <Mail className="w-4 h-4 mr-2" /> Send Outreach Email
+                    </Button>
+                  </a>
+                )}
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+
       {/* Yul Admin Assistant Floating Chat */}
       <div className="fixed bottom-6 right-6 z-50" data-testid="yul-admin-container">
         {yulOpen ? (

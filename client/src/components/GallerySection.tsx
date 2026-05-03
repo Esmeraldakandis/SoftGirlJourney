@@ -1,17 +1,35 @@
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GalleryImage } from "@shared/schema";
 import { Camera } from "lucide-react";
 
+const FILTER_TABS = [
+  { value: "all", label: "All" },
+  { value: "beach", label: "Beach" },
+  { value: "mountain", label: "Mountain" },
+  { value: "desert", label: "Desert" },
+  { value: "city", label: "City" },
+  { value: "wellness", label: "Wellness" },
+  { value: "cultural", label: "Cultural" },
+];
+
 export function GallerySection() {
+  const [activeFilter, setActiveFilter] = useState("all");
+
   const { data: galleryImages = [], isLoading } = useQuery<GalleryImage[]>({
     queryKey: ['/api/gallery'],
   });
 
+  const filtered = useMemo(() => {
+    if (activeFilter === "all") return galleryImages;
+    return galleryImages.filter(img => img.category === activeFilter);
+  }, [galleryImages, activeFilter]);
+
   return (
     <section className="py-20 px-4 sm:px-6 lg:px-8 bg-card">
       <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-12">
+        <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary mb-4">
             <Camera className="w-4 h-4" />
             <span className="text-sm font-medium">Photo Gallery</span>
@@ -22,6 +40,24 @@ export function GallerySection() {
           <p className="text-muted-foreground max-w-2xl mx-auto">
             Browse through stunning moments captured by our travelers around the world. Let these images inspire your next adventure.
           </p>
+        </div>
+
+        {/* Category filter */}
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
+          {FILTER_TABS.map(tab => (
+            <button
+              key={tab.value}
+              onClick={() => setActiveFilter(tab.value)}
+              className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all border ${
+                activeFilter === tab.value
+                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                  : "bg-background text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
+              }`}
+              data-testid={`button-gallery-filter-${tab.value}`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         {isLoading ? (
@@ -36,9 +72,14 @@ export function GallerySection() {
               );
             })}
           </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-16 text-muted-foreground">
+            <Camera className="w-12 h-12 mx-auto mb-4 opacity-30" />
+            <p>No photos in this category yet.</p>
+          </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {galleryImages.map((image, index) => {
+            {filtered.map((image, index) => {
               const isLarge = index === 0 || index === 5;
               return (
                 <div

@@ -8,11 +8,12 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Mail, Phone, MapPin, Send, Heart, Instagram, Clock, CheckCircle } from "lucide-react";
 import { SiFacebook, SiInstagram } from "react-icons/si";
+import { SurveyChat } from "@/components/SurveyChat";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Contact() {
   const { toast } = useToast();
-  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "", destination: "", budget: "", travelDates: "", message: "" });
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -25,27 +26,39 @@ export default function Contact() {
       document.head.appendChild(meta);
     }
     meta.setAttribute("content", "Get in touch with Soft Girl Travels. Whether you're ready to book or just dreaming, Esmeralda is here to help plan your perfect getaway.");
+    // Track affiliate source from URL param
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get("ref");
+    if (ref) sessionStorage.setItem("sgt_ref", ref);
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.email || !form.message) {
-      toast({ title: "Missing fields", description: "Please fill in your name, email, and message.", variant: "destructive" });
+    if (!form.name || (!form.email && !form.phone)) {
+      toast({ title: "Missing fields", description: "Please fill in your name and at least an email or phone.", variant: "destructive" });
       return;
     }
     setLoading(true);
     try {
-      const res = await fetch("/api/contact", {
+      const sourceTag = sessionStorage.getItem("sgt_ref") || undefined;
+      // Send to Lead Pool
+      await fetch("/api/create-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email || undefined,
+          phone: form.phone || undefined,
+          destination: form.destination || undefined,
+          budget: form.budget || undefined,
+          travelDates: form.travelDates || undefined,
+          message: form.message || undefined,
+          source: "website",
+          sourceTag,
+        }),
       });
-      if (res.ok) {
-        setSubmitted(true);
-        setForm({ name: "", email: "", subject: "", message: "" });
-      } else {
-        throw new Error("Failed to send");
-      }
+      setSubmitted(true);
+      setForm({ name: "", email: "", phone: "", subject: "", destination: "", budget: "", travelDates: "", message: "" });
     } catch {
       toast({ title: "Couldn't send message", description: "Please email us directly at esmeralakandis@soft-girl-living.com", variant: "destructive" });
     } finally {
@@ -191,7 +204,7 @@ export default function Contact() {
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label htmlFor="contact-email">Email address *</Label>
+                        <Label htmlFor="contact-email">Email address</Label>
                         <Input
                           id="contact-email"
                           type="email"
@@ -201,30 +214,62 @@ export default function Contact() {
                           data-testid="input-contact-email"
                         />
                       </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="contact-phone">Phone number</Label>
+                        <Input
+                          id="contact-phone"
+                          type="tel"
+                          placeholder="+1 (555) 000-0000"
+                          value={form.phone}
+                          onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
+                          data-testid="input-contact-phone"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="contact-destination">Dream destination</Label>
+                        <Input
+                          id="contact-destination"
+                          placeholder="Aruba, Hawaii, Paris…"
+                          value={form.destination}
+                          onChange={e => setForm(f => ({ ...f, destination: e.target.value }))}
+                          data-testid="input-contact-destination"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="contact-budget">Rough budget</Label>
+                        <Input
+                          id="contact-budget"
+                          placeholder="$2,000 – $5,000"
+                          value={form.budget}
+                          onChange={e => setForm(f => ({ ...f, budget: e.target.value }))}
+                          data-testid="input-contact-budget"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="contact-dates">Travel dates / timeframe</Label>
+                        <Input
+                          id="contact-dates"
+                          placeholder="July 2025, Summer 2025…"
+                          value={form.travelDates}
+                          onChange={e => setForm(f => ({ ...f, travelDates: e.target.value }))}
+                          data-testid="input-contact-dates"
+                        />
+                      </div>
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor="contact-subject">Subject</Label>
-                      <Input
-                        id="contact-subject"
-                        placeholder="What's this about?"
-                        value={form.subject}
-                        onChange={e => setForm(f => ({ ...f, subject: e.target.value }))}
-                        data-testid="input-contact-subject"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="contact-message">Message *</Label>
+                      <Label htmlFor="contact-message">Tell me about your dream trip</Label>
                       <Textarea
                         id="contact-message"
-                        placeholder="Tell me about your dream trip — where, when, vibe, budget, anything!"
-                        rows={6}
+                        placeholder="Who's coming, what vibe are you going for, any special occasions? The more you share, the better I can plan!"
+                        rows={5}
                         value={form.message}
                         onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
                         data-testid="input-contact-message"
                       />
                     </div>
+
+                    <p className="text-xs text-muted-foreground">* Name + email or phone required</p>
 
                     <Button type="submit" className="w-full" disabled={loading} data-testid="button-contact-submit">
                       {loading ? (
@@ -235,7 +280,7 @@ export default function Contact() {
                       ) : (
                         <span className="flex items-center gap-2">
                           <Send className="w-4 h-4" />
-                          Send Message
+                          Send My Trip Inquiry
                         </span>
                       )}
                     </Button>
@@ -255,6 +300,7 @@ export default function Contact() {
       </section>
 
       <Footer />
+      <SurveyChat />
     </div>
   );
 }

@@ -12,6 +12,10 @@ import arubaImage from "@assets/stock_images/aruba_caribbean_crys_49ab3d87.jpg";
 import brazilImage from "@assets/stock_images/brazil_rio_de_janeir_5d04e7f2.jpg";
 import islandImage from "@assets/stock_images/tropical_island_ocea_6560af18.jpg";
 import culturalImage from "@assets/stock_images/cultural_tour_local__4f9a3b37.jpg";
+import baliImage from "@assets/stock_images/bali_indonesia_tropi_38c1e002.jpg";
+import parisImage from "@assets/stock_images/paris_france_eiffel__40bc7135.jpg";
+import tropicalImage from "@assets/stock_images/tropical_beach_parad_d9e768f3.jpg";
+import ncImage from "@assets/stock_images/blue_ridge_mountains_48ccfeb2.jpg";
 
 const GALLERY_DESTINATIONS = [
   {
@@ -21,7 +25,8 @@ const GALLERY_DESTINATIONS = [
     image: arizonaImage,
     description: "Where ancient red rocks meet spiritual energy. A desert wonderland of breathtaking vistas and mystical vortexes.",
     coordinates: "34.8697° N, 111.7610° W",
-    continent: "North America"
+    continent: "North America",
+    tourId: "1"
   },
   {
     id: 2,
@@ -30,7 +35,8 @@ const GALLERY_DESTINATIONS = [
     image: hawaiiImage,
     description: "Paradise found in the Pacific. From the Road to Hana to Haleakala's sunrise, pure tropical magic awaits.",
     coordinates: "20.7984° N, 156.3319° W",
-    continent: "Pacific Islands"
+    continent: "Pacific Islands",
+    tourId: "6"
   },
   {
     id: 3,
@@ -39,7 +45,8 @@ const GALLERY_DESTINATIONS = [
     image: arubaImage,
     description: "Crystal waters, white sand beaches, and endless sunshine. The Caribbean's best-kept secret for pure bliss.",
     coordinates: "12.5211° N, 69.9683° W",
-    continent: "Caribbean"
+    continent: "Caribbean",
+    tourId: "4"
   },
   {
     id: 4,
@@ -48,25 +55,68 @@ const GALLERY_DESTINATIONS = [
     image: brazilImage,
     description: "Where mountains meet the sea and samba fills the air. Experience the rhythm of Brazil's vibrant soul.",
     coordinates: "22.9068° S, 43.1729° W",
-    continent: "South America"
+    continent: "South America",
+    tourId: "5"
   },
   {
     id: 5,
-    name: "Maldives",
-    subtitle: "Island Paradise",
-    image: islandImage,
-    description: "Overwater villas, bioluminescent shores, and underwater restaurants. The ultimate escape from reality.",
-    coordinates: "3.2028° N, 73.2207° E",
-    continent: "Indian Ocean"
+    name: "Punta Cana",
+    subtitle: "Dominican Republic",
+    image: tropicalImage,
+    description: "Palm-lined beaches, all-inclusive luxury, and Bávaro's turquoise water. The Caribbean vacation everyone needs.",
+    coordinates: "18.5601° N, 68.3725° W",
+    continent: "Caribbean",
+    tourId: "8"
   },
   {
     id: 6,
+    name: "Bali, Indonesia",
+    subtitle: "Island of the Gods",
+    image: baliImage,
+    description: "Rice terraces, healing temples, world-class spas, and the most photogenic sunsets on earth. A trip for the soul.",
+    coordinates: "8.4095° S, 115.1889° E",
+    continent: "Asia",
+    tourId: "10"
+  },
+  {
+    id: 7,
+    name: "Paris, France",
+    subtitle: "City of Light & Love",
+    image: parisImage,
+    description: "The Eiffel Tower, Seine river cruises, champagne in Montmartre, and the world's greatest art. C'est magnifique.",
+    coordinates: "48.8566° N, 2.3522° E",
+    continent: "Europe",
+    tourId: "9"
+  },
+  {
+    id: 8,
+    name: "Jamaica",
+    subtitle: "One Love",
+    image: islandImage,
+    description: "Dunn's River Falls, Doctor's Cave Beach, jerk chicken, and the warmest people on earth. Feel the rhythm.",
+    coordinates: "18.1096° N, 77.2975° W",
+    continent: "Caribbean",
+    tourId: "7"
+  },
+  {
+    id: 9,
+    name: "Blue Ridge Mountains",
+    subtitle: "North Carolina",
+    image: ncImage,
+    description: "Misty mountain views, Asheville's vibrant arts scene, the Biltmore Estate, and cascading waterfalls.",
+    coordinates: "35.5951° N, 82.5515° W",
+    continent: "North America",
+    tourId: "2"
+  },
+  {
+    id: 10,
     name: "Marrakech",
     subtitle: "The Red City",
     image: culturalImage,
     description: "Ancient souks, ornate riads, and spice-scented air. Where centuries of culture come alive in vibrant color.",
     coordinates: "31.6295° N, 7.9811° W",
-    continent: "Africa"
+    continent: "Africa",
+    tourId: null
   }
 ];
 
@@ -216,16 +266,18 @@ export function MuseumGallery() {
               </div>
 
               <div className="flex items-center gap-4">
-                <Link href="/discover">
+                <Link href={currentDestination.tourId ? `/tour/${currentDestination.tourId}` : "/discover"}>
                   <Button size="lg" className="gap-2" data-testid="button-explore-destination">
                     <Sparkles className="w-4 h-4" />
-                    Explore This Destination
+                    {currentDestination.tourId ? "Book This Trip" : "Explore Destinations"}
                   </Button>
                 </Link>
-                <Button size="lg" variant="outline" className="gap-2">
-                  <Heart className="w-4 h-4" />
-                  Save
-                </Button>
+                <Link href="/contact">
+                  <Button size="lg" variant="outline" className="gap-2">
+                    <Heart className="w-4 h-4" />
+                    Plan My Trip
+                  </Button>
+                </Link>
               </div>
 
               <div className="flex gap-2 pt-4">

@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, clients, clientTrips, tripDays, tripActivities, destinationVideos, affiliatePrograms, tripReminders, reminderConfigs, b2bLeads, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost, type Client, type InsertClient, type ClientTrip, type InsertClientTrip, type TripDay, type InsertTripDay, type TripActivity, type InsertTripActivity, type DestinationVideo, type InsertDestinationVideo, type AffiliateProgram, type InsertAffiliateProgram, type TripReminder, type InsertTripReminder, type ReminderConfig, type InsertReminderConfig, type B2bLead, type InsertB2bLead } from "@shared/schema";
+import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, clients, clientTrips, tripDays, tripActivities, destinationVideos, affiliatePrograms, tripReminders, reminderConfigs, b2bLeads, leadPool, vendorContracts, dealPublisher, affiliateEvents, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost, type Client, type InsertClient, type ClientTrip, type InsertClientTrip, type TripDay, type InsertTripDay, type TripActivity, type InsertTripActivity, type DestinationVideo, type InsertDestinationVideo, type AffiliateProgram, type InsertAffiliateProgram, type TripReminder, type InsertTripReminder, type ReminderConfig, type InsertReminderConfig, type B2bLead, type InsertB2bLead, type LeadPool, type InsertLeadPool, type VendorContract, type InsertVendorContract, type DealPublisherItem, type InsertDealPublisher, type AffiliateEvent, type InsertAffiliateEvent } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db, pool } from "./db";
 import { eq, desc, asc } from "drizzle-orm";
@@ -91,6 +91,27 @@ export interface IStorage {
   updateB2bLead(id: string, data: Partial<B2bLead>): Promise<B2bLead | undefined>;
   deleteB2bLead(id: string): Promise<boolean>;
   getB2bLeadStats(): Promise<{ total: number; bySource: Record<string, number>; byStatus: Record<string, number>; avgScore: number }>;
+  // Lead Pool methods
+  getLeadPool(filters?: { status?: string; source?: string; priority?: string }): Promise<LeadPool[]>;
+  getLeadById(id: string): Promise<LeadPool | undefined>;
+  createLead(lead: InsertLeadPool): Promise<LeadPool>;
+  updateLead(id: string, data: Partial<LeadPool>): Promise<LeadPool | undefined>;
+  deleteLead(id: string): Promise<boolean>;
+  // Vendor Contract methods
+  getVendorContracts(filters?: { status?: string; vendorType?: string }): Promise<VendorContract[]>;
+  getVendorById(id: string): Promise<VendorContract | undefined>;
+  createVendorContract(vendor: InsertVendorContract): Promise<VendorContract>;
+  updateVendorContract(id: string, data: Partial<VendorContract>): Promise<VendorContract | undefined>;
+  deleteVendorContract(id: string): Promise<boolean>;
+  // Deal Publisher methods
+  getDealPublisher(filters?: { status?: string; dealType?: string }): Promise<DealPublisherItem[]>;
+  getDealById(id: string): Promise<DealPublisherItem | undefined>;
+  createDeal(deal: InsertDealPublisher): Promise<DealPublisherItem>;
+  updateDeal(id: string, data: Partial<DealPublisherItem>): Promise<DealPublisherItem | undefined>;
+  deleteDeal(id: string): Promise<boolean>;
+  // Affiliate Event methods
+  createAffiliateEvent(event: InsertAffiliateEvent): Promise<AffiliateEvent>;
+  getAffiliateEvents(affiliateProgramId?: string): Promise<AffiliateEvent[]>;
   sessionStore: session.Store;
 }
 
@@ -351,6 +372,176 @@ export class MemStorage implements IStorage {
           "Some meals",
           "Personal expenses"
         ]
+      },
+      {
+        id: "7",
+        name: "Jamaica Reggae & Beaches",
+        location: "Ocho Rios & Montego Bay, Jamaica",
+        image: "/attached_assets/stock_images/tropical_island_ocea_6560af18.jpg",
+        price: 1650,
+        duration: "5 nights / 6 days",
+        maxPeople: 20,
+        category: "beach",
+        description: "Feel the rhythm of the islands on this vibrant Jamaica escape. Explore Dunn's River Falls, relax on Doctor's Cave Beach, and vibe with the laid-back Jamaican culture. All-inclusive resort options available.",
+        dates: "August 10-16, 2026",
+        highlights: [
+          "Climb Dunn's River Falls",
+          "Doctor's Cave Beach, Montego Bay",
+          "Jerk chicken at roadside spots",
+          "Catamaran sunset cruise",
+          "Blue Lagoon swim"
+        ],
+        itinerary: [
+          { day: 1, title: "Welcome to Jamaica!", description: "Arrive in Montego Bay. Transfer to resort. Welcome rum punch and beach time." },
+          { day: 2, title: "Ocho Rios Adventure", description: "Dunn's River Falls climb. Mystic Mountain bobsled. Seafood lunch." },
+          { day: 3, title: "Blue Lagoon Day", description: "Visit the stunning Blue Lagoon. Swim, float, and soak in paradise." },
+          { day: 4, title: "Catamaran & Snorkel", description: "Catamaran party cruise. Snorkeling at coral reefs. Sunset on the water." },
+          { day: 5, title: "Local Culture Day", description: "Bob Marley Nine Mile tour. Jerk chicken lunch. Evening reggae concert." },
+          { day: 6, title: "Farewell Jamaica", description: "Beach morning. Souvenir shopping. Airport transfer. One love!" }
+        ],
+        inclusions: [
+          "Resort accommodation",
+          "Daily breakfast",
+          "Dunn's River Falls & Blue Lagoon tours",
+          "Catamaran cruise",
+          "Airport transfers"
+        ],
+        exclusions: [
+          "International flights",
+          "Travel insurance",
+          "Most meals",
+          "Personal expenses"
+        ]
+      },
+      {
+        id: "8",
+        name: "Punta Cana Paradise",
+        location: "Bávaro Beach, Dominican Republic",
+        image: "/attached_assets/stock_images/aruba_caribbean_crys_49ab3d87.jpg",
+        price: 1950,
+        duration: "6 nights / 7 days",
+        maxPeople: 30,
+        category: "beach",
+        featured: true,
+        description: "The all-inclusive dream. Palm-lined beaches, turquoise water, world-class resorts, and the best Dominican food. This is the Caribbean vacation everyone talks about — and it delivers every time.",
+        dates: "October 5-12, 2026",
+        highlights: [
+          "Bávaro Beach (top-rated in the Caribbean)",
+          "Saona Island boat trip",
+          "All-inclusive 5-star resort",
+          "Catamaran to natural pools",
+          "Dominican merengue night"
+        ],
+        itinerary: [
+          { day: 1, title: "¡Bienvenidos!", description: "Arrive and check into your all-inclusive resort. Poolside cocktails welcome." },
+          { day: 2, title: "Beach & Pool Day", description: "Bávaro Beach morning. Pool time. Resort dining and nightlife." },
+          { day: 3, title: "Saona Island", description: "Full-day catamaran trip to Saona Island. Natural pools and beach BBQ." },
+          { day: 4, title: "Adventure Day", description: "ATV jungle tour or quad bikes. Zip-lining. Cenote swim." },
+          { day: 5, title: "Relaxation Day", description: "Spa day at the resort. Yoga on the beach. Sunset cocktails." },
+          { day: 6, title: "Culture Night", description: "Local market visit. Merengue dance lesson. Farewell dinner." },
+          { day: 7, title: "Adiós Paradise", description: "Final beach morning. Airport transfer." }
+        ],
+        inclusions: [
+          "All-inclusive 5-star resort",
+          "All meals, drinks & entertainment",
+          "Saona Island day trip",
+          "Adventure activity of choice",
+          "Airport transfers"
+        ],
+        exclusions: [
+          "International flights",
+          "Travel insurance",
+          "Personal expenses",
+          "Gratuities"
+        ]
+      },
+      {
+        id: "9",
+        name: "Paris — City of Love",
+        location: "Paris, France",
+        image: "/attached_assets/stock_images/cultural_tour_local__4f9a3b37.jpg",
+        price: 3400,
+        duration: "7 nights / 8 days",
+        maxPeople: 16,
+        category: "city",
+        description: "Stroll along the Seine, visit the Eiffel Tower at sunset, sip café au lait in charming bistros, and discover why Paris is the world's most romantic — and iconic — destination.",
+        dates: "May 1-9, 2027",
+        highlights: [
+          "Eiffel Tower sunrise visit",
+          "Louvre Museum private morning",
+          "Versailles day trip",
+          "Seine River dinner cruise",
+          "Champagne tasting in Montmartre"
+        ],
+        itinerary: [
+          { day: 1, title: "Bonjour Paris!", description: "Arrive at CDG. Transfer to boutique hotel in Le Marais. Evening stroll and welcome dinner." },
+          { day: 2, title: "Icons of Paris", description: "Eiffel Tower. Champs-Élysées. Arc de Triomphe. Seine dinner cruise." },
+          { day: 3, title: "Art & Culture", description: "Louvre morning visit. Lunch in Tuileries Garden. Musée d'Orsay afternoon." },
+          { day: 4, title: "Versailles Day Trip", description: "Full day at Palace of Versailles. Gardens, Hall of Mirrors, Grand Canal." },
+          { day: 5, title: "Montmartre & Sacré-Cœur", description: "Wander Montmartre. Sacré-Cœur views. Artist quarter. Champagne tasting." },
+          { day: 6, title: "Shopping Day", description: "Galeries Lafayette. Le Marais boutiques. Cooking class in the afternoon." },
+          { day: 7, title: "Hidden Paris", description: "Canal Saint-Martin walk. Covered passages. Final Eiffel Tower night view." },
+          { day: 8, title: "Au Revoir!", description: "Morning at leisure. CDG transfer. À bientôt!" }
+        ],
+        inclusions: [
+          "Boutique hotel in Le Marais",
+          "Daily breakfast",
+          "Versailles entry",
+          "Seine dinner cruise",
+          "Cooking class",
+          "Airport transfers"
+        ],
+        exclusions: [
+          "International flights",
+          "Travel insurance",
+          "Most meals",
+          "Personal expenses"
+        ]
+      },
+      {
+        id: "10",
+        name: "Bali Soul Retreat",
+        location: "Ubud & Seminyak, Bali",
+        image: "/attached_assets/stock_images/stunning_arizona_sed_43832611.jpg",
+        price: 2100,
+        duration: "8 nights / 9 days",
+        maxPeople: 14,
+        category: "wellness",
+        featured: true,
+        description: "Find your center in the Island of the Gods. Rice terraces, Balinese healing ceremonies, world-class spa treatments, and the most photogenic sunsets on earth. A trip for the soul.",
+        dates: "March 7-16, 2027",
+        highlights: [
+          "Tegalalang Rice Terraces sunrise",
+          "Balinese healing ceremony",
+          "Mount Batur sunrise hike",
+          "Water temple blessing",
+          "World-class spa & yoga retreat"
+        ],
+        itinerary: [
+          { day: 1, title: "Arrive in Ubud", description: "Arrive in Bali. Transfer to Ubud jungle villa. Welcome ceremony and dinner." },
+          { day: 2, title: "Rice Terraces & Temples", description: "Sunrise at Tegalalang. Temple visits. Afternoon cooking class." },
+          { day: 3, title: "Healing Day", description: "Balinese medicine woman ceremony. Spa half-day. Yoga sunset session." },
+          { day: 4, title: "Mount Batur Sunrise", description: "Pre-dawn hike up Mount Batur. Sunrise breakfast at the summit." },
+          { day: 5, title: "Sacred Water", description: "Tirta Empul water temple blessing. Scenic drive to Seminyak." },
+          { day: 6, title: "Seminyak Beach", description: "Check into beachfront villa. Sunset at Ku De Ta. Seafood dinner." },
+          { day: 7, title: "Beach & Spa Day", description: "Morning surf lesson. Afternoon at Potato Head Beach Club. Sunset Tanah Lot." },
+          { day: 8, title: "Final Day", description: "Spa morning. Souvenir shopping. Farewell dinner." },
+          { day: 9, title: "Sampai Jumpa!", description: "Transfer to Ngurah Rai Airport. Farewell beautiful Bali!" }
+        ],
+        inclusions: [
+          "Jungle villa in Ubud + beachfront villa in Seminyak",
+          "Daily breakfast",
+          "Healing ceremony & water blessing",
+          "Mount Batur sunrise hike",
+          "Yoga & spa sessions",
+          "Airport transfers"
+        ],
+        exclusions: [
+          "International flights",
+          "Travel insurance",
+          "Most meals",
+          "Personal expenses"
+        ]
       }
     ];
     this.services = [
@@ -402,45 +593,45 @@ export class MemStorage implements IStorage {
     this.testimonials = [
       {
         id: "1",
-        name: "Sarah Mitchell",
-        role: "Marketing Manager",
+        name: "Jasmine R.",
+        role: "Booked the Aruba ABC Islands Package",
         image: "/attached_assets/stock_images/woman_portrait_profe_5b5927c2.jpg",
-        content: "I had an amazing experience with Soft Girl Travels! Their personalized service made my trip unforgettable. From stunning accommodations to curated itineraries, everything was perfect."
+        content: "Esmeralda planned the most perfect girls trip to Aruba for my birthday. Every hotel, every activity — it was EXACTLY what I pictured in my head. The personalized itinerary was insane. I've already referred 3 friends!"
       },
       {
         id: "2",
-        name: "James Wilson",
-        role: "UX Designer",
-        image: "/attached_assets/stock_images/man_portrait_profess_d24ad671.jpg",
-        content: "I cannot recommend Soft Girl Travels enough. Their commitment to excellence truly sets them apart. I can't wait to book my next adventure with them!"
+        name: "Monique T.",
+        role: "Solo traveler — Hawaii Island Hopper",
+        image: "/attached_assets/stock_images/woman_portrait_profe_4cbd040f.jpg",
+        content: "I was terrified to travel solo but Soft Girl Travels made me feel so taken care of. Esmeralda checked in on me throughout the trip and her recommendations were flawless. Hawaii was a dream."
       },
       {
         id: "3",
-        name: "Emily Chen",
-        role: "Software Engineer",
-        image: "/attached_assets/stock_images/woman_portrait_profe_4cbd040f.jpg",
-        content: "Exploring the world with Soft Girl Travels was a dream! Their dedication to creating unforgettable moments was clear in every detail of our trip."
+        name: "Brittany & Kevin H.",
+        role: "Honeymoon — Maui Paradise",
+        image: "/attached_assets/stock_images/luxury_honeymoon_cou_14a1a967.jpg",
+        content: "Our honeymoon in Maui was beyond anything we imagined. Every restaurant, every activity, the hotel upgrade — all arranged by Esmeralda. We keep saying it was the best week of our lives."
       },
       {
         id: "4",
-        name: "Michael Brown",
-        role: "Product Designer",
-        image: "/attached_assets/stock_images/man_portrait_profess_51890d7d.jpg",
-        content: "The customer service at Soft Girl Travels exceeded my expectations. Every detail was carefully thought out, ensuring a memorable journey."
+        name: "Danielle M.",
+        role: "Girls Trip — Punta Cana",
+        image: "/attached_assets/stock_images/woman_portrait_profe_5f340182.jpg",
+        content: "7 girls, 7 days in Punta Cana — not a single argument because everything was handled. I didn't have to think about anything. The Saona Island boat trip alone was worth every penny. 10/10 would book again."
       },
       {
         id: "5",
-        name: "Olivia Taylor",
-        role: "Art Director",
-        image: "/attached_assets/stock_images/woman_portrait_profe_5f340182.jpg",
-        content: "Traveling with Soft Girl Travels was a delight. Their knowledge of each destination made the trip both educational and enjoyable. Highly recommended!"
+        name: "Aisha J.",
+        role: "Booked the Arizona Desert Escape",
+        image: "/attached_assets/stock_images/woman_portrait_profe_4cbd040f.jpg",
+        content: "I had never done a desert trip before but Esmeralda sold me on Sedona and I'm SO glad she did. The jeep tour, the stargazing, the Grand Canyon at sunrise — I was in tears. Absolutely life-changing."
       },
       {
         id: "6",
-        name: "David Garcia",
-        role: "Content Writer",
-        image: "/attached_assets/stock_images/man_portrait_profess_8b67eb20.jpg",
-        content: "My journey with Soft Girl Travels was nothing short of extraordinary. The team's dedication to creating memories made every moment special."
+        name: "Tasha W.",
+        role: "Repeat client — 3 trips booked",
+        image: "/attached_assets/stock_images/woman_portrait_profe_5b5927c2.jpg",
+        content: "I've booked three trips through Soft Girl Travels and every single one has exceeded my expectations. Esmeralda just GETS what I want. She's not a travel agent, she's a vibe curator. My forever travel planner."
       }
     ];
     this.galleryImages = [
@@ -455,7 +646,13 @@ export class MemStorage implements IStorage {
       { id: "9", src: "/attached_assets/stock_images/aruba_caribbean_crys_49ab3d87.jpg", alt: "Aruba Crystal Waters", category: "beach" },
       { id: "10", src: "/attached_assets/stock_images/aruba_caribbean_crys_5d47f59a.jpg", alt: "Caribbean Paradise", category: "beach" },
       { id: "11", src: "/attached_assets/stock_images/rio_de_janeiro_brazi_5fdcfab0.jpg", alt: "Rio de Janeiro View", category: "beach" },
-      { id: "12", src: "/attached_assets/stock_images/rio_de_janeiro_brazi_8999ab00.jpg", alt: "Copacabana Beach", category: "beach" }
+      { id: "12", src: "/attached_assets/stock_images/rio_de_janeiro_brazi_8999ab00.jpg", alt: "Copacabana Beach", category: "beach" },
+      { id: "13", src: "/attached_assets/stock_images/bali_indonesia_tropi_38c1e002.jpg", alt: "Bali Tropical Paradise", category: "wellness" },
+      { id: "14", src: "/attached_assets/stock_images/paris_france_eiffel__40bc7135.jpg", alt: "Paris Eiffel Tower", category: "city" },
+      { id: "15", src: "/attached_assets/stock_images/tropical_beach_parad_d9e768f3.jpg", alt: "Punta Cana Beach", category: "beach" },
+      { id: "16", src: "/attached_assets/stock_images/tropical_island_ocea_6560af18.jpg", alt: "Jamaica Island Waters", category: "beach" },
+      { id: "17", src: "/attached_assets/stock_images/cultural_tour_local__2058fc6a.jpg", alt: "Cultural Discovery Tour", category: "cultural" },
+      { id: "18", src: "/attached_assets/stock_images/cultural_tour_museum_15cb746b.jpg", alt: "Museum Cultural Experience", category: "cultural" }
     ];
   }
 
@@ -860,6 +1057,103 @@ export class MemStorage implements IStorage {
       byStatus,
       avgScore: allLeads.length > 0 ? Math.round(totalScore / allLeads.length) : 0,
     };
+  }
+
+  // ─── Lead Pool ──────────────────────────────────────────────────────────────
+  async getLeadPool(filters?: { status?: string; source?: string; priority?: string }): Promise<LeadPool[]> {
+    let results = await db.select().from(leadPool).orderBy(desc(leadPool.createdAt));
+    if (filters?.status) results = results.filter(l => l.status === filters.status);
+    if (filters?.source) results = results.filter(l => l.source === filters.source);
+    if (filters?.priority) results = results.filter(l => l.priority === filters.priority);
+    return results;
+  }
+
+  async getLeadById(id: string): Promise<LeadPool | undefined> {
+    const [lead] = await db.select().from(leadPool).where(eq(leadPool.id, id));
+    return lead || undefined;
+  }
+
+  async createLead(lead: InsertLeadPool): Promise<LeadPool> {
+    const [newLead] = await db.insert(leadPool).values(lead).returning();
+    return newLead;
+  }
+
+  async updateLead(id: string, data: Partial<LeadPool>): Promise<LeadPool | undefined> {
+    const [lead] = await db.update(leadPool).set({ ...data, updatedAt: new Date() }).where(eq(leadPool.id, id)).returning();
+    return lead || undefined;
+  }
+
+  async deleteLead(id: string): Promise<boolean> {
+    await db.delete(leadPool).where(eq(leadPool.id, id));
+    return true;
+  }
+
+  // ─── Vendor Contracts ───────────────────────────────────────────────────────
+  async getVendorContracts(filters?: { status?: string; vendorType?: string }): Promise<VendorContract[]> {
+    let results = await db.select().from(vendorContracts).orderBy(desc(vendorContracts.createdAt));
+    if (filters?.status) results = results.filter(v => v.status === filters.status);
+    if (filters?.vendorType) results = results.filter(v => v.vendorType === filters.vendorType);
+    return results;
+  }
+
+  async getVendorById(id: string): Promise<VendorContract | undefined> {
+    const [vendor] = await db.select().from(vendorContracts).where(eq(vendorContracts.id, id));
+    return vendor || undefined;
+  }
+
+  async createVendorContract(vendor: InsertVendorContract): Promise<VendorContract> {
+    const [newVendor] = await db.insert(vendorContracts).values(vendor).returning();
+    return newVendor;
+  }
+
+  async updateVendorContract(id: string, data: Partial<VendorContract>): Promise<VendorContract | undefined> {
+    const [vendor] = await db.update(vendorContracts).set({ ...data, updatedAt: new Date() }).where(eq(vendorContracts.id, id)).returning();
+    return vendor || undefined;
+  }
+
+  async deleteVendorContract(id: string): Promise<boolean> {
+    await db.delete(vendorContracts).where(eq(vendorContracts.id, id));
+    return true;
+  }
+
+  // ─── Deal Publisher ─────────────────────────────────────────────────────────
+  async getDealPublisher(filters?: { status?: string; dealType?: string }): Promise<DealPublisherItem[]> {
+    let results = await db.select().from(dealPublisher).orderBy(desc(dealPublisher.createdAt));
+    if (filters?.status) results = results.filter(d => d.status === filters.status);
+    if (filters?.dealType) results = results.filter(d => d.dealType === filters.dealType);
+    return results;
+  }
+
+  async getDealById(id: string): Promise<DealPublisherItem | undefined> {
+    const [deal] = await db.select().from(dealPublisher).where(eq(dealPublisher.id, id));
+    return deal || undefined;
+  }
+
+  async createDeal(deal: InsertDealPublisher): Promise<DealPublisherItem> {
+    const [newDeal] = await db.insert(dealPublisher).values(deal).returning();
+    return newDeal;
+  }
+
+  async updateDeal(id: string, data: Partial<DealPublisherItem>): Promise<DealPublisherItem | undefined> {
+    const [deal] = await db.update(dealPublisher).set({ ...data, updatedAt: new Date() }).where(eq(dealPublisher.id, id)).returning();
+    return deal || undefined;
+  }
+
+  async deleteDeal(id: string): Promise<boolean> {
+    await db.delete(dealPublisher).where(eq(dealPublisher.id, id));
+    return true;
+  }
+
+  // ─── Affiliate Events ───────────────────────────────────────────────────────
+  async createAffiliateEvent(event: InsertAffiliateEvent): Promise<AffiliateEvent> {
+    const [newEvent] = await db.insert(affiliateEvents).values(event).returning();
+    return newEvent;
+  }
+
+  async getAffiliateEvents(affiliateProgramId?: string): Promise<AffiliateEvent[]> {
+    const results = await db.select().from(affiliateEvents).orderBy(desc(affiliateEvents.createdAt));
+    if (affiliateProgramId) return results.filter(e => e.affiliateProgramId === affiliateProgramId);
+    return results;
   }
 }
 

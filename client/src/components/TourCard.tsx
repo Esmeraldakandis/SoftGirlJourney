@@ -24,6 +24,10 @@ function getAutoBadge(tour: Tour): "popular" | "bestseller" | "new" | "limited" 
   if (numericId === 3) return "bestseller";
   if (numericId === 4) return "limited";
   if (numericId === 6) return "new";
+  if (numericId === 7) return "popular";
+  if (numericId === 8) return "bestseller";
+  if (numericId === 9) return "new";
+  if (numericId === 10) return "limited";
   return undefined;
 }
 

@@ -2,6 +2,8 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Heart, Home, Compass, ArrowLeft } from "lucide-react";
 import { useEffect } from "react";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
 
 export default function NotFound() {
   useEffect(() => {
@@ -9,7 +11,9 @@ export default function NotFound() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <div className="min-h-screen bg-background">
+      <Header />
+      <div className="flex items-center justify-center px-4 pt-24 pb-20">
       <div className="max-w-lg w-full text-center">
         <div className="relative mb-8">
           <div className="text-[120px] sm:text-[160px] font-bold text-primary/10 leading-none select-none" data-testid="text-404">
@@ -53,6 +57,8 @@ export default function NotFound() {
           Go back
         </button>
       </div>
+      </div>
+      <Footer />
     </div>
   );
 }

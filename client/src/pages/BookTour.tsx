@@ -37,6 +37,8 @@ import {
   CheckCircle2,
   Loader2
 } from "lucide-react";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -188,7 +190,9 @@ export default function BookTour() {
   }
 
   return (
-    <div className="min-h-screen bg-background py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background">
+      <Header />
+      <div className="py-8 px-4 sm:px-6 lg:px-8 pt-24">
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center gap-4 mb-8">
           <Link href={`/tour/${tourId}`}>
@@ -528,6 +532,8 @@ export default function BookTour() {
           </div>
         </div>
       </div>
+      </div>
+      <Footer />
     </div>
   );
 }

@@ -28,7 +28,7 @@ export function FeaturedBlogPosts() {
     queryKey: ["/api/blog/posts"],
   });
 
-  const published = posts?.filter(p => p.status === "published").slice(0, 3) ?? [];
+  const published = posts?.filter(p => p.status === "published").slice(0, 4) ?? [];
 
   if (!isLoading && published.length === 0) return null;
 
@@ -52,9 +52,9 @@ export function FeaturedBlogPosts() {
           </Link>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
           {isLoading
-            ? [...Array(3)].map((_, i) => <PostSkeleton key={i} />)
+            ? [...Array(4)].map((_, i) => <PostSkeleton key={i} />)
             : published.map((post, i) => (
               <Link key={post.id} href={`/blog/${post.slug}`}>
                 <Card

@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { TourCategory } from "@shared/schema";
-import { Palmtree, Mountain, Building2, TreePine, Globe, Landmark, Stethoscope, Lock } from "lucide-react";
+import { Palmtree, Mountain, Building2, TreePine, Globe, Landmark, Stethoscope, Lock, Sun, Sparkles } from "lucide-react";
 
 interface CategoryTabsProps {
   activeCategory: TourCategory;
@@ -10,12 +10,12 @@ interface CategoryTabsProps {
 
 const categories: { value: TourCategory; label: string; icon: typeof Globe; comingSoon?: boolean }[] = [
   { value: "all", label: "All Destinations", icon: Globe },
-  { value: "beach", label: "Beach", icon: Palmtree },
+  { value: "beach", label: "Beach & Islands", icon: Palmtree },
   { value: "mountain", label: "Mountain", icon: Mountain },
   { value: "city", label: "City", icon: Building2 },
-  { value: "forest", label: "Forest", icon: TreePine },
-  { value: "cultural", label: "Cultural Tours", icon: Landmark },
-  { value: "medical", label: "Medical Trips", icon: Stethoscope, comingSoon: true },
+  { value: "desert", label: "Desert", icon: Sun },
+  { value: "wellness", label: "Wellness", icon: Sparkles },
+  { value: "cultural", label: "Cultural", icon: Landmark },
 ];
 
 export function CategoryTabs({ activeCategory, onCategoryChange }: CategoryTabsProps) {

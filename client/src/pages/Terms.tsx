@@ -1,118 +1,127 @@
+import { useEffect } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { useEffect } from "react";
+import { Link } from "wouter";
 
 export default function Terms() {
   useEffect(() => {
     document.title = "Terms of Service | Soft Girl Travels";
+    let meta = document.querySelector('meta[name="description"]');
+    if (!meta) { meta = document.createElement("meta"); (meta as HTMLMetaElement).name = "description"; document.head.appendChild(meta); }
+    meta.setAttribute("content", "Soft Girl Travels Terms of Service — booking policies, payment terms, cancellations, and conditions of use.");
     window.scrollTo(0, 0);
   }, []);
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="pt-24 pb-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto">
-          <h1 className="text-3xl sm:text-4xl font-bold mb-2" data-testid="heading-terms">Terms of Service</h1>
-          <p className="text-muted-foreground mb-10">Last updated: January 1, 2025</p>
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-20">
+        <div className="mb-10">
+          <h1 className="text-4xl font-bold mb-3" data-testid="heading-terms">Terms of Service</h1>
+          <p className="text-muted-foreground text-sm">Last updated: May 2026</p>
+        </div>
 
-          <div className="space-y-8">
-            <section>
-              <h2 className="text-xl font-semibold mb-3">1. Acceptance of Terms</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                By accessing or using Soft Girl Travels ("we," "our," or "the Company"), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use our services.
-              </p>
-            </section>
+        <div className="space-y-8 text-foreground">
+          <section>
+            <h2 className="text-xl font-semibold mb-3">1. Acceptance of Terms</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              By accessing or using the Soft Girl Travels website and booking any of our services, you agree to be bound by these Terms of Service. If you do not agree, please do not use our services.
+            </p>
+          </section>
 
-            <section>
-              <h2 className="text-xl font-semibold mb-3">2. Services</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                Soft Girl Travels is a travel agency that provides curated travel packages, itinerary planning, booking assistance, and travel consulting services. We act as an intermediary between you and travel service providers (airlines, hotels, tour operators, etc.).
-              </p>
-            </section>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">2. Our Services</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              Soft Girl Travels provides boutique travel planning and booking services, including curated tour packages, custom itinerary design, and travel consultation. We act as an agent between travelers and travel suppliers (hotels, airlines, tour operators).
+            </p>
+          </section>
 
-            <section>
-              <h2 className="text-xl font-semibold mb-3">3. Bookings & Payments</h2>
-              <p className="text-muted-foreground leading-relaxed mb-3">
-                All bookings are subject to availability. Prices displayed are in USD and may change without notice until your booking is confirmed. By completing a booking, you:
-              </p>
-              <ul className="list-disc list-inside space-y-1 text-muted-foreground">
-                <li>Confirm that all traveler information provided is accurate</li>
-                <li>Agree to the cancellation and refund policy of the specific package</li>
-                <li>Authorize the charge to your provided payment method</li>
-                <li>Acknowledge that prices include our service fees</li>
-              </ul>
-            </section>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">3. Booking &amp; Payment</h2>
+            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
+              <li>All bookings are subject to availability and confirmed upon receipt of payment</li>
+              <li>Prices are listed in USD and may change until booking is confirmed</li>
+              <li>A deposit or full payment may be required at the time of booking depending on the package</li>
+              <li>Payments are processed securely via Stripe — we never store card details</li>
+              <li>Price adjustments will not be made after a booking is confirmed</li>
+            </ul>
+          </section>
 
-            <section>
-              <h2 className="text-xl font-semibold mb-3">4. Cancellations & Refunds</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                Cancellation policies vary by tour package and are displayed at the time of booking. Generally:
-              </p>
-              <ul className="list-disc list-inside space-y-1 text-muted-foreground mt-3">
-                <li>Cancellations 30+ days before departure: Full refund minus processing fee</li>
-                <li>Cancellations 15–29 days before departure: 50% refund</li>
-                <li>Cancellations within 14 days of departure: Non-refundable</li>
-                <li>No-shows: Non-refundable</li>
-              </ul>
-              <p className="text-muted-foreground leading-relaxed mt-3">
-                Refunds are processed within 5–10 business days to your original payment method.
-              </p>
-            </section>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">4. Cancellation &amp; Refund Policy</h2>
+            <ul className="list-disc list-inside space-y-2 text-muted-foreground">
+              <li><strong>60+ days before departure:</strong> Full refund minus a $150 processing fee</li>
+              <li><strong>30–59 days before departure:</strong> 50% refund of total booking value</li>
+              <li><strong>15–29 days before departure:</strong> 25% refund of total booking value</li>
+              <li><strong>Less than 14 days:</strong> No refund — travel insurance is strongly recommended</li>
+              <li>Cancellations must be submitted in writing to <a href="mailto:esmeralakandis@soft-girl-living.com" className="text-primary hover:underline">esmeralakandis@soft-girl-living.com</a></li>
+            </ul>
+          </section>
 
-            <section>
-              <h2 className="text-xl font-semibold mb-3">5. Travel Documents & Requirements</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                You are solely responsible for ensuring you have valid travel documents (passport, visa, vaccinations) required for your destination. Soft Girl Travels is not liable for denied boarding or entry due to incomplete documentation.
-              </p>
-            </section>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">5. Changes to Bookings</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              Date or destination changes are subject to availability and a $75 change fee. Changes within 30 days of departure may not be possible and may be treated as cancellations.
+            </p>
+          </section>
 
-            <section>
-              <h2 className="text-xl font-semibold mb-3">6. Travel Insurance</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                We strongly recommend purchasing comprehensive travel insurance to cover trip cancellation, medical emergencies, baggage loss, and other unforeseen circumstances. Soft Girl Travels is not responsible for losses that travel insurance would cover.
-              </p>
-            </section>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">6. Travel Insurance</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              We <strong>strongly recommend</strong> purchasing comprehensive travel insurance for all trips. Soft Girl Travels is not responsible for losses from cancellations, delays, medical emergencies, or force majeure events.
+            </p>
+          </section>
 
-            <section>
-              <h2 className="text-xl font-semibold mb-3">7. Limitation of Liability</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                Soft Girl Travels acts as an agent for third-party travel providers and is not liable for their acts, omissions, or negligence. Our total liability to you shall not exceed the amount paid for your specific booking. We are not liable for indirect, incidental, or consequential damages.
-              </p>
-            </section>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">7. Passports, Visas &amp; Documentation</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              It is the traveler's sole responsibility to ensure valid passports, necessary visas, and required health documentation. Soft Girl Travels is not liable for disruptions caused by documentation issues.
+            </p>
+          </section>
 
-            <section>
-              <h2 className="text-xl font-semibold mb-3">8. Force Majeure</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                We are not responsible for cancellations, delays, or changes caused by events beyond our reasonable control, including but not limited to natural disasters, pandemics, government restrictions, acts of war, or strikes.
-              </p>
-            </section>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">8. Limitation of Liability</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              Soft Girl Travels acts as an agent for travel suppliers and is not responsible for their acts, errors, or defaults. Our total liability shall not exceed the total amount paid for the relevant booking.
+            </p>
+          </section>
 
-            <section>
-              <h2 className="text-xl font-semibold mb-3">9. Intellectual Property</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                All content on this website including text, graphics, logos, and images are the property of Soft Girl Travels and protected by copyright law. You may not reproduce or distribute content without written permission.
-              </p>
-            </section>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">9. Intellectual Property</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              All content on this website — including text, images, logos, and AI-generated content — is owned by Soft Girl Travels and may not be reproduced without written permission.
+            </p>
+          </section>
 
-            <section>
-              <h2 className="text-xl font-semibold mb-3">10. Governing Law</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                These Terms are governed by the laws of the United States. Any disputes shall be resolved through binding arbitration in accordance with the rules of the American Arbitration Association.
-              </p>
-            </section>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">10. AI Chat (Yul)</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              Our AI assistant "Yul" provides general travel information and lead qualification. Yul's responses are not binding travel advice or guarantees of availability or pricing. Always confirm details with a human agent before booking.
+            </p>
+          </section>
 
-            <section>
-              <h2 className="text-xl font-semibold mb-3">11. Contact</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                For questions about these Terms, contact us at:
-              </p>
-              <div className="mt-3 p-4 bg-card border border-border rounded-lg">
-                <p className="font-semibold">Soft Girl Travels</p>
-                <p className="text-muted-foreground text-sm">esmeralakandis@soft-girl-living.com</p>
-              </div>
-            </section>
-          </div>
+          <section>
+            <h2 className="text-xl font-semibold mb-3">11. Governing Law</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              These Terms are governed by the laws of the United States. Any disputes shall be resolved in the courts of applicable jurisdiction.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold mb-3">12. Changes to These Terms</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              We reserve the right to modify these Terms at any time. Continued use of our services after changes constitutes acceptance of the revised terms.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold mb-3">13. Contact</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              <strong>Soft Girl Travels</strong><br />
+              Email: <a href="mailto:esmeralakandis@soft-girl-living.com" className="text-primary hover:underline">esmeralakandis@soft-girl-living.com</a><br />
+              Or visit our <Link href="/contact" className="text-primary hover:underline">Contact Page</Link>.
+            </p>
+          </section>
         </div>
       </main>
       <Footer />

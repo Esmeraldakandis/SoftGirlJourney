@@ -3,6 +3,8 @@ import { useRoute, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
 import type { Booking } from "@shared/schema";
 import { format } from "date-fns";
 import { 
@@ -55,7 +57,9 @@ export default function BookingConfirmation() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background">
+      <Header />
+      <div className="flex items-center justify-center p-4 pt-24 pb-16">
       <Card className="max-w-lg w-full">
         <CardContent className="p-8 text-center">
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -139,6 +143,8 @@ export default function BookingConfirmation() {
           </div>
         </CardContent>
       </Card>
+      </div>
+      <Footer />
     </div>
   );
 }

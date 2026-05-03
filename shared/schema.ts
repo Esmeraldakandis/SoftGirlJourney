@@ -19,7 +19,7 @@ export const insertUserSchema = createInsertSchema(users).pick({
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
-export type TourCategory = "all" | "beach" | "mountain" | "city" | "forest" | "desert" | "cultural" | "medical";
+export type TourCategory = "all" | "beach" | "mountain" | "city" | "forest" | "desert" | "cultural" | "medical" | "wellness";
 
 export interface TourItineraryDay {
   day: number;
@@ -37,6 +37,9 @@ export interface Tour {
   maxPeople: number;
   category: TourCategory;
   description: string;
+  featured?: boolean;
+  rating?: string;
+  destination?: string;
   dates?: string;
   itinerary?: TourItineraryDay[];
   inclusions?: string[];
@@ -450,3 +453,123 @@ export const insertB2bLeadSchema = createInsertSchema(b2bLeads).omit({
 
 export type InsertB2bLead = z.infer<typeof insertB2bLeadSchema>;
 export type B2bLead = typeof b2bLeads.$inferSelect;
+
+// ─── PLATFORM ECOSYSTEM ─────────────────────────────────────────────────────
+
+// Lead Pool — all incoming leads from every source (website, affiliate, Yul, walk-in)
+export const leadPool = pgTable("lead_pool", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  source: text("source").notNull().default("website"), // website, affiliate, yul_chat, walk_in, referral
+  sourceTag: text("source_tag"), // e.g. affiliate program name, referral name
+  name: text("name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  destination: text("destination"),
+  budget: text("budget"),
+  groupSize: text("group_size"),
+  travelDates: text("travel_dates"),
+  message: text("message"),
+  status: text("status").notNull().default("new"), // new, assigned, concierge, booked, closed, rejected
+  assignedTo: text("assigned_to"), // agent name/email
+  priority: text("priority").notNull().default("normal"), // low, normal, high, vip
+  score: integer("score").default(0),
+  intakeVerified: boolean("intake_verified").default(false),
+  notes: text("notes"),
+  convertedClientId: varchar("converted_client_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertLeadPoolSchema = createInsertSchema(leadPool).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertLeadPool = z.infer<typeof insertLeadPoolSchema>;
+export type LeadPool = typeof leadPool.$inferSelect;
+
+// Vendor Contracts — ERP vendor management
+export const vendorContracts = pgTable("vendor_contracts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  vendorName: text("vendor_name").notNull(),
+  vendorType: text("vendor_type").notNull().default("boutique_hotel"), // boutique_hotel, casino_hotel, chain_hotel, airline, tour_operator, restaurant, transport, activity
+  contactName: text("contact_name"),
+  contactEmail: text("contact_email"),
+  contactPhone: text("contact_phone"),
+  website: text("website"),
+  destination: text("destination"),
+  contractValue: integer("contract_value"), // in USD
+  commissionRate: integer("commission_rate").default(10), // percent
+  status: text("status").notNull().default("pending"), // active, pending, expired, cancelled
+  notes: text("notes"),
+  contractStartDate: timestamp("contract_start_date"),
+  contractEndDate: timestamp("contract_end_date"),
+  totalPayouts: integer("total_payouts").default(0),
+  inventoryCount: integer("inventory_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertVendorContractSchema = createInsertSchema(vendorContracts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertVendorContract = z.infer<typeof insertVendorContractSchema>;
+export type VendorContract = typeof vendorContracts.$inferSelect;
+
+// Deal Publisher — published deals from boutique/casino/chain hotels
+export const dealPublisher = pgTable("deal_publisher", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  dealType: text("deal_type").notNull().default("boutique"), // boutique, casino, chain, airline, package
+  vendorId: varchar("vendor_id"),
+  vendorName: text("vendor_name"),
+  destination: text("destination").notNull(),
+  originalPrice: integer("original_price"),
+  discountedPrice: integer("discounted_price"),
+  discountPercent: integer("discount_percent").default(0),
+  description: text("description"),
+  inclusions: text("inclusions").array(),
+  featuredImage: text("featured_image"),
+  affiliateLink: text("affiliate_link"),
+  status: text("status").notNull().default("draft"), // draft, active, expired, paused
+  validFrom: timestamp("valid_from"),
+  validTo: timestamp("valid_to"),
+  clickCount: integer("click_count").default(0),
+  bookingCount: integer("booking_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertDealPublisherSchema = createInsertSchema(dealPublisher).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertDealPublisher = z.infer<typeof insertDealPublisherSchema>;
+export type DealPublisherItem = typeof dealPublisher.$inferSelect;
+
+// Affiliate Events — track affiliate callbacks & commissions
+export const affiliateEvents = pgTable("affiliate_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  affiliateProgramId: varchar("affiliate_program_id"),
+  eventType: text("event_type").notNull().default("click"), // click, lead, booking, commission
+  sourceTag: text("source_tag"),
+  leadId: varchar("lead_id"),
+  bookingId: varchar("booking_id"),
+  commissionAmount: integer("commission_amount").default(0), // cents
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertAffiliateEventSchema = createInsertSchema(affiliateEvents).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertAffiliateEvent = z.infer<typeof insertAffiliateEventSchema>;
+export type AffiliateEvent = typeof affiliateEvents.$inferSelect;

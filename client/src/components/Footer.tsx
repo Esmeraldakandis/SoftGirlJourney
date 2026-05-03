@@ -61,11 +61,16 @@ export function Footer() {
   ];
 
   const destinations = [
-    { name: "Arizona, USA", id: "arizona" },
-    { name: "North Carolina, USA", id: "nc" },
-    { name: "Hawaii (O'ahu + Maui)", id: "hawaii" },
-    { name: "ABC Islands (Caribbean)", id: "caribbean" },
-    { name: "Rio de Janeiro, Brazil", id: "brazil" },
+    { name: "Sedona & Grand Canyon", href: "/tour/1" },
+    { name: "Blue Ridge Mountains", href: "/tour/2" },
+    { name: "Hawaii Island Hopper", href: "/tour/3" },
+    { name: "ABC Islands (Aruba)", href: "/tour/4" },
+    { name: "Rio de Janeiro, Brazil", href: "/tour/5" },
+    { name: "Maui Paradise", href: "/tour/6" },
+    { name: "Jamaica Reggae & Beaches", href: "/tour/7" },
+    { name: "Punta Cana, Dominican Rep.", href: "/tour/8" },
+    { name: "Paris — City of Love", href: "/tour/9" },
+    { name: "Bali Soul Retreat", href: "/tour/10" },
   ];
 
   const socialLinks = [
@@ -142,13 +147,13 @@ export function Footer() {
             <ul className="space-y-3">
               {destinations.map((dest) => (
                 <li key={dest.name}>
-                  <a
-                    href="#destinations"
+                  <Link
+                    href={dest.href}
                     className="text-muted-foreground text-sm hover:text-foreground transition-colors"
-                    data-testid={`link-destination-${dest.id}`}
+                    data-testid={`link-destination-${dest.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`}
                   >
                     {dest.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

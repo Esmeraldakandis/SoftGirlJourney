@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertBookingSchema, insertBlogPostSchema, insertClientSchema, insertClientTripSchema, insertTripDaySchema, insertTripActivitySchema, insertDestinationVideoSchema, insertAffiliateProgramSchema, insertTripReminderSchema, insertReminderConfigSchema, insertB2bLeadSchema } from "@shared/schema";
+import { insertBookingSchema, insertBlogPostSchema, insertClientSchema, insertClientTripSchema, insertTripDaySchema, insertTripActivitySchema, insertDestinationVideoSchema, insertAffiliateProgramSchema, insertTripReminderSchema, insertReminderConfigSchema, insertB2bLeadSchema, insertLeadPoolSchema, insertVendorContractSchema, insertDealPublisherSchema, insertAffiliateEventSchema } from "@shared/schema";
 import { z } from "zod";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import { setupAuth } from "./auth";
@@ -3472,6 +3472,293 @@ ${allUrls.map(u => `  <url>
       res.json({ seeded: created.length, posts: created.map((p: any) => p.title) });
     } catch (error: any) {
       res.status(500).json({ error: "Seeding failed", detail: error.message });
+    }
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // PLATFORM ECOSYSTEM — Lead Pool, Vendor Contracts, Deal Publisher, Affiliates
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  // ── Affiliate Webhook (public) ─────────────────────────────────────────────
+  app.post("/api/aff-track", async (req, res) => {
+    try {
+      const { sourceTag, affiliateProgramId, eventType = "click", leadId, bookingId, commissionAmount, metadata } = req.body;
+      const event = await storage.createAffiliateEvent({
+        sourceTag, affiliateProgramId, eventType, leadId, bookingId,
+        commissionAmount: commissionAmount ? Math.round(commissionAmount * 100) : 0,
+        metadata,
+      });
+      res.json({ ok: true, eventId: event.id });
+    } catch (error: any) {
+      res.status(500).json({ error: "Tracking failed", detail: error.message });
+    }
+  });
+
+  // ── Yul Intake & Verification Endpoints ────────────────────────────────────
+  app.post("/api/yul/vendor-check", async (req, res) => {
+    try {
+      const { vendorName, website, dealType } = req.body;
+      if (!vendorName) return res.status(400).json({ error: "vendorName required" });
+      const vendors = await storage.getVendorContracts({ status: "active" });
+      const match = vendors.find(v => v.vendorName.toLowerCase().includes(vendorName.toLowerCase()));
+      res.json({
+        verified: !!match,
+        vendor: match || null,
+        message: match ? `Vendor "${vendorName}" is an active partner.` : `Vendor "${vendorName}" not found in active contracts.`,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: "Vendor check failed" });
+    }
+  });
+
+  app.post("/api/yul/intake-verify", async (req, res) => {
+    try {
+      const { name, email, phone, destination, budget } = req.body;
+      const issues: string[] = [];
+      if (!name || name.trim().length < 2) issues.push("name too short or missing");
+      if (!email && !phone) issues.push("at least one contact method (email or phone) required");
+      if (email && !email.includes("@")) issues.push("invalid email format");
+      const score = 100 - issues.length * 20;
+      res.json({ passed: issues.length === 0, score: Math.max(0, score), issues });
+    } catch (error: any) {
+      res.status(500).json({ error: "Intake verification failed" });
+    }
+  });
+
+  app.post("/api/yul/lead-filter", async (req, res) => {
+    try {
+      const { name, email, phone, destination, budget, message, sourceTag } = req.body;
+      if (!name) return res.status(400).json({ error: "name required" });
+      // Score the lead
+      let score = 50;
+      if (email) score += 15;
+      if (phone) score += 10;
+      if (destination) score += 10;
+      if (budget) score += 10;
+      if (message && message.length > 30) score += 5;
+      const priority = score >= 85 ? "vip" : score >= 70 ? "high" : score >= 55 ? "normal" : "low";
+      res.json({ passed: score >= 50, score, priority, recommendation: score >= 70 ? "route_to_agent" : score >= 50 ? "follow_up" : "nurture" });
+    } catch (error: any) {
+      res.status(500).json({ error: "Lead filter failed" });
+    }
+  });
+
+  // ── Public Lead Capture ────────────────────────────────────────────────────
+  app.post("/api/create-lead", async (req, res) => {
+    try {
+      const body = insertLeadPoolSchema.parse(req.body);
+      // Auto-score
+      let score = 50;
+      if (body.email) score += 15;
+      if (body.phone) score += 10;
+      if (body.destination) score += 10;
+      if (body.budget) score += 10;
+      if (body.message && body.message.length > 30) score += 5;
+      const priority = score >= 85 ? "vip" : score >= 70 ? "high" : score >= 55 ? "normal" : "low";
+      const lead = await storage.createLead({ ...body, score, priority });
+      // Track affiliate event if source tag
+      if (body.sourceTag) {
+        await storage.createAffiliateEvent({ sourceTag: body.sourceTag, eventType: "lead", leadId: lead.id, metadata: { name: body.name, destination: body.destination } });
+      }
+      res.json(lead);
+    } catch (error: any) {
+      if (error.name === "ZodError") return res.status(400).json({ error: "Validation failed", issues: error.errors });
+      res.status(500).json({ error: "Lead creation failed", detail: error.message });
+    }
+  });
+
+  // ── Lead Pool Admin CRUD ───────────────────────────────────────────────────
+  app.get("/api/admin/lead-pool", requireAdmin, async (req, res) => {
+    try {
+      const { status, source, priority } = req.query as any;
+      const leads = await storage.getLeadPool({ status, source, priority });
+      res.json(leads);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to fetch lead pool" });
+    }
+  });
+
+  app.post("/api/admin/lead-pool", requireAdmin, async (req, res) => {
+    try {
+      const body = insertLeadPoolSchema.parse(req.body);
+      const lead = await storage.createLead(body);
+      res.json(lead);
+    } catch (error: any) {
+      if (error.name === "ZodError") return res.status(400).json({ error: "Validation failed", issues: error.errors });
+      res.status(500).json({ error: "Failed to create lead" });
+    }
+  });
+
+  app.patch("/api/admin/lead-pool/:id", requireAdmin, async (req, res) => {
+    try {
+      const lead = await storage.updateLead(req.params.id, req.body);
+      if (!lead) return res.status(404).json({ error: "Lead not found" });
+      res.json(lead);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to update lead" });
+    }
+  });
+
+  app.delete("/api/admin/lead-pool/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteLead(req.params.id);
+      res.json({ ok: true });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to delete lead" });
+    }
+  });
+
+  // Assign agent
+  app.post("/api/admin/lead-pool/:id/assign", requireAdmin, async (req, res) => {
+    try {
+      const { assignedTo } = req.body;
+      if (!assignedTo) return res.status(400).json({ error: "assignedTo required" });
+      const lead = await storage.updateLead(req.params.id, { assignedTo, status: "assigned" });
+      if (!lead) return res.status(404).json({ error: "Lead not found" });
+      res.json(lead);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to assign lead" });
+    }
+  });
+
+  // Route to concierge
+  app.post("/api/admin/lead-pool/:id/concierge", requireAdmin, async (req, res) => {
+    try {
+      const { notes } = req.body;
+      const lead = await storage.updateLead(req.params.id, { status: "concierge", priority: "vip", notes: notes || "Routed to Concierge Service" });
+      if (!lead) return res.status(404).json({ error: "Lead not found" });
+      res.json(lead);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to route to concierge" });
+    }
+  });
+
+  // Convert lead to client
+  app.post("/api/admin/lead-pool/:id/convert", requireAdmin, async (req, res) => {
+    try {
+      const leadRecord = await storage.getLeadById(req.params.id);
+      if (!leadRecord) return res.status(404).json({ error: "Lead not found" });
+      const existing = leadRecord.email ? await storage.getClientByEmail(leadRecord.email) : null;
+      if (existing) {
+        await storage.updateLead(req.params.id, { status: "booked", convertedClientId: existing.id });
+        return res.json({ client: existing, created: false });
+      }
+      const client = await storage.createClient({
+        name: leadRecord.name,
+        email: leadRecord.email || `${leadRecord.name.toLowerCase().replace(/\s+/g, ".")}@unknown.com`,
+        phone: leadRecord.phone || undefined,
+        preferredDestination: leadRecord.destination || undefined,
+        budgetRange: leadRecord.budget || undefined,
+        notes: leadRecord.message || undefined,
+        status: "qualified",
+      });
+      await storage.updateLead(req.params.id, { status: "booked", convertedClientId: client.id });
+      res.json({ client, created: true });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to convert lead", detail: error.message });
+    }
+  });
+
+  // ── Vendor Contracts (ERP) ─────────────────────────────────────────────────
+  app.get("/api/admin/vendors", requireAdmin, async (req, res) => {
+    try {
+      const { status, vendorType } = req.query as any;
+      const vendors = await storage.getVendorContracts({ status, vendorType });
+      res.json(vendors);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to fetch vendors" });
+    }
+  });
+
+  app.post("/api/admin/vendors", requireAdmin, async (req, res) => {
+    try {
+      const body = insertVendorContractSchema.parse(req.body);
+      const vendor = await storage.createVendorContract(body);
+      res.json(vendor);
+    } catch (error: any) {
+      if (error.name === "ZodError") return res.status(400).json({ error: "Validation failed", issues: error.errors });
+      res.status(500).json({ error: "Failed to create vendor" });
+    }
+  });
+
+  app.patch("/api/admin/vendors/:id", requireAdmin, async (req, res) => {
+    try {
+      const vendor = await storage.updateVendorContract(req.params.id, req.body);
+      if (!vendor) return res.status(404).json({ error: "Vendor not found" });
+      res.json(vendor);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to update vendor" });
+    }
+  });
+
+  app.delete("/api/admin/vendors/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteVendorContract(req.params.id);
+      res.json({ ok: true });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to delete vendor" });
+    }
+  });
+
+  // ── Deal Publisher ─────────────────────────────────────────────────────────
+  app.get("/api/admin/deals-publisher", requireAdmin, async (req, res) => {
+    try {
+      const { status, dealType } = req.query as any;
+      const deals = await storage.getDealPublisher({ status, dealType });
+      res.json(deals);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to fetch deals" });
+    }
+  });
+
+  // Public endpoint — active deals only
+  app.get("/api/deals-publisher", async (req, res) => {
+    try {
+      const deals = await storage.getDealPublisher({ status: "active" });
+      res.json(deals);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to fetch deals" });
+    }
+  });
+
+  app.post("/api/admin/deals-publisher", requireAdmin, async (req, res) => {
+    try {
+      const body = insertDealPublisherSchema.parse(req.body);
+      const deal = await storage.createDeal(body);
+      res.json(deal);
+    } catch (error: any) {
+      if (error.name === "ZodError") return res.status(400).json({ error: "Validation failed", issues: error.errors });
+      res.status(500).json({ error: "Failed to create deal" });
+    }
+  });
+
+  app.patch("/api/admin/deals-publisher/:id", requireAdmin, async (req, res) => {
+    try {
+      const deal = await storage.updateDeal(req.params.id, req.body);
+      if (!deal) return res.status(404).json({ error: "Deal not found" });
+      res.json(deal);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to update deal" });
+    }
+  });
+
+  app.delete("/api/admin/deals-publisher/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteDeal(req.params.id);
+      res.json({ ok: true });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to delete deal" });
+    }
+  });
+
+  // ── Affiliate Events ────────────────────────────────────────────────────────
+  app.get("/api/admin/affiliate-events", requireAdmin, async (req, res) => {
+    try {
+      const { affiliateProgramId } = req.query as any;
+      const events = await storage.getAffiliateEvents(affiliateProgramId);
+      res.json(events);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to fetch affiliate events" });
     }
   });
 

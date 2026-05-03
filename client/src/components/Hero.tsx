@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { heroImage } from "@/lib/data";
 import { Play, Sparkles, Heart, ChevronDown } from "lucide-react";
+import { Link } from "wouter";
 import luxuryTravelVideo from "@assets/generated_videos/luxury_travel_montage_video.mp4";
 
 interface HeroProps {
@@ -53,19 +54,22 @@ export function Hero({ personalizedVideo, destinationName }: HeroProps) {
           <Button
             size="lg"
             className="min-w-[160px] text-base"
+            onClick={scrollToDestinations}
             data-testid="button-book-tour-hero"
           >
-            Book a Tour
+            Browse Tours
           </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            className="min-w-[160px] text-base bg-white/10 backdrop-blur-sm border-white/30 text-white"
-            data-testid="button-learn-more"
-          >
-            <Play className="w-4 h-4 mr-2" />
-            Learn More
-          </Button>
+          <Link href="/contact">
+            <Button
+              variant="outline"
+              size="lg"
+              className="min-w-[160px] text-base bg-white/10 backdrop-blur-sm border-white/30 text-white hover:bg-white/20"
+              data-testid="button-plan-trip"
+            >
+              <Heart className="w-4 h-4 mr-2 fill-current" />
+              Plan My Trip
+            </Button>
+          </Link>
         </div>
 
         <div className="flex items-center justify-center gap-8 mt-16">
