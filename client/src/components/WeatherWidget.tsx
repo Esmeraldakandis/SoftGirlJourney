@@ -190,22 +190,47 @@ export function WeatherWidget() {
   const [locationError, setLocationError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Auto-fetch user location on mount
+  // IP-based location fallback via backend (avoids CORS + iframe restrictions)
+  const fetchIpLocation = async () => {
+    try {
+      const res = await fetch("/api/my-location");
+      const data = await res.json();
+      if (data.latitude && data.longitude) {
+        const w = await fetchWeatherByCoords(data.latitude, data.longitude);
+        if (w) {
+          setUserWeather({ ...w, city: data.city || w.city, country: data.country || w.country });
+          return true;
+        }
+      }
+    } catch {}
+    return false;
+  };
+
+  // Auto-fetch user location on mount — browser geolocation first, IP fallback
   useEffect(() => {
-    if (!navigator.geolocation) return;
     setUserLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const w = await fetchWeatherByCoords(pos.coords.latitude, pos.coords.longitude);
-        setUserWeather(w);
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const w = await fetchWeatherByCoords(pos.coords.latitude, pos.coords.longitude);
+          setUserWeather(w);
+          setUserLoading(false);
+        },
+        async () => {
+          // Browser denied — silently fall back to IP geolocation
+          const ok = await fetchIpLocation();
+          if (!ok) setLocationError(true);
+          setUserLoading(false);
+        },
+        { timeout: 5000 }
+      );
+    } else {
+      // No geolocation API — go straight to IP fallback
+      fetchIpLocation().then((ok) => {
+        if (!ok) setLocationError(true);
         setUserLoading(false);
-      },
-      () => {
-        setLocationError(true);
-        setUserLoading(false);
-      },
-      { timeout: 8000 }
-    );
+      });
+    }
   }, []);
 
   // Fetch destination weather when query changes
@@ -253,7 +278,8 @@ export function WeatherWidget() {
           )}
           {locationError && !userWeather && !userLoading && (
             <div className="p-2 rounded-xl bg-white/10 text-center">
-              <p className="text-[11px] text-white/60">Location access denied</p>
+              <p className="text-[11px] text-white/70 font-medium">Search any city below ↓</p>
+              <p className="text-[10px] text-white/50 mt-0.5">Or allow location in your browser</p>
             </div>
           )}
 

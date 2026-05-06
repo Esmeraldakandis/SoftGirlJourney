@@ -1872,6 +1872,36 @@ IMPORTANT: Use this profile to skip basic qualifying questions — you already k
     }
   });
 
+  // ============ CLIENT LOCATION DETECTION ============
+
+  // Returns approximate location from request IP — used by WeatherWidget as geolocation fallback
+  app.get("/api/my-location", async (req, res) => {
+    try {
+      const forwarded = req.headers["x-forwarded-for"];
+      const rawIp = Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(",")[0]?.trim();
+      const ip = rawIp || req.socket.remoteAddress || "";
+      // Strip IPv6 loopback prefix so ipapi works on local dev
+      const cleanIp = ip.replace(/^::ffff:/, "");
+      // For localhost/private IPs, return a sensible default
+      const isLocal = !cleanIp || cleanIp === "127.0.0.1" || cleanIp.startsWith("10.") || cleanIp.startsWith("192.168.") || cleanIp.startsWith("172.");
+      if (isLocal) {
+        return res.json({ city: null, country: null, latitude: null, longitude: null, source: "local" });
+      }
+      const geoRes = await fetch(`https://ipapi.co/${cleanIp}/json/`);
+      const data = await geoRes.json();
+      res.json({
+        city: data.city ?? null,
+        country: data.country_code ?? null,
+        latitude: data.latitude ?? null,
+        longitude: data.longitude ?? null,
+        timezone: data.timezone ?? null,
+        source: "ipapi",
+      });
+    } catch (err) {
+      res.json({ city: null, country: null, latitude: null, longitude: null, source: "error" });
+    }
+  });
+
   // ============ AFFILIATE PROGRAM ROUTES ============
   
   // Admin: Get all affiliate programs
