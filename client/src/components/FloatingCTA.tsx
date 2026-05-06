@@ -4,8 +4,8 @@ import { SiWhatsapp } from "react-icons/si";
 import { Link } from "wouter";
 import { useChatContext } from "@/lib/chatContext";
 
-const WHATSAPP_NUMBER = "13057890000";
-const PHONE_NUMBER = "13057890000";
+const WHATSAPP_NUMBER = "14013654790";
+const PHONE_NUMBER = "14013654790";
 const EMAIL = "esmeralakandis@soft-girl-living.com";
 
 const WHATSAPP_MSG = encodeURIComponent("Hi Esmeralda! I'd love to plan a trip with Soft Girl Travels 💕");
