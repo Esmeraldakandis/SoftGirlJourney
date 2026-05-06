@@ -146,3 +146,8 @@ Autonomous B2B lead generation system using Apify scrapers, UCB1 lead scoring, Z
 - Added OG image + Twitter card image to index.html (Aruba crystal waters photo)
 - Improved OpenGraph meta description on index.html
 - FeaturedBlogPosts, NewsletterSection, TrustStrip components all live on Home page
+- **Rewrote SurveyChat.tsx** — full 4-batch visual survey wizard (Dream Discovery → Travel Profile → Budget & Readiness → Contact/Handoff) with click-to-select OptionCard grid, progress bar, answers recap on Batch 4, then transitions to Yul chat
+- **Backend Yul personalization** — `/api/survey/sessions` now accepts `surveyAnswers`, builds personalized system prompt + personalized opening greeting using lead's trip type/destination/budget/name
+- **Auto lead capture from Yul** — survey submissions auto-create a scored lead in `lead_pool` table with priority tier (vip/high/normal/low) based on email, phone, timeline signals
+- **Upgraded Privacy.tsx** — full branded page with hero, icon sections, summary callout box, contact CTA
+- **Upgraded Terms.tsx** — full branded page with hero, amber warning banner, icon sections, contact CTA

@@ -375,29 +375,61 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
     baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
   });
 
+  // Helper: build personalized system prompt from 4-batch survey answers
+  function buildPersonalizedPrompt(base: string, answers: Record<string, string>): string {
+    if (!answers || Object.keys(answers).length === 0) return base;
+    const fmt = (v: string) => v?.replace(/_/g, " ") || "unknown";
+    const profileBlock = `
+LEAD PROFILE (from 4-batch intake survey — they filled this out before chatting):
+- Trip type: ${fmt(answers.tripType)}
+- Destination region: ${fmt(answers.destinationRegion)}
+- Travel style/vibe: ${fmt(answers.travelStyle)}
+- Group size: ${fmt(answers.groupSize)}
+- Travel experience: ${fmt(answers.travelExperience)}
+- Top priority: ${fmt(answers.topPriority)}
+- Budget per person: ${fmt(answers.budgetPerPerson)}
+- Booking timeline: ${fmt(answers.bookingTimeline)}
+- Shopping around: ${fmt(answers.shoppingAround)}
+- Name: ${answers.name || "not provided"}
+- Additional notes: ${answers.additionalNotes || "none"}
+
+IMPORTANT: Use this profile to skip basic qualifying questions — you already know their vibe, budget, and timeline. Open with their name if provided. Reference their specific trip type, destination, and budget naturally. Jump straight into recommending or building their trip. Make them feel like you read their mind!`;
+    return base + profileBlock;
+  }
+
   // Create new survey session
   app.post("/api/survey/sessions", async (req, res) => {
     try {
+      const { surveyAnswers } = req.body || {};
       const session = await storage.createSurveySession({ status: "active" });
+      
+      const personalizedPrompt = buildPersonalizedPrompt(YUL_SYSTEM_PROMPT, surveyAnswers || {});
       
       // Add system message (not shown to user)
       await storage.addSurveyMessage({
         sessionId: session.id,
         role: "system",
-        content: YUL_SYSTEM_PROMPT
+        content: personalizedPrompt
       });
+
+      // Build personalized opening prompt
+      const hasSurvey = surveyAnswers && surveyAnswers.tripType;
+      const openingPrompt = hasSurvey
+        ? `The lead just completed a 4-step intake survey. Here is their profile: Trip type: ${surveyAnswers.tripType?.replace(/_/g," ")}, Destination: ${surveyAnswers.destinationRegion?.replace(/_/g," ")}, Vibe: ${surveyAnswers.travelStyle?.replace(/_/g," ")}, Group: ${surveyAnswers.groupSize?.replace(/_/g," ")}, Budget/person: ${surveyAnswers.budgetPerPerson?.replace(/_/g," ")}, Timeline: ${surveyAnswers.bookingTimeline?.replace(/_/g," ")}, Name: ${surveyAnswers.name || "not given"}. Open with their name if provided, make it feel like you already know them, show excitement about their specific trip type and destination, and immediately move into helping them — no need to ask the basics again. Keep it to 2-3 sentences max.`
+        : "Start the conversation with a warm greeting.";
       
-      // Generate initial greeting from Yul
+      // Generate personalized greeting from Yul
       const completion = await openai.chat.completions.create({
         model: "gpt-4o",
         messages: [
-          { role: "system", content: YUL_SYSTEM_PROMPT },
-          { role: "user", content: "Start the conversation with a warm greeting." }
+          { role: "system", content: personalizedPrompt },
+          { role: "user", content: openingPrompt }
         ],
-        max_tokens: 150
+        max_tokens: 180
       });
       
-      const greeting = completion.choices[0]?.message?.content || "Hey there, girl! I'm Yul, your travel bestie here at Soft Girl Travels. I'd love to help you plan the most amazing getaway ever! Where in the world have you been dreaming of exploring?";
+      const greeting = completion.choices[0]?.message?.content || 
+        `Hey${surveyAnswers?.name ? ` ${surveyAnswers.name}` : " there"}! I'm Yul, your travel bestie at Soft Girl Travels. I just read everything you shared and I am already obsessed with your vibe — let's make this trip happen!`;
       
       // Save assistant greeting
       await storage.addSurveyMessage({
@@ -405,6 +437,42 @@ Keep responses concise (2-3 sentences) and FUN! Make them excited about their up
         role: "assistant",
         content: greeting
       });
+
+      // Auto-save to Lead Pool if contact info was provided
+      if (hasSurvey && (surveyAnswers.email || surveyAnswers.phone || surveyAnswers.name)) {
+        try {
+          let score = 50;
+          if (surveyAnswers.email) score += 15;
+          if (surveyAnswers.phone) score += 10;
+          if (surveyAnswers.destinationRegion && surveyAnswers.destinationRegion !== "surprise_me") score += 10;
+          if (surveyAnswers.budgetPerPerson && !["just_exploring"].includes(surveyAnswers.bookingTimeline)) score += 10;
+          if (["ready_now", "within_30_days"].includes(surveyAnswers.bookingTimeline)) score += 10;
+          if (["first_stop", "ready_to_commit"].includes(surveyAnswers.shoppingAround)) score += 5;
+          const priority = score >= 85 ? "vip" : score >= 70 ? "high" : score >= 55 ? "normal" : "low";
+          await storage.createLead({
+            source: "yul_chat",
+            name: surveyAnswers.name || "Yul Chat Lead",
+            email: surveyAnswers.email || undefined,
+            phone: surveyAnswers.phone || undefined,
+            destination: surveyAnswers.destinationRegion?.replace(/_/g, " "),
+            budget: surveyAnswers.budgetPerPerson?.replace(/_/g, " "),
+            travelDates: surveyAnswers.bookingTimeline?.replace(/_/g, " "),
+            message: [
+              `Trip type: ${surveyAnswers.tripType?.replace(/_/g," ")}`,
+              `Vibe: ${surveyAnswers.travelStyle?.replace(/_/g," ")}`,
+              `Group: ${surveyAnswers.groupSize?.replace(/_/g," ")}`,
+              `Priority: ${surveyAnswers.topPriority?.replace(/_/g," ")}`,
+              `Timeline: ${surveyAnswers.bookingTimeline?.replace(/_/g," ")}`,
+              surveyAnswers.additionalNotes ? `Notes: ${surveyAnswers.additionalNotes}` : null,
+            ].filter(Boolean).join(" | "),
+            status: "new",
+            priority,
+            score,
+          });
+        } catch (leadErr) {
+          console.error("Failed to auto-save lead from Yul survey:", leadErr);
+        }
+      }
       
       res.json({ sessionId: session.id, message: greeting });
     } catch (error) {
