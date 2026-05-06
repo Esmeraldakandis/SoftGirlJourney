@@ -26,6 +26,7 @@ import Terms from "@/pages/Terms";
 import Contact from "@/pages/Contact";
 import About from "@/pages/About";
 import { FloatingCTA } from "@/components/FloatingCTA";
+import { WeatherWidget } from "@/components/WeatherWidget";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { ChatProvider } from "@/lib/chatContext";
@@ -84,6 +85,8 @@ function App() {
   const isHomePage = location === "/";
   const shouldShowGreeter = showGreeter && isHomePage;
 
+  const isAdminPage = location.startsWith("/admin");
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -92,7 +95,8 @@ function App() {
             <Toaster />
             {shouldShowGreeter && <Greeter onComplete={handleGreeterComplete} />}
             <Router />
-            {!shouldShowGreeter && <FloatingCTA />}
+            {!shouldShowGreeter && !isAdminPage && <FloatingCTA />}
+            {!isAdminPage && <WeatherWidget />}
           </ChatProvider>
         </AuthProvider>
       </TooltipProvider>

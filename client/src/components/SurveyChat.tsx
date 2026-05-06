@@ -290,18 +290,7 @@ export function SurveyChat() {
   };
 
   if (!isOpen) {
-    return (
-      <Button
-        onClick={() => openChat()}
-        className="fixed bottom-6 right-6 z-50 rounded-full shadow-lg bg-primary hover:bg-primary/90 gap-2"
-        size="lg"
-        data-testid="button-open-chat"
-      >
-        <MessageCircle className="h-5 w-5" />
-        Chat with Yul
-        <Heart className="h-4 w-4" />
-      </Button>
-    );
+    return null;
   }
 
   return (
