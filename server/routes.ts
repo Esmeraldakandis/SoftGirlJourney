@@ -31,6 +31,19 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   setupAuth(app);
+
+  // One-time migration: rename legacy "admin" username → "ECHERIZA509"
+  (async () => {
+    try {
+      const legacy = await storage.getUserByUsername("admin");
+      if (legacy) {
+        await storage.updateUserUsername(legacy.id, "ECHERIZA509");
+        console.log("[migration] Renamed admin → ECHERIZA509");
+      }
+    } catch (e) {
+      // non-fatal
+    }
+  })();
   app.get("/api/tours", async (req, res) => {
     try {
       const tours = await storage.getTours();
@@ -294,6 +307,46 @@ export async function registerRoutes(
     }
   });
 
+  // ============ AGENT MANAGEMENT ROUTES ============
+
+  app.get("/api/admin/agents", requireAdmin, async (req, res) => {
+    try {
+      const agents = await storage.getAllAdminUsers();
+      res.json(agents.map(a => ({ id: a.id, username: a.username, isAdmin: a.isAdmin })));
+    } catch (e) {
+      res.status(500).json({ error: "Failed to fetch agents" });
+    }
+  });
+
+  app.post("/api/admin/agents", requireAdmin, async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      if (!username || !password) return res.status(400).json({ error: "username and password required" });
+      const existing = await storage.getUserByUsername(username);
+      if (existing) return res.status(400).json({ error: "Username already taken" });
+      const { hashPassword } = await import("./auth");
+      const agent = await storage.createUser({ username: username.toUpperCase(), password: await hashPassword(password) });
+      await storage.setUserAdmin(agent.id, true);
+      res.status(201).json({ id: agent.id, username: agent.username, isAdmin: true });
+    } catch (e) {
+      res.status(500).json({ error: "Failed to create agent" });
+    }
+  });
+
+  app.delete("/api/admin/agents/:id", requireAdmin, async (req, res) => {
+    try {
+      const { db: drizzleDb } = await import("./db");
+      const { users: usersTable } = await import("@shared/schema");
+      const { eq: drizzleEq } = await import("drizzle-orm");
+      const self = (req.user as any)?.id;
+      if (req.params.id === self) return res.status(400).json({ error: "Cannot delete your own account" });
+      await drizzleDb.delete(usersTable).where(drizzleEq(usersTable.id, req.params.id));
+      res.json({ success: true });
+    } catch (e) {
+      res.status(500).json({ error: "Failed to delete agent" });
+    }
+  });
+
   app.post("/api/admin/setup", async (req, res) => {
     const setupToken = process.env.ADMIN_SETUP_TOKEN;
     const providedToken = req.headers["x-setup-token"];
@@ -303,7 +356,7 @@ export async function registerRoutes(
     }
     
     try {
-      const existingAdmin = await storage.getUserByUsername("admin");
+      const existingAdmin = await storage.getUserByUsername("ECHERIZA509");
       if (existingAdmin) {
         return res.status(400).json({ error: "Admin already exists" });
       }
@@ -312,13 +365,13 @@ export async function registerRoutes(
       const hashedPassword = await hashPassword("admin123");
       
       const admin = await storage.createUser({
-        username: "admin",
+        username: "ECHERIZA509",
         password: hashedPassword,
       });
       
       await storage.setUserAdmin(admin.id, true);
       
-      res.json({ message: "Admin created successfully", username: "admin" });
+      res.json({ message: "Admin created successfully", username: "ECHERIZA509" });
     } catch (error) {
       console.error("Failed to create admin:", error);
       res.status(500).json({ error: "Failed to create admin" });

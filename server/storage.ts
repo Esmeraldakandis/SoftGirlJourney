@@ -11,6 +11,8 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  getAllAdminUsers(): Promise<User[]>;
+  updateUserUsername(id: string, username: string): Promise<User | undefined>;
   getTours(): Promise<Tour[]>;
   getTourById(id: string): Promise<Tour | undefined>;
   getServices(): Promise<Service[]>;
@@ -669,6 +671,15 @@ export class MemStorage implements IStorage {
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
     return user;
+  }
+
+  async getAllAdminUsers(): Promise<User[]> {
+    return await db.select().from(users).where(eq(users.isAdmin, true));
+  }
+
+  async updateUserUsername(id: string, username: string): Promise<User | undefined> {
+    const [user] = await db.update(users).set({ username }).where(eq(users.id, id)).returning();
+    return user || undefined;
   }
 
   async getTours(): Promise<Tour[]> {

@@ -189,6 +189,18 @@ export default function AdminDashboard() {
     notes: "",
   });
 
+  const [agentForm, setAgentForm] = useState({
+    firstName: "",
+    lastName: "",
+    areaCode: "",
+    password: "",
+    confirmPassword: "",
+  });
+
+  const generatedUsername = agentForm.firstName && agentForm.lastName && agentForm.areaCode
+    ? `${agentForm.firstName.charAt(0)}${agentForm.lastName}${agentForm.areaCode}`.toUpperCase()
+    : "";
+
   const { data: bookings, isLoading: bookingsLoading } = useQuery<Booking[]>({
     queryKey: ["/api/bookings"],
   });
@@ -548,6 +560,25 @@ export default function AdminDashboard() {
     },
   });
 
+  const { data: adminAgents, isLoading: agentsLoading } = useQuery<any[]>({
+    queryKey: ["/api/admin/agents"],
+  });
+
+  const createAgentMutation = useMutation({
+    mutationFn: async (data: any) => { const r = await apiRequest("POST", "/api/admin/agents", data); return r.json(); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/agents"] });
+      setAgentForm({ firstName: "", lastName: "", areaCode: "", password: "", confirmPassword: "" });
+      toast({ title: "Agent created! They can now log in." });
+    },
+    onError: (e: any) => { toast({ title: "Failed to create agent", variant: "destructive" }); },
+  });
+
+  const deleteAgentMutation = useMutation({
+    mutationFn: async (id: string) => { await apiRequest("DELETE", `/api/admin/agents/${id}`); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/agents"] }); toast({ title: "Agent removed" }); },
+  });
+
   const resetBlogForm = () => {
     setBlogForm({ title: "", slug: "", excerpt: "", content: "", coverImage: "", tags: "" });
   };
@@ -704,6 +735,19 @@ export default function AdminDashboard() {
     return cat ? cat.icon : Clock;
   };
 
+  const getCategoryColor = (cat: string) => {
+    const map: Record<string, string> = { flight: "text-sky-600", hotel: "text-violet-600", dining: "text-amber-600", activity: "text-emerald-600", transport: "text-slate-500", wellness: "text-teal-600", shopping: "text-pink-600" };
+    return map[cat] || "text-muted-foreground";
+  };
+  const getCategoryBg = (cat: string) => {
+    const map: Record<string, string> = { flight: "bg-sky-50", hotel: "bg-violet-50", dining: "bg-amber-50", activity: "bg-emerald-50", transport: "bg-slate-100", wellness: "bg-teal-50", shopping: "bg-pink-50" };
+    return map[cat] || "bg-muted/50";
+  };
+  const getCategoryDot = (cat: string) => {
+    const map: Record<string, string> = { flight: "bg-sky-400", hotel: "bg-violet-400", dining: "bg-amber-400", activity: "bg-emerald-400", transport: "bg-slate-400", wellness: "bg-teal-400", shopping: "bg-pink-400" };
+    return map[cat] || "bg-muted-foreground";
+  };
+
   const totalRevenue = bookings
     ?.filter((b) => b.paymentStatus === "paid")
     .reduce((sum, b) => sum + b.totalPrice, 0) || 0;
@@ -854,6 +898,10 @@ export default function AdminDashboard() {
             <TabsTrigger value="erp" data-testid="tab-erp">
               <Building2 className="w-4 h-4 mr-2" />
               ERP / Vendors
+            </TabsTrigger>
+            <TabsTrigger value="agents" data-testid="tab-agents">
+              <UserCheck className="w-4 h-4 mr-2" />
+              Agents
             </TabsTrigger>
           </TabsList>
 

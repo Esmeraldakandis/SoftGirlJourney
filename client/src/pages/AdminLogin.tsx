@@ -56,9 +56,9 @@ export default function AdminLogin() {
           <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
             <Lock className="w-6 h-6 text-primary" />
           </div>
-          <CardTitle className="text-2xl">Admin Login</CardTitle>
+          <CardTitle className="text-2xl">Agent Portal</CardTitle>
           <CardDescription>
-            Enter your credentials to access the admin dashboard
+            Sign in to Soft Girl Travels command center
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -72,11 +72,14 @@ export default function AdminLogin() {
                     <FormLabel>Username</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="admin"
+                        placeholder="e.g. ECHERIZA509"
                         {...field}
+                        className="uppercase"
+                        onChange={(e) => field.onChange(e.target.value)}
                         data-testid="input-username"
                       />
                     </FormControl>
+                    <p className="text-[11px] text-muted-foreground">Format: First initial + Last name + Area code · all caps</p>
                     <FormMessage />
                   </FormItem>
                 )}
