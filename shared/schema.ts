@@ -573,3 +573,87 @@ export const insertAffiliateEventSchema = createInsertSchema(affiliateEvents).om
 
 export type InsertAffiliateEvent = z.infer<typeof insertAffiliateEventSchema>;
 export type AffiliateEvent = typeof affiliateEvents.$inferSelect;
+
+// ─── AGENT TIER SYSTEM — Crystal's Big Cat Promotion Engine ──────────────────
+
+export const TIER_NAMES: Record<number, string> = {
+  1: "Cheetah", 2: "Cougar", 3: "Leopard", 4: "Lion", 5: "Jaguar", 6: "Tiger",
+};
+
+export const WORKLOAD_LIMITS: Record<number, { soft: number; hard: number }> = {
+  1: { soft: 3, hard: 5 }, 2: { soft: 5, hard: 7 }, 3: { soft: 8, hard: 10 },
+  4: { soft: 12, hard: 15 }, 5: { soft: 15, hard: 18 }, 6: { soft: 18, hard: 22 },
+};
+
+export const PROMOTION_RULES: Array<{ fromTier: number; minMissions: number; minSuccess: number; minRating: number }> = [
+  { fromTier: 1, minMissions: 10,  minSuccess: 0.75, minRating: 4.0 },
+  { fromTier: 2, minMissions: 25,  minSuccess: 0.80, minRating: 4.2 },
+  { fromTier: 3, minMissions: 50,  minSuccess: 0.85, minRating: 4.4 },
+  { fromTier: 4, minMissions: 100, minSuccess: 0.90, minRating: 4.6 },
+  { fromTier: 5, minMissions: 250, minSuccess: 0.95, minRating: 4.8 },
+];
+
+export const agentProfiles = pgTable("agent_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique(),
+  displayName: text("display_name"),
+  email: text("email"),
+  phone: text("phone"),
+  tier: integer("tier").notNull().default(1),
+  agentStatus: text("agent_status").notNull().default("active"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+export const insertAgentProfileSchema = createInsertSchema(agentProfiles).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertAgentProfile = z.infer<typeof insertAgentProfileSchema>;
+export type AgentProfile = typeof agentProfiles.$inferSelect;
+
+export const agentMissions = pgTable("agent_missions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  agentId: varchar("agent_id").notNull(),
+  clientName: text("client_name"),
+  title: text("title").notNull(),
+  description: text("description"),
+  complexity: text("complexity").notNull().default("simple"),
+  clientClass: text("client_class").notNull().default("standard"),
+  status: text("status").notNull().default("active"),
+  outcome: text("outcome"),
+  rating: integer("rating"),
+  isEscalated: boolean("is_escalated").default(false),
+  escalationResolved: boolean("escalation_resolved").default(false),
+  onTimeDelivery: boolean("on_time_delivery"),
+  revisionsRequested: integer("revisions_requested").default(0),
+  notes: text("notes"),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+export const insertAgentMissionSchema = createInsertSchema(agentMissions).omit({ id: true, createdAt: true, completedAt: true });
+export type InsertAgentMission = z.infer<typeof insertAgentMissionSchema>;
+export type AgentMission = typeof agentMissions.$inferSelect;
+
+export const tierHistory = pgTable("tier_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  agentId: varchar("agent_id").notNull(),
+  fromTier: integer("from_tier").notNull(),
+  toTier: integer("to_tier").notNull(),
+  changeType: text("change_type").notNull().default("promotion"),
+  reason: text("reason").notNull(),
+  metricsSnapshot: jsonb("metrics_snapshot"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+export const insertTierHistorySchema = createInsertSchema(tierHistory).omit({ id: true, createdAt: true });
+export type InsertTierHistory = z.infer<typeof insertTierHistorySchema>;
+export type TierHistoryEntry = typeof tierHistory.$inferSelect;
+
+export const actionLogs = pgTable("action_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  agentId: varchar("agent_id").notNull(),
+  actionType: text("action_type").notNull(),
+  details: text("details").notNull(),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+export const insertActionLogSchema = createInsertSchema(actionLogs).omit({ id: true, createdAt: true });
+export type InsertActionLog = z.infer<typeof insertActionLogSchema>;
+export type ActionLogEntry = typeof actionLogs.$inferSelect;

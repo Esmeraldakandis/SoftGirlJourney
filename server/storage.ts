@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, clients, clientTrips, tripDays, tripActivities, destinationVideos, affiliatePrograms, tripReminders, reminderConfigs, b2bLeads, leadPool, vendorContracts, dealPublisher, affiliateEvents, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost, type Client, type InsertClient, type ClientTrip, type InsertClientTrip, type TripDay, type InsertTripDay, type TripActivity, type InsertTripActivity, type DestinationVideo, type InsertDestinationVideo, type AffiliateProgram, type InsertAffiliateProgram, type TripReminder, type InsertTripReminder, type ReminderConfig, type InsertReminderConfig, type B2bLead, type InsertB2bLead, type LeadPool, type InsertLeadPool, type VendorContract, type InsertVendorContract, type DealPublisherItem, type InsertDealPublisher, type AffiliateEvent, type InsertAffiliateEvent } from "@shared/schema";
+import { type User, type InsertUser, type Tour, type Service, type Deal, type Testimonial, type GalleryImage, type Booking, type InsertBooking, bookings, users, surveySessions, surveyMessages, blogPosts, clients, clientTrips, tripDays, tripActivities, destinationVideos, affiliatePrograms, tripReminders, reminderConfigs, b2bLeads, leadPool, vendorContracts, dealPublisher, affiliateEvents, agentProfiles, agentMissions, tierHistory, actionLogs, type SurveySession, type InsertSurveySession, type SurveyMessage, type InsertSurveyMessage, type BlogPost, type InsertBlogPost, type Client, type InsertClient, type ClientTrip, type InsertClientTrip, type TripDay, type InsertTripDay, type TripActivity, type InsertTripActivity, type DestinationVideo, type InsertDestinationVideo, type AffiliateProgram, type InsertAffiliateProgram, type TripReminder, type InsertTripReminder, type ReminderConfig, type InsertReminderConfig, type B2bLead, type InsertB2bLead, type LeadPool, type InsertLeadPool, type VendorContract, type InsertVendorContract, type DealPublisherItem, type InsertDealPublisher, type AffiliateEvent, type InsertAffiliateEvent, type AgentProfile, type InsertAgentProfile, type AgentMission, type InsertAgentMission, type TierHistoryEntry, type InsertTierHistory, type ActionLogEntry, type InsertActionLog, PROMOTION_RULES, TIER_NAMES } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db, pool } from "./db";
 import { eq, desc, asc } from "drizzle-orm";
@@ -114,6 +114,20 @@ export interface IStorage {
   // Affiliate Event methods
   createAffiliateEvent(event: InsertAffiliateEvent): Promise<AffiliateEvent>;
   getAffiliateEvents(affiliateProgramId?: string): Promise<AffiliateEvent[]>;
+  // Agent Tier System — Crystal's Big Cat Promotion Engine
+  getAgentProfile(userId: string): Promise<AgentProfile | undefined>;
+  getAllAgentProfiles(): Promise<AgentProfile[]>;
+  upsertAgentProfile(userId: string, data: Partial<InsertAgentProfile>): Promise<AgentProfile>;
+  getAgentMissions(agentId: string): Promise<AgentMission[]>;
+  createAgentMission(mission: InsertAgentMission): Promise<AgentMission>;
+  updateAgentMission(id: string, data: Partial<AgentMission>): Promise<AgentMission | undefined>;
+  deleteAgentMission(id: string): Promise<boolean>;
+  getTierHistory(agentId: string): Promise<TierHistoryEntry[]>;
+  createTierHistory(entry: InsertTierHistory): Promise<TierHistoryEntry>;
+  getActionLogs(agentId: string): Promise<ActionLogEntry[]>;
+  createActionLog(log: InsertActionLog): Promise<ActionLogEntry>;
+  computeAgentStats(agentId: string): Promise<{ totalMissions: number; activeMissions: number; successRate30d: number; avgRating30d: number; successRate90d: number }>;
+  evaluateAndUpdateTier(agentId: string): Promise<{ promoted: boolean; fromTier?: number; toTier?: number; toTierName?: string; reason?: string }>;
   sessionStore: session.Store;
 }
 
@@ -1165,6 +1179,118 @@ export class MemStorage implements IStorage {
     const results = await db.select().from(affiliateEvents).orderBy(desc(affiliateEvents.createdAt));
     if (affiliateProgramId) return results.filter(e => e.affiliateProgramId === affiliateProgramId);
     return results;
+  }
+
+  // ─── Agent Tier System ────────────────────────────────────────────────────
+
+  async getAgentProfile(userId: string): Promise<AgentProfile | undefined> {
+    const [profile] = await db.select().from(agentProfiles).where(eq(agentProfiles.userId, userId));
+    return profile || undefined;
+  }
+
+  async getAllAgentProfiles(): Promise<AgentProfile[]> {
+    return db.select().from(agentProfiles);
+  }
+
+  async upsertAgentProfile(userId: string, data: Partial<InsertAgentProfile>): Promise<AgentProfile> {
+    const existing = await this.getAgentProfile(userId);
+    if (existing) {
+      const [updated] = await db.update(agentProfiles)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(agentProfiles.userId, userId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(agentProfiles)
+        .values({ userId, ...data })
+        .returning();
+      return created;
+    }
+  }
+
+  async getAgentMissions(agentId: string): Promise<AgentMission[]> {
+    return db.select().from(agentMissions).where(eq(agentMissions.agentId, agentId)).orderBy(desc(agentMissions.createdAt));
+  }
+
+  async createAgentMission(mission: InsertAgentMission): Promise<AgentMission> {
+    const [created] = await db.insert(agentMissions).values(mission).returning();
+    await this.createActionLog({
+      agentId: mission.agentId,
+      actionType: "MISSION_ASSIGNED",
+      details: `Mission assigned: "${mission.title}" (${mission.clientClass?.toUpperCase()}, ${mission.complexity})${mission.clientName ? ` for client ${mission.clientName}` : ""}.`,
+      metadata: { missionId: created.id } as any,
+    });
+    return created;
+  }
+
+  async updateAgentMission(id: string, data: Partial<AgentMission>): Promise<AgentMission | undefined> {
+    const [mission] = await db.update(agentMissions).set(data).where(eq(agentMissions.id, id)).returning();
+    if (mission && data.status === "completed" && data.outcome) {
+      await this.createActionLog({
+        agentId: mission.agentId,
+        actionType: "MISSION_COMPLETED",
+        details: `Mission completed: "${mission.title}" — Outcome: ${data.outcome}${data.rating ? `, Rating: ${data.rating}/5` : ""}${data.onTimeDelivery === false ? ", Late delivery" : ""}${data.isEscalated ? ", Escalated" : ""}.`,
+        metadata: { missionId: id, outcome: data.outcome, rating: data.rating } as any,
+      });
+    }
+    return mission || undefined;
+  }
+
+  async deleteAgentMission(id: string): Promise<boolean> {
+    await db.delete(agentMissions).where(eq(agentMissions.id, id));
+    return true;
+  }
+
+  async getTierHistory(agentId: string): Promise<TierHistoryEntry[]> {
+    return db.select().from(tierHistory).where(eq(tierHistory.agentId, agentId)).orderBy(desc(tierHistory.createdAt));
+  }
+
+  async createTierHistory(entry: InsertTierHistory): Promise<TierHistoryEntry> {
+    const [created] = await db.insert(tierHistory).values(entry).returning();
+    return created;
+  }
+
+  async getActionLogs(agentId: string): Promise<ActionLogEntry[]> {
+    return db.select().from(actionLogs).where(eq(actionLogs.agentId, agentId)).orderBy(desc(actionLogs.createdAt));
+  }
+
+  async createActionLog(log: InsertActionLog): Promise<ActionLogEntry> {
+    const [created] = await db.insert(actionLogs).values(log).returning();
+    return created;
+  }
+
+  async computeAgentStats(agentId: string): Promise<{ totalMissions: number; activeMissions: number; successRate30d: number; avgRating30d: number; successRate90d: number }> {
+    const missions = await db.select().from(agentMissions).where(eq(agentMissions.agentId, agentId));
+    const now = new Date();
+    const cutoff30d = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const cutoff90d = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+    const completed = missions.filter(m => m.status !== "active");
+    const active = missions.filter(m => m.status === "active").length;
+    const recent30 = missions.filter(m => m.completedAt && m.completedAt >= cutoff30d);
+    const recent90 = missions.filter(m => m.completedAt && m.completedAt >= cutoff90d);
+    const successRate30d = recent30.length === 0 ? 0 : recent30.filter(m => m.outcome === "success").length / recent30.length;
+    const successRate90d = recent90.length === 0 ? 0 : recent90.filter(m => m.outcome === "success").length / recent90.length;
+    const rated30 = recent30.filter(m => m.rating != null);
+    const avgRating30d = rated30.length === 0 ? 0 : rated30.reduce((s, m) => s + m.rating!, 0) / rated30.length;
+    return { totalMissions: completed.length, activeMissions: active, successRate30d, avgRating30d, successRate90d };
+  }
+
+  async evaluateAndUpdateTier(agentId: string): Promise<{ promoted: boolean; fromTier?: number; toTier?: number; toTierName?: string; reason?: string }> {
+    const profile = await this.getAgentProfile(agentId);
+    if (!profile) return { promoted: false };
+    const stats = await this.computeAgentStats(agentId);
+    const currentTier = profile.tier;
+    const rule = PROMOTION_RULES.find(r => r.fromTier === currentTier);
+    if (!rule) return { promoted: false };
+    const qualified = stats.totalMissions >= rule.minMissions && stats.successRate30d >= rule.minSuccess && stats.avgRating30d >= rule.minRating;
+    if (!qualified) return { promoted: false };
+    const newTier = currentTier + 1;
+    const toTierName = TIER_NAMES[newTier] || "Unknown";
+    const reason = `Promoted from ${TIER_NAMES[currentTier]} (Tier ${currentTier}) to ${toTierName} (Tier ${newTier}) — ${stats.totalMissions} missions, ${(stats.successRate30d * 100).toFixed(0)}% success (30d), ${stats.avgRating30d.toFixed(2)} avg rating (30d).`;
+    await db.update(agentProfiles).set({ tier: newTier, updatedAt: new Date() }).where(eq(agentProfiles.userId, agentId));
+    await db.insert(tierHistory).values({ agentId, fromTier: currentTier, toTier: newTier, changeType: "promotion", reason, metricsSnapshot: stats as any });
+    await db.insert(actionLogs).values({ agentId, actionType: "PROMOTION", details: reason, metadata: { stats } as any });
+    return { promoted: true, fromTier: currentTier, toTier: newTier, toTierName, reason };
   }
 }
 

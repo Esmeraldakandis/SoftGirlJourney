@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap, Cloud, Thermometer, Droplets, Wind, Star, ChevronDown, ChevronUp, Sparkles, Instagram, Search, Hash, Play, Image, Bell, Target, TrendingUp, RefreshCw, Shield, Building, Building2, Mail, Phone, Filter, AlertCircle, Tag, Handshake, BadgeDollarSign, Megaphone, UserCheck, UserPlus, ArrowUpRight, PercentIcon } from "lucide-react";
+import { Loader2, LogOut, Users, DollarSign, MapPin, Calendar, FileText, Plus, Edit, Trash2, Eye, Heart, Plane, Hotel, Utensils, Camera, Car, Clock, Check, X, Link2, ExternalLink, Globe, Zap, Cloud, Thermometer, Droplets, Wind, Star, ChevronDown, ChevronUp, Sparkles, Instagram, Search, Hash, Play, Image, Bell, Target, TrendingUp, RefreshCw, Shield, Building, Building2, Mail, Phone, Filter, AlertCircle, Tag, Handshake, BadgeDollarSign, Megaphone, UserCheck, UserPlus, ArrowUpRight, PercentIcon, Trophy, Award, ShieldAlert, Activity, ListChecks, BarChart3 } from "lucide-react";
 import { VirtualClock } from "@/components/VirtualClock";
 import { Booking, Tour, BlogPost, Client, ClientTrip, TripDay, TripActivity, AffiliateProgram } from "@shared/schema";
 import { format } from "date-fns";
@@ -200,6 +200,15 @@ export default function AdminDashboard() {
   const generatedUsername = agentForm.firstName && agentForm.lastName && agentForm.areaCode
     ? `${agentForm.firstName.charAt(0)}${agentForm.lastName}${agentForm.areaCode}`.toUpperCase()
     : "";
+
+  const [selectedAgent, setSelectedAgent] = useState<any>(null);
+  const [agentDetailTab, setAgentDetailTab] = useState<"missions" | "history" | "logs">("missions");
+  const [missionForm, setMissionForm] = useState({ clientName: "", title: "", description: "", complexity: "simple", clientClass: "standard", notes: "" });
+  const [missionDialogOpen, setMissionDialogOpen] = useState(false);
+  const [completeMissionOpen, setCompleteMissionOpen] = useState(false);
+  const [selectedMission, setSelectedMission] = useState<any>(null);
+  const [completionForm, setCompletionForm] = useState({ outcome: "success", rating: "5", onTimeDelivery: true, revisionsRequested: "0", isEscalated: false });
+  const [tierEvalResult, setTierEvalResult] = useState<any>(null);
 
   const { data: bookings, isLoading: bookingsLoading } = useQuery<Booking[]>({
     queryKey: ["/api/bookings"],
@@ -576,7 +585,65 @@ export default function AdminDashboard() {
 
   const deleteAgentMutation = useMutation({
     mutationFn: async (id: string) => { await apiRequest("DELETE", `/api/admin/agents/${id}`); },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/agents"] }); toast({ title: "Agent removed" }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/admin/agents"] }); setSelectedAgent(null); toast({ title: "Agent removed" }); },
+  });
+
+  const { data: agentMissionsData, isLoading: agentMissionsLoading } = useQuery<any[]>({
+    queryKey: ["/api/admin/agents", selectedAgent?.id, "missions"],
+    enabled: !!selectedAgent,
+  });
+  const { data: agentTierHistoryData } = useQuery<any[]>({
+    queryKey: ["/api/admin/agents", selectedAgent?.id, "tier-history"],
+    enabled: !!selectedAgent,
+  });
+  const { data: agentActionLogsData } = useQuery<any[]>({
+    queryKey: ["/api/admin/agents", selectedAgent?.id, "logs"],
+    enabled: !!selectedAgent,
+  });
+
+  const createMissionMutation = useMutation({
+    mutationFn: async (data: any) => { const r = await apiRequest("POST", `/api/admin/agents/${data.agentId}/missions`, data); return r.json(); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/agents", selectedAgent?.id, "missions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/agents"] });
+      setMissionDialogOpen(false);
+      setMissionForm({ clientName: "", title: "", description: "", complexity: "simple", clientClass: "standard", notes: "" });
+      toast({ title: "Mission assigned!" });
+    },
+    onError: () => toast({ title: "Failed to assign mission", variant: "destructive" }),
+  });
+
+  const completeMissionMutation = useMutation({
+    mutationFn: async (data: any) => { const { id, ...rest } = data; const r = await apiRequest("PATCH", `/api/admin/missions/${id}`, rest); return r.json(); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/agents", selectedAgent?.id, "missions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/agents"] });
+      setCompleteMissionOpen(false); setSelectedMission(null);
+      toast({ title: "Mission completed!" });
+    },
+    onError: () => toast({ title: "Failed to complete mission", variant: "destructive" }),
+  });
+
+  const deleteMissionMutation = useMutation({
+    mutationFn: async (id: string) => { await apiRequest("DELETE", `/api/admin/missions/${id}`); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/agents", selectedAgent?.id, "missions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/agents"] });
+      toast({ title: "Mission removed" });
+    },
+  });
+
+  const evaluateTierMutation = useMutation({
+    mutationFn: async (agentId: string) => { const r = await apiRequest("POST", `/api/admin/agents/${agentId}/evaluate-tier`); return r.json(); },
+    onSuccess: (data) => {
+      setTierEvalResult({ ...data, agentId: selectedAgent?.id });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/agents"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/agents", selectedAgent?.id, "tier-history"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/agents", selectedAgent?.id, "logs"] });
+      if (data.promoted) toast({ title: `🎉 Promoted to Tier ${data.toTier} ${data.toTierName}!` });
+      else toast({ title: "Not yet ready for promotion. Keep earning!" });
+    },
+    onError: () => toast({ title: "Evaluation failed", variant: "destructive" }),
   });
 
   const resetBlogForm = () => {
@@ -746,6 +813,44 @@ export default function AdminDashboard() {
   const getCategoryDot = (cat: string) => {
     const map: Record<string, string> = { flight: "bg-sky-400", hotel: "bg-violet-400", dining: "bg-amber-400", activity: "bg-emerald-400", transport: "bg-slate-400", wellness: "bg-teal-400", shopping: "bg-pink-400" };
     return map[cat] || "bg-muted-foreground";
+  };
+
+  // ─── Big Cat Tier Helpers ────────────────────────────────────────────────
+  const getTierName = (t: number) => ({ 1: "Cheetah", 2: "Cougar", 3: "Leopard", 4: "Lion", 5: "Jaguar", 6: "Tiger" } as Record<number,string>)[t] || "Cheetah";
+  const getTierEmoji = (t: number) => ({ 1: "🐆", 2: "🐾", 3: "🐈", 4: "🦁", 5: "🐆", 6: "🐯" } as Record<number,string>)[t] || "🐆";
+  const getTierColor = (t: number) => (["","text-emerald-600","text-teal-600","text-blue-600","text-violet-600","text-amber-600","text-red-600"] as string[])[t] || "text-emerald-600";
+  const getTierBg = (t: number) => (["","bg-emerald-50","bg-teal-50","bg-blue-50","bg-violet-50","bg-amber-50","bg-red-50"] as string[])[t] || "bg-emerald-50";
+  const getTierBorder = (t: number) => (["","border-emerald-300","border-teal-300","border-blue-300","border-violet-300","border-amber-300","border-red-300"] as string[])[t] || "border-emerald-300";
+  const getTierGradient = (t: number) => (["","from-emerald-500 to-green-600","from-teal-500 to-cyan-600","from-blue-500 to-indigo-600","from-violet-500 to-purple-600","from-amber-500 to-orange-500","from-red-500 to-rose-600"] as string[])[t] || "from-emerald-500 to-green-600";
+  const TIER_HARD_CAPS: Record<number,number> = { 1:5, 2:7, 3:10, 4:15, 5:18, 6:22 };
+  const TIER_PROMOTION_RULES = [
+    { fromTier:1, minMissions:10, minSuccess:0.75, minRating:4.0 },
+    { fromTier:2, minMissions:25, minSuccess:0.80, minRating:4.2 },
+    { fromTier:3, minMissions:50, minSuccess:0.85, minRating:4.4 },
+    { fromTier:4, minMissions:100, minSuccess:0.90, minRating:4.6 },
+    { fromTier:5, minMissions:250, minSuccess:0.95, minRating:4.8 },
+  ];
+  const getAgentStatusBadge = (s: string) => {
+    if (s === "active") return <Badge className="bg-green-50 text-green-700 border-green-200 text-[10px] px-1.5">Active</Badge>;
+    if (s === "on_leave") return <Badge variant="secondary" className="text-[10px]">On Leave</Badge>;
+    if (s === "soft_warn") return <Badge className="bg-yellow-50 text-yellow-700 border-yellow-200 text-[10px] px-1.5">⚠ Warn</Badge>;
+    if (s === "temp_cap") return <Badge className="bg-orange-50 text-orange-700 border-orange-200 text-[10px] px-1.5">Capped</Badge>;
+    if (s === "deactivated") return <Badge variant="destructive" className="text-[10px]">Deactivated</Badge>;
+    return <Badge variant="outline" className="text-[10px]">{s}</Badge>;
+  };
+  const getMissionStatusBadge = (s: string) => {
+    if (s === "active") return <Badge className="bg-blue-50 text-blue-600 border-blue-200 text-[10px] px-1.5">Active</Badge>;
+    if (s === "completed") return <Badge className="bg-green-50 text-green-600 border-green-200 text-[10px] px-1.5">Done</Badge>;
+    if (s === "failed") return <Badge variant="destructive" className="text-[10px] px-1.5">Failed</Badge>;
+    return <Badge variant="outline" className="text-[10px]">{s}</Badge>;
+  };
+  const getMissionComplexityBadge = (c: string) => {
+    const cls = { simple: "bg-slate-50 text-slate-500 border-slate-200", medium: "bg-blue-50 text-blue-600 border-blue-200", complex: "bg-violet-50 text-violet-600 border-violet-200" } as Record<string,string>;
+    return <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium border ${cls[c] || ""}`}>{c}</span>;
+  };
+  const getMissionClassBadge = (c: string) => {
+    const cls = { budget: "text-slate-500", standard: "text-blue-500", premium: "text-violet-500", vip: "text-amber-600 font-bold" } as Record<string,string>;
+    return <span className={`text-[10px] ${cls[c] || ""}`}>{c.toUpperCase()}</span>;
   };
 
   const totalRevenue = bookings
@@ -3914,6 +4019,439 @@ export default function AdminDashboard() {
                   )}
                 </CardContent>
               </Card>
+            </div>
+          </TabsContent>
+
+          {/* ─── CRYSTAL'S BIG CAT AGENT TIER SYSTEM ─────────────────────── */}
+          <TabsContent value="agents">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+              {/* LEFT: Create form + agent list */}
+              <div className="lg:col-span-1 space-y-4">
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <UserPlus className="w-4 h-4 text-primary" /> New Agent
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs">First Name</Label>
+                        <Input value={agentForm.firstName} onChange={e => setAgentForm({...agentForm, firstName: e.target.value})} placeholder="Nia" data-testid="input-agent-firstname" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Last Name</Label>
+                        <Input value={agentForm.lastName} onChange={e => setAgentForm({...agentForm, lastName: e.target.value})} placeholder="Carter" data-testid="input-agent-lastname" />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Area Code (3 digits)</Label>
+                      <Input value={agentForm.areaCode} onChange={e => setAgentForm({...agentForm, areaCode: e.target.value.replace(/\D/g,"").slice(0,3)})} placeholder="305" maxLength={3} data-testid="input-agent-areacode" />
+                    </div>
+                    {generatedUsername && (
+                      <div className="text-sm font-mono bg-muted rounded-lg px-3 py-2 text-center">
+                        <span className="text-muted-foreground text-xs">Username: </span>
+                        <strong className="text-primary">{generatedUsername}</strong>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Password</Label>
+                        <Input type="password" value={agentForm.password} onChange={e => setAgentForm({...agentForm, password: e.target.value})} data-testid="input-agent-password" />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Confirm</Label>
+                        <Input type="password" value={agentForm.confirmPassword} onChange={e => setAgentForm({...agentForm, confirmPassword: e.target.value})} data-testid="input-agent-confirm" />
+                      </div>
+                    </div>
+                    {agentForm.password && agentForm.confirmPassword && agentForm.password !== agentForm.confirmPassword && (
+                      <p className="text-xs text-destructive">Passwords don't match</p>
+                    )}
+                    <Button onClick={() => {
+                      if (!generatedUsername || !agentForm.password || agentForm.password !== agentForm.confirmPassword) return;
+                      createAgentMutation.mutate({ username: generatedUsername, password: agentForm.password });
+                    }} disabled={!generatedUsername || !agentForm.password || agentForm.password !== agentForm.confirmPassword || createAgentMutation.isPending} className="w-full" data-testid="button-create-agent">
+                      {createAgentMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <UserPlus className="w-4 h-4 mr-2" />}
+                      Create Agent
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                {agentsLoading ? (
+                  <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+                ) : adminAgents && adminAgents.length > 0 ? (
+                  <div className="space-y-2">
+                    {adminAgents.map((agent: any) => {
+                      const tier = agent.profile?.tier || 1;
+                      const isSelected = selectedAgent?.id === agent.id;
+                      return (
+                        <div key={agent.id} onClick={() => { setSelectedAgent(agent); setAgentDetailTab("missions"); setTierEvalResult(null); }}
+                          className={`p-3 rounded-xl border cursor-pointer transition-all ${isSelected ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:border-primary/40 hover:bg-muted/30"}`}
+                          data-testid={`agent-card-${agent.id}`}>
+                          <div className="flex items-center gap-3">
+                            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl border-2 ${getTierBorder(tier)} ${getTierBg(tier)}`}>
+                              {getTierEmoji(tier)}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="font-semibold text-sm">{agent.username}</div>
+                              <div className={`text-xs font-medium ${getTierColor(tier)}`}>Tier {tier} · {getTierName(tier)}</div>
+                            </div>
+                            <div className="text-right space-y-0.5">
+                              {getAgentStatusBadge(agent.profile?.agentStatus || "active")}
+                              {agent.stats && <div className="text-[10px] text-muted-foreground">{agent.stats.activeMissions} active</div>}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground border rounded-xl border-dashed">
+                    <Users className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                    <p className="text-sm">No agents yet. Create the first one above!</p>
+                  </div>
+                )}
+              </div>
+
+              {/* RIGHT: Agent detail */}
+              <div className="lg:col-span-2">
+                {selectedAgent ? (() => {
+                  const tier = selectedAgent.profile?.tier || 1;
+                  const stats = selectedAgent.stats;
+                  const cap = TIER_HARD_CAPS[tier] || 5;
+                  const rule = TIER_PROMOTION_RULES.find(r => r.fromTier === tier);
+                  return (
+                    <div className="space-y-4">
+                      {/* Tier hero banner */}
+                      <div className={`rounded-2xl p-5 bg-gradient-to-r text-white ${getTierGradient(tier)}`}>
+                        <div className="flex items-start gap-4">
+                          <div className="w-16 h-16 rounded-full bg-white/20 border border-white/30 flex items-center justify-center text-3xl shrink-0">
+                            {getTierEmoji(tier)}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h2 className="text-xl font-bold">{selectedAgent.username}</h2>
+                            <div className="text-white/80 text-sm">{getTierName(tier)} · Tier {tier} of 6</div>
+                            <div className="grid grid-cols-4 gap-2 mt-3">
+                              {[
+                                { label: "Missions", value: stats?.totalMissions ?? 0 },
+                                { label: "Active", value: stats?.activeMissions ?? 0 },
+                                { label: "Success 30d", value: `${((stats?.successRate30d ?? 0)*100).toFixed(0)}%` },
+                                { label: "Avg Rating", value: (stats?.avgRating30d ?? 0).toFixed(1) },
+                              ].map(({ label, value }) => (
+                                <div key={label} className="text-center">
+                                  <div className="text-lg font-bold">{value}</div>
+                                  <div className="text-white/60 text-[10px]">{label}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="flex flex-col gap-2 shrink-0">
+                            <Button size="sm" variant="ghost" className="text-white border border-white/30 hover:bg-white/20 text-xs h-7"
+                              onClick={() => evaluateTierMutation.mutate(selectedAgent.id)} disabled={evaluateTierMutation.isPending}
+                              data-testid="button-evaluate-tier">
+                              {evaluateTierMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Trophy className="w-3.5 h-3.5 mr-1" />}
+                              Evaluate
+                            </Button>
+                            <Button size="sm" variant="ghost" className="text-white/70 hover:text-white hover:bg-white/10 text-xs h-7"
+                              onClick={() => deleteAgentMutation.mutate(selectedAgent.id)} disabled={deleteAgentMutation.isPending}
+                              data-testid="button-delete-selected-agent">
+                              <Trash2 className="w-3.5 h-3.5 mr-1" /> Remove
+                            </Button>
+                          </div>
+                        </div>
+                        <div className="mt-3">
+                          <Progress value={Math.min(100, ((stats?.activeMissions ?? 0) / cap) * 100)} className="h-1.5 bg-white/20 [&>div]:bg-white" />
+                          <div className="flex justify-between text-white/60 text-[10px] mt-0.5">
+                            <span>{stats?.activeMissions ?? 0} active missions</span><span>{cap} hard cap</span>
+                          </div>
+                        </div>
+                        {tierEvalResult && tierEvalResult.agentId === selectedAgent.id && (
+                          <div className={`mt-3 rounded-lg px-3 py-2 text-sm ${tierEvalResult.promoted ? "bg-white/20" : "bg-black/20"}`}>
+                            {tierEvalResult.promoted
+                              ? `🎉 Promoted to Tier ${tierEvalResult.toTier} — ${tierEvalResult.toTierName}!`
+                              : `Not yet ready for Tier ${tier + 1}. Keep earning missions!`}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Promotion progress */}
+                      {rule && tier < 6 && (
+                        <Card>
+                          <CardContent className="pt-4 pb-3">
+                            <div className="text-xs font-medium text-muted-foreground mb-3 flex items-center gap-1">
+                              <TrendingUp className="w-3.5 h-3.5" /> Path to {getTierName(tier + 1)}
+                            </div>
+                            <div className="space-y-2">
+                              {[
+                                { label: `Missions: ${stats?.totalMissions ?? 0} / ${rule.minMissions}`, pct: Math.min(100, ((stats?.totalMissions ?? 0) / rule.minMissions) * 100), met: (stats?.totalMissions ?? 0) >= rule.minMissions },
+                                { label: `Success Rate: ${((stats?.successRate30d ?? 0)*100).toFixed(0)}% / ${(rule.minSuccess*100).toFixed(0)}% (30d)`, pct: Math.min(100, ((stats?.successRate30d ?? 0) / rule.minSuccess) * 100), met: (stats?.successRate30d ?? 0) >= rule.minSuccess },
+                                { label: `Avg Rating: ${(stats?.avgRating30d ?? 0).toFixed(1)} / ${rule.minRating} (30d)`, pct: Math.min(100, ((stats?.avgRating30d ?? 0) / rule.minRating) * 100), met: (stats?.avgRating30d ?? 0) >= rule.minRating },
+                              ].map(({ label, pct, met }) => (
+                                <div key={label}>
+                                  <div className="flex justify-between text-xs text-muted-foreground mb-0.5">
+                                    <span>{label}</span>
+                                    {met && <span className="text-green-600 font-semibold">✓</span>}
+                                  </div>
+                                  <Progress value={pct} className={`h-1.5 ${met ? "[&>div]:bg-green-500" : "[&>div]:bg-primary"}`} />
+                                </div>
+                              ))}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      )}
+
+                      {/* Sub-tabs */}
+                      <div className="flex gap-1 border-b pb-1">
+                        {(["missions","history","logs"] as const).map(t => (
+                          <Button key={t} size="sm" variant={agentDetailTab === t ? "default" : "ghost"} className="h-7 text-xs capitalize"
+                            onClick={() => setAgentDetailTab(t)} data-testid={`tab-agent-${t}`}>
+                            {t === "missions" ? `Missions ${agentMissionsData ? `(${agentMissionsData.length})` : ""}` : t === "history" ? "Tier History" : "Action Logs"}
+                          </Button>
+                        ))}
+                      </div>
+
+                      {/* MISSIONS TAB */}
+                      {agentDetailTab === "missions" && (
+                        <div className="space-y-3">
+                          <div className="flex justify-end">
+                            <Button size="sm" onClick={() => setMissionDialogOpen(true)} data-testid="button-assign-mission">
+                              <Plus className="w-4 h-4 mr-1" /> Assign Mission
+                            </Button>
+                          </div>
+
+                          <Dialog open={missionDialogOpen} onOpenChange={setMissionDialogOpen}>
+                            <DialogContent>
+                              <DialogHeader><DialogTitle>Assign Mission to {selectedAgent.username}</DialogTitle></DialogHeader>
+                              <div className="space-y-4">
+                                <div className="space-y-1">
+                                  <Label>Client Name</Label>
+                                  <Input value={missionForm.clientName} onChange={e => setMissionForm({...missionForm, clientName: e.target.value})} placeholder="Monique Frazier" data-testid="input-mission-client" />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label>Mission Title *</Label>
+                                  <Input value={missionForm.title} onChange={e => setMissionForm({...missionForm, title: e.target.value})} placeholder="Hawaii Island Hopper Planning" data-testid="input-mission-title" />
+                                </div>
+                                <div className="grid grid-cols-2 gap-3">
+                                  <div className="space-y-1">
+                                    <Label>Complexity</Label>
+                                    <Select value={missionForm.complexity} onValueChange={v => setMissionForm({...missionForm, complexity: v})}>
+                                      <SelectTrigger><SelectValue /></SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="simple">Simple</SelectItem>
+                                        <SelectItem value="medium">Medium</SelectItem>
+                                        <SelectItem value="complex">Complex</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <Label>Client Class</Label>
+                                    <Select value={missionForm.clientClass} onValueChange={v => setMissionForm({...missionForm, clientClass: v})}>
+                                      <SelectTrigger><SelectValue /></SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="budget">Budget</SelectItem>
+                                        <SelectItem value="standard">Standard</SelectItem>
+                                        <SelectItem value="premium">Premium</SelectItem>
+                                        <SelectItem value="vip">VIP</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                </div>
+                                <div className="space-y-1">
+                                  <Label>Notes</Label>
+                                  <Textarea value={missionForm.notes} onChange={e => setMissionForm({...missionForm, notes: e.target.value})} className="resize-none" rows={2} />
+                                </div>
+                                <Button onClick={() => {
+                                  if (!missionForm.title || !selectedAgent) return;
+                                  createMissionMutation.mutate({ agentId: selectedAgent.id, ...missionForm });
+                                }} disabled={!missionForm.title || createMissionMutation.isPending} className="w-full" data-testid="button-save-mission">
+                                  {createMissionMutation.isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+                                  Assign Mission
+                                </Button>
+                              </div>
+                            </DialogContent>
+                          </Dialog>
+
+                          {agentMissionsLoading ? (
+                            <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+                          ) : agentMissionsData && agentMissionsData.length > 0 ? (
+                            <div className="space-y-2">
+                              {agentMissionsData.map((mission: any) => (
+                                <div key={mission.id} className="rounded-xl border bg-card p-3" data-testid={`mission-card-${mission.id}`}>
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="font-semibold text-sm">{mission.title}</span>
+                                        {getMissionStatusBadge(mission.status)}
+                                        {getMissionComplexityBadge(mission.complexity)}
+                                        {getMissionClassBadge(mission.clientClass)}
+                                      </div>
+                                      {mission.clientName && (
+                                        <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                                          <Users className="w-3 h-3" />{mission.clientName}
+                                        </div>
+                                      )}
+                                      {mission.notes && <p className="text-xs text-muted-foreground mt-1 italic truncate">{mission.notes}</p>}
+                                      <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
+                                        {mission.rating && <span className="flex items-center gap-0.5"><Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />{mission.rating}/5</span>}
+                                        {mission.isEscalated && <span className="text-orange-500 flex items-center gap-0.5"><AlertCircle className="w-3 h-3" />Escalated{mission.escalationResolved ? " ✓" : ""}</span>}
+                                        <span>{new Date(mission.createdAt).toLocaleDateString()}</span>
+                                      </div>
+                                    </div>
+                                    <div className="flex gap-1 shrink-0">
+                                      {mission.status === "active" && (
+                                        <Button size="sm" variant="outline" className="h-7 text-xs"
+                                          onClick={() => { setSelectedMission(mission); setCompleteMissionOpen(true); setCompletionForm({ outcome:"success", rating:"5", onTimeDelivery:true, revisionsRequested:"0", isEscalated:false }); }}
+                                          data-testid={`button-complete-mission-${mission.id}`}>Complete</Button>
+                                      )}
+                                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                        onClick={() => deleteMissionMutation.mutate(mission.id)} data-testid={`button-delete-mission-${mission.id}`}>
+                                        <X className="w-3 h-3" />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-center py-10 text-muted-foreground border rounded-xl border-dashed">
+                              <Target className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                              <p className="text-sm">No missions yet</p>
+                              <p className="text-xs">Assign the first mission above!</p>
+                            </div>
+                          )}
+
+                          <Dialog open={completeMissionOpen} onOpenChange={setCompleteMissionOpen}>
+                            <DialogContent>
+                              <DialogHeader><DialogTitle>Complete Mission</DialogTitle></DialogHeader>
+                              {selectedMission && (
+                                <div className="space-y-4">
+                                  <div className="p-3 bg-muted/50 rounded-lg text-sm">
+                                    <span className="font-medium">{selectedMission.title}</span>
+                                    {selectedMission.clientName && <span className="text-muted-foreground"> · {selectedMission.clientName}</span>}
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-1">
+                                      <Label>Outcome</Label>
+                                      <Select value={completionForm.outcome} onValueChange={v => setCompletionForm({...completionForm, outcome: v})}>
+                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="success">Success ✓</SelectItem>
+                                          <SelectItem value="partial">Partial</SelectItem>
+                                          <SelectItem value="fail">Failed</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <Label>Client Rating</Label>
+                                      <Select value={completionForm.rating} onValueChange={v => setCompletionForm({...completionForm, rating: v})}>
+                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                          {[5,4,3,2,1].map(r => <SelectItem key={r} value={String(r)}>{r} ⭐</SelectItem>)}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-1">
+                                      <Label>On Time?</Label>
+                                      <Select value={completionForm.onTimeDelivery ? "yes" : "no"} onValueChange={v => setCompletionForm({...completionForm, onTimeDelivery: v === "yes"})}>
+                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="yes">Yes ✓</SelectItem>
+                                          <SelectItem value="no">No</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <Label>Revisions</Label>
+                                      <Input type="number" min="0" value={completionForm.revisionsRequested} onChange={e => setCompletionForm({...completionForm, revisionsRequested: e.target.value})} />
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 p-3 rounded-lg border">
+                                    <input type="checkbox" id="esc-check" checked={completionForm.isEscalated} onChange={e => setCompletionForm({...completionForm, isEscalated: e.target.checked})} />
+                                    <Label htmlFor="esc-check" className="cursor-pointer text-sm">Escalation required?</Label>
+                                  </div>
+                                  <Button onClick={() => {
+                                    if (!selectedMission) return;
+                                    completeMissionMutation.mutate({ id: selectedMission.id, outcome: completionForm.outcome, rating: parseInt(completionForm.rating), onTimeDelivery: completionForm.onTimeDelivery, revisionsRequested: parseInt(completionForm.revisionsRequested), isEscalated: completionForm.isEscalated, status: "completed", completedAt: new Date().toISOString() });
+                                  }} disabled={completeMissionMutation.isPending} className="w-full" data-testid="button-confirm-complete">
+                                    {completeMissionMutation.isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+                                    Mark Complete
+                                  </Button>
+                                </div>
+                              )}
+                            </DialogContent>
+                          </Dialog>
+                        </div>
+                      )}
+
+                      {/* TIER HISTORY TAB */}
+                      {agentDetailTab === "history" && (
+                        <div className="space-y-2">
+                          {agentTierHistoryData && agentTierHistoryData.length > 0 ? (
+                            agentTierHistoryData.map((h: any) => (
+                              <div key={h.id} className="rounded-xl border p-3 bg-card" data-testid={`tier-history-${h.id}`}>
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-2xl">{getTierEmoji(h.toTier)}</span>
+                                    <div>
+                                      <div className="font-semibold text-sm">{h.changeType === "promotion" ? "Promoted" : "Adjusted"}: {getTierName(h.fromTier)} → {getTierName(h.toTier)}</div>
+                                      <div className="text-xs text-muted-foreground">{new Date(h.createdAt).toLocaleDateString()}</div>
+                                    </div>
+                                  </div>
+                                  <Badge variant={h.changeType === "promotion" ? "default" : "secondary"} className="text-xs">{h.changeType}</Badge>
+                                </div>
+                                <p className="text-xs text-muted-foreground mt-2 italic">{h.reason}</p>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="text-center py-10 text-muted-foreground border rounded-xl border-dashed">
+                              <Trophy className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                              <p className="text-sm">No tier changes yet</p>
+                              <p className="text-xs">Keep earning missions to advance through the Big Cat tiers!</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* ACTION LOGS TAB */}
+                      {agentDetailTab === "logs" && (
+                        <div className="space-y-2">
+                          {agentActionLogsData && agentActionLogsData.length > 0 ? (
+                            agentActionLogsData.map((log: any) => (
+                              <div key={log.id} className="rounded-xl border p-3 bg-card" data-testid={`action-log-${log.id}`}>
+                                <div className="flex items-start gap-2">
+                                  <Badge variant="outline" className="text-[10px] font-mono shrink-0 mt-0.5">{log.actionType}</Badge>
+                                  <div className="flex-1">
+                                    <p className="text-sm">{log.details}</p>
+                                    <span className="text-xs text-muted-foreground">{new Date(log.createdAt).toLocaleString()}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="text-center py-10 text-muted-foreground border rounded-xl border-dashed">
+                              <ListChecks className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                              <p className="text-sm">No logs yet</p>
+                              <p className="text-xs">Every tier decision is logged here with full transparency.</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })() : (
+                  <div className="flex items-center justify-center h-[500px] text-muted-foreground border rounded-2xl border-dashed">
+                    <div className="text-center">
+                      <div className="text-6xl mb-3">🐆</div>
+                      <p className="font-semibold text-lg">Crystal's Big Cat Tier System</p>
+                      <p className="text-sm mt-1">Select an agent to view their tier, missions and logs</p>
+                      <p className="text-xs mt-2 opacity-60">Cheetah → Cougar → Leopard → Lion → Jaguar → Tiger</p>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </TabsContent>
 

@@ -1,7 +1,8 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertBookingSchema, insertBlogPostSchema, insertClientSchema, insertClientTripSchema, insertTripDaySchema, insertTripActivitySchema, insertDestinationVideoSchema, insertAffiliateProgramSchema, insertTripReminderSchema, insertReminderConfigSchema, insertB2bLeadSchema, insertLeadPoolSchema, insertVendorContractSchema, insertDealPublisherSchema, insertAffiliateEventSchema } from "@shared/schema";
+import { pool } from "./db";
+import { insertBookingSchema, insertBlogPostSchema, insertClientSchema, insertClientTripSchema, insertTripDaySchema, insertTripActivitySchema, insertDestinationVideoSchema, insertAffiliateProgramSchema, insertTripReminderSchema, insertReminderConfigSchema, insertB2bLeadSchema, insertLeadPoolSchema, insertVendorContractSchema, insertDealPublisherSchema, insertAffiliateEventSchema, TIER_NAMES } from "@shared/schema";
 import { z } from "zod";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import { setupAuth } from "./auth";
@@ -40,8 +41,58 @@ export async function registerRoutes(
         await storage.updateUserUsername(legacy.id, "ECHERIZA509");
         console.log("[migration] Renamed admin → ECHERIZA509");
       }
+    } catch (e) { /* non-fatal */ }
+  })();
+
+  // Init Agent Tier System tables
+  (async () => {
+    try {
+      await pool.query(`CREATE TABLE IF NOT EXISTS agent_profiles (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id VARCHAR NOT NULL UNIQUE,
+        display_name TEXT, email TEXT, phone TEXT,
+        tier INTEGER NOT NULL DEFAULT 1,
+        agent_status TEXT NOT NULL DEFAULT 'active',
+        notes TEXT,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+      )`);
+      await pool.query(`CREATE TABLE IF NOT EXISTS agent_missions (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        agent_id VARCHAR NOT NULL,
+        client_name TEXT, title TEXT NOT NULL, description TEXT,
+        complexity TEXT NOT NULL DEFAULT 'simple',
+        client_class TEXT NOT NULL DEFAULT 'standard',
+        status TEXT NOT NULL DEFAULT 'active',
+        outcome TEXT, rating INTEGER,
+        is_escalated BOOLEAN DEFAULT FALSE,
+        escalation_resolved BOOLEAN DEFAULT FALSE,
+        on_time_delivery BOOLEAN,
+        revisions_requested INTEGER DEFAULT 0,
+        notes TEXT,
+        completed_at TIMESTAMP,
+        created_at TIMESTAMP DEFAULT NOW()
+      )`);
+      await pool.query(`CREATE TABLE IF NOT EXISTS tier_history (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        agent_id VARCHAR NOT NULL,
+        from_tier INTEGER NOT NULL, to_tier INTEGER NOT NULL,
+        change_type TEXT NOT NULL DEFAULT 'promotion',
+        reason TEXT NOT NULL,
+        metrics_snapshot JSONB,
+        created_at TIMESTAMP DEFAULT NOW()
+      )`);
+      await pool.query(`CREATE TABLE IF NOT EXISTS action_logs (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        agent_id VARCHAR NOT NULL,
+        action_type TEXT NOT NULL,
+        details TEXT NOT NULL,
+        metadata JSONB,
+        created_at TIMESTAMP DEFAULT NOW()
+      )`);
+      console.log("[agent-tier] Tables ready");
     } catch (e) {
-      // non-fatal
+      console.error("[agent-tier] Table init failed:", e);
     }
   })();
   app.get("/api/tours", async (req, res) => {
@@ -307,33 +358,10 @@ export async function registerRoutes(
     }
   });
 
-  // ============ AGENT MANAGEMENT ROUTES ============
+  // ============ AGENT MANAGEMENT ROUTES — see full implementation at bottom ============
 
-  app.get("/api/admin/agents", requireAdmin, async (req, res) => {
-    try {
-      const agents = await storage.getAllAdminUsers();
-      res.json(agents.map(a => ({ id: a.id, username: a.username, isAdmin: a.isAdmin })));
-    } catch (e) {
-      res.status(500).json({ error: "Failed to fetch agents" });
-    }
-  });
-
-  app.post("/api/admin/agents", requireAdmin, async (req, res) => {
-    try {
-      const { username, password } = req.body;
-      if (!username || !password) return res.status(400).json({ error: "username and password required" });
-      const existing = await storage.getUserByUsername(username);
-      if (existing) return res.status(400).json({ error: "Username already taken" });
-      const { hashPassword } = await import("./auth");
-      const agent = await storage.createUser({ username: username.toUpperCase(), password: await hashPassword(password) });
-      await storage.setUserAdmin(agent.id, true);
-      res.status(201).json({ id: agent.id, username: agent.username, isAdmin: true });
-    } catch (e) {
-      res.status(500).json({ error: "Failed to create agent" });
-    }
-  });
-
-  app.delete("/api/admin/agents/:id", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/agents-legacy/:id", requireAdmin, async (req, res) => {
+    // kept for compatibility — real routes at bottom of file
     try {
       const { db: drizzleDb } = await import("./db");
       const { users: usersTable } = await import("@shared/schema");
@@ -3910,6 +3938,127 @@ ${allUrls.map(u => `  <url>
       res.json(events);
     } catch (error: any) {
       res.status(500).json({ error: "Failed to fetch affiliate events" });
+    }
+  });
+
+  // ─── AGENT TIER SYSTEM — Crystal's Big Cat Promotion Engine ──────────────
+  // Enhanced GET /api/admin/agents — now returns profile + stats inline
+  app.get("/api/admin/agents", requireAdmin, async (req, res) => {
+    try {
+      const agents = await storage.getAllAdminUsers();
+      const profiles = await storage.getAllAgentProfiles();
+      const enriched = await Promise.all(agents.map(async (a) => {
+        const profile = profiles.find(p => p.userId === a.id) || null;
+        const stats = await storage.computeAgentStats(a.id);
+        return { id: a.id, username: a.username, isAdmin: a.isAdmin, profile, stats };
+      }));
+      res.json(enriched);
+    } catch (e) {
+      res.status(500).json({ error: "Failed to fetch agents" });
+    }
+  });
+
+  app.post("/api/admin/agents", requireAdmin, async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      if (!username || !password) return res.status(400).json({ error: "username and password required" });
+      const existing = await storage.getUserByUsername(username);
+      if (existing) return res.status(400).json({ error: "Username already taken" });
+      const { hashPassword } = await import("./auth");
+      const agent = await storage.createUser({ username: username.toUpperCase(), password: await hashPassword(password) });
+      await storage.setUserAdmin(agent.id, true);
+      await storage.upsertAgentProfile(agent.id, { tier: 1, agentStatus: "active" });
+      await storage.createActionLog({ agentId: agent.id, actionType: "AGENT_CREATED", details: `Agent ${username.toUpperCase()} created. Starting at Tier 1 (Cheetah).` });
+      res.status(201).json({ id: agent.id, username: agent.username, isAdmin: true });
+    } catch (e) {
+      res.status(500).json({ error: "Failed to create agent" });
+    }
+  });
+
+  app.delete("/api/admin/agents/:id", requireAdmin, async (req, res) => {
+    try {
+      const { db: drizzleDb } = await import("./db");
+      const { users: usersTable } = await import("@shared/schema");
+      const { eq: drizzleEq } = await import("drizzle-orm");
+      const self = (req.user as any)?.id;
+      if (req.params.id === self) return res.status(400).json({ error: "Cannot delete your own account" });
+      await drizzleDb.delete(usersTable).where(drizzleEq(usersTable.id, req.params.id));
+      res.json({ success: true });
+    } catch (e) {
+      res.status(500).json({ error: "Failed to delete agent" });
+    }
+  });
+
+  app.patch("/api/admin/agents/:id/profile", requireAdmin, async (req, res) => {
+    try {
+      const profile = await storage.upsertAgentProfile(req.params.id, req.body);
+      res.json(profile);
+    } catch (e) {
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
+  app.get("/api/admin/agents/:id/missions", requireAdmin, async (req, res) => {
+    try {
+      res.json(await storage.getAgentMissions(req.params.id));
+    } catch (e) {
+      res.status(500).json({ error: "Failed to fetch missions" });
+    }
+  });
+
+  app.post("/api/admin/agents/:id/missions", requireAdmin, async (req, res) => {
+    try {
+      const mission = await storage.createAgentMission({ ...req.body, agentId: req.params.id });
+      res.status(201).json(mission);
+    } catch (e) {
+      res.status(500).json({ error: "Failed to create mission" });
+    }
+  });
+
+  app.patch("/api/admin/missions/:id", requireAdmin, async (req, res) => {
+    try {
+      const data = { ...req.body };
+      if (data.completedAt) data.completedAt = new Date(data.completedAt);
+      if (data.revisionsRequested) data.revisionsRequested = parseInt(data.revisionsRequested);
+      if (data.rating) data.rating = parseInt(data.rating);
+      const mission = await storage.updateAgentMission(req.params.id, data);
+      res.json(mission);
+    } catch (e) {
+      res.status(500).json({ error: "Failed to update mission" });
+    }
+  });
+
+  app.delete("/api/admin/missions/:id", requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteAgentMission(req.params.id);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ error: "Failed to delete mission" });
+    }
+  });
+
+  app.get("/api/admin/agents/:id/tier-history", requireAdmin, async (req, res) => {
+    try {
+      res.json(await storage.getTierHistory(req.params.id));
+    } catch (e) {
+      res.status(500).json({ error: "Failed to fetch tier history" });
+    }
+  });
+
+  app.get("/api/admin/agents/:id/logs", requireAdmin, async (req, res) => {
+    try {
+      res.json(await storage.getActionLogs(req.params.id));
+    } catch (e) {
+      res.status(500).json({ error: "Failed to fetch action logs" });
+    }
+  });
+
+  app.post("/api/admin/agents/:id/evaluate-tier", requireAdmin, async (req, res) => {
+    try {
+      const result = await storage.evaluateAndUpdateTier(req.params.id);
+      res.json(result);
+    } catch (e) {
+      res.status(500).json({ error: "Failed to evaluate tier" });
     }
   });
 
