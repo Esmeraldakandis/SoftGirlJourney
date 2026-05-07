@@ -1,0 +1,226 @@
+Core principles of your refined algorithm
+
+No black box:Every decision = logged reason. No “your account was flagged” nonsense.
+
+Behavior over vibes:Decisions are based on metrics + patterns, not random spikes or one weird week.
+
+Protection of top talent:The higher the tier, the more protection from overload and false flags.
+
+Grace > punishment:System nudges, warns, and supports before it ever restricts.
+
+1. Data your system tracks on every agent
+
+Per mission:
+
+Mission ID
+
+Tier at time of mission
+
+Client class: budget level, complexity level
+
+Time to first response
+
+On‑time delivery: yes/no
+
+Revisions requested: count + type (minor/major)
+
+Client satisfaction score: 1–5
+
+Escalation needed: yes/no
+
+Outcome: success / partial / fail
+
+Per agent (rolling stats):
+
+7‑day, 30‑day, 90‑day averages
+
+Success rate
+
+Average response time
+
+Average client rating
+
+Number of active missions
+
+Burnout flags: late replies, quality dips, emotional tone shifts (if you track that later)
+
+2. Tier logic (how Crystal promotes/demotes)
+
+Promotion rules (example)
+
+Tier 1 → 2 (Cheetah → Cougar):
+
+10+ missions
+
+Success rate ≥ 75%
+
+Avg rating ≥ 4.0
+
+No more than 1 serious escalation
+
+Tier 2 → 3 (Cougar → Leopard):
+
+25+ missions total
+
+Success rate ≥ 80%
+
+Avg rating ≥ 4.2
+
+Handles at least 3 medium‑complexity missions
+
+Tier 3 → 4 (Leopard → Lion):
+
+50+ missions
+
+Success rate ≥ 85%
+
+Avg rating ≥ 4.4
+
+Proven crisis handling (at least 1 resolved escalation)
+
+Tier 4 → 5 (Lion → Jaguar):
+
+100+ missions
+
+Success rate ≥ 90%
+
+Avg rating ≥ 4.6
+
+Handles high‑budget clients with no major issues
+
+Tier 5 → 6 (Jaguar → Tiger):
+
+250+ missions
+
+Success rate ≥ 95%
+
+Avg rating ≥ 4.8
+
+Zero unresolved escalations in last 90 days
+
+Every promotion event is logged: date, metrics snapshot, and reason.
+
+Demotion / restriction rules
+
+No instant “you’re done” like Homeaglow.
+
+Soft warning:If success rate drops below threshold for 7 days, system sends:
+
+“You’re trending below X%. Here’s what’s off and how to fix it.”
+
+Temporary cap:If issues continue for 30 days:
+
+Reduce max active missions (not full deactivation)
+
+Assign lower‑complexity clients only
+
+Log reason + date
+
+Hard review:Only after pattern + time:
+
+60–90 days of consistent underperformance
+
+Manual review required—no auto‑ban
+
+3. Workload + burnout protection
+
+Each tier has a hard cap and a soft warning zone.
+
+Example:
+
+Tier 3 (Leopard):
+
+Soft warning: 8 active missions
+
+Hard cap: 10
+
+If they hit 8:
+
+System: “You’re near your optimal limit. Do you want to pause new assignments?”
+
+Tier 6 (Tiger):
+
+Soft warning: 18
+
+Hard cap: 22
+
+If they hit 18:
+
+System starts tracking:
+
+Response delays
+
+Quality dips
+
+Rating changes
+
+If 3+ burnout signals → auto‑suggest cooldown or redistribute missions
+
+4. Assignment algorithm (who gets what client)
+
+When a new mission comes in:
+
+Filter by tier:
+
+Low budget/simple → Tier 1–2
+
+Mid complexity → Tier 2–4
+
+High budget / VIP → Tier 4–6
+
+Filter by current load:
+
+Exclude anyone at or above soft warning threshold unless they explicitly opt‑in.
+
+Score each eligible agent:
+
+For each agent, compute:
+
+[ \text{score} = w_1(\text{success rate}) + w_2(\text{rating}) + w_3(\text{experience with this client type}) - w_4(\text{current load}) ]
+
+You decide the weights (w_1, w_2, w_3, w_4).
+
+Assign to highest score
+
+Log: why they were chosen (metrics snapshot).
+
+5. Transparency layer (the part Homeaglow never had)
+
+Every major system action has a human‑readable log:
+
+“On 2026‑05‑07, your max missions were reduced from 10 → 7 because:
+
+30‑day success rate dropped from 88% → 74%
+
+3 missions were late
+
+2 clients rated 3/5”
+
+You can literally have a “Why did this happen?” button that pulls the log.
+
+6. How this translates to Replit (high level)
+
+When you’re ready to build it out on Replit, you’ll want:
+
+Database tables:
+
+agents
+
+missions
+
+agent_stats (cached rolling metrics)
+
+tier_history
+
+action_logs
+
+Core scripts/services:
+
+update_stats() → recompute rolling metrics daily or after each mission
+
+evaluate_tiers() → check promotion/demotion rules
+
+assign_mission() → run the scoring logic
+
+burnout_monitor() → scan for overload patterns
+
